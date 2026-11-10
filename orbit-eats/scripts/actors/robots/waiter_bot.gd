@@ -1,0 +1,79 @@
+class_name WaiterBot
+extends Robot
+## Carries finished food from station piles to the counter. Picks the station
+## whose product the queue needs most; with no demand it pre-stocks the
+## counter up to a fraction of its shelf.
+
+enum Job { IDLE, TO_STATION, LOADING, TO_COUNTER, UNLOADING }
+
+var job: Job = Job.IDLE
+var _station: Station
+var _job_time: float = 0.0
+var _at_home: bool = true
+
+
+func _job(delta: float) -> void:
+	_job_time += delta
+	var counter: Counter = _first_in_group("counter")
+	match job:
+		Job.IDLE:
+			if not _should_think():
+				return
+			if carry.count() > 0 and counter:
+				_set_job(Job.TO_COUNTER)
+				go_to(counter.serve_zone.global_position)
+				return
+			_station = _pick_station(counter)
+			if _station:
+				_set_job(Job.TO_STATION)
+				go_to(_station.zone.global_position)
+				_at_home = false
+			elif not _at_home and not is_moving():
+				go_to(home)
+				_at_home = true
+		Job.TO_STATION:
+			if not is_moving():
+				_set_job(Job.LOADING)
+		Job.LOADING:
+			# The station's zone hands us items while we stand in it.
+			var full := not carry.can_accept()
+			var empty_pile := _station.pile_count() == 0 and _job_time > 0.6
+			if full or empty_pile or _job_time > float(robot_cfg.get("load_timeout", 4.0)):
+				if carry.count() > 0 and counter:
+					_set_job(Job.TO_COUNTER)
+					go_to(counter.serve_zone.global_position)
+				else:
+					_set_job(Job.IDLE)
+		Job.TO_COUNTER:
+			if not is_moving():
+				_set_job(Job.UNLOADING)
+		Job.UNLOADING:
+			if carry.is_empty() or _job_time > float(robot_cfg.get("unload_timeout", 4.0)):
+				_set_job(Job.IDLE)
+
+
+func _set_job(j: Job) -> void:
+	job = j
+	_job_time = 0.0
+
+
+func _pick_station(counter: Counter) -> Station:
+	if counter == null or counter.stock.size() >= counter.stock_capacity:
+		return null
+	var needed := counter.needed_products()
+	var best: Station = null
+	var best_score := 0.0
+	var prestock_limit := counter.stock_capacity * float(robot_cfg.get("prestock_fraction", 0.5))
+	for s: Station in get_tree().get_nodes_in_group("stations"):
+		if not s.is_active() or s.pile_count() == 0:
+			continue
+		var need := int(needed.get(s.product_id, 0))
+		var score := 0.0
+		if need > 0:
+			score = 100.0 + need * 10.0 + s.pile_count()
+		elif counter.stock.size() < prestock_limit and s.pile_count() >= carry.capacity:
+			score = float(s.pile_count())
+		if score > best_score:
+			best_score = score
+			best = s
+	return best

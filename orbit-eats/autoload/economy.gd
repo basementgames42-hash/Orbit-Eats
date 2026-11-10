@@ -1,0 +1,120 @@
+extends Node
+## Earnings maths: order prices, tips, boost multipliers, active income
+## tracking and offline earnings.
+
+var _earned_this_second: float = 0.0
+var _boost_was_active: bool = false
+var _staff_boost_was_active: bool = false
+var _second_timer: float = 0.0
+
+
+func _ready() -> void:
+	EventBus.customer_served.connect(func(_species: String, amount: int) -> void:
+		_earned_this_second += amount)
+
+
+## Base value of a list of product ids (including station price upgrades).
+func order_value(product_ids: Array) -> float:
+	var total := 0.0
+	for pid: String in product_ids:
+		total += float(BalanceDB.get_product(pid).get("price", 0)) * GameState.product_price_multiplier(pid)
+	return total
+
+
+## Value of the items a customer actually received, including twist effects
+## such as the hot food Toasty Bonus. `served` holds one
+## {"product": id, "warm": bool, ...} entry per item.
+func served_value(served: Array) -> float:
+	var total := 0.0
+	for s: Dictionary in served:
+		var pid: String = s["product"]
+		total += order_value([pid]) * TwistManager.serve_multiplier(pid, s)
+	return total
+
+
+## Final payment for a served customer, including species tip and boosts.
+## time_waited is how long the customer waited at the front before being served.
+func customer_payment(species: Dictionary, served: Array, time_waited: float) -> int:
+	var base := served_value(served) * float(species.get("pay_multiplier", 1.0))
+	var tip_range: Array = species.get("tip", [0.0, 0.0])
+	var tip := randf_range(float(tip_range[0]), float(tip_range[1]))
+	if species.has("fast_serve_time") and time_waited > float(species["fast_serve_time"]):
+		tip = 0.0
+	return maxi(1, roundi(base * (1.0 + tip) * income_multiplier()))
+
+
+## Payment for a customer who eats at a table (seated bonus on top).
+func seated_payment(counter_payment: int) -> int:
+	var bonus := float(BalanceDB.get_planet_value("seating", {}).get("bonus", 0.0))
+	return roundi(counter_payment * (1.0 + bonus))
+
+
+# --- Active income ---------------------------------------------------------
+
+## Keeps an exponential moving average of income per minute while the game
+## is actually running (not while paused). The average is saved, so offline
+## earnings right after launch still use the last session's rate.
+func _process(delta: float) -> void:
+	if get_tree().paused:
+		return
+	_check_boost_expiry()
+	_second_timer += delta
+	while _second_timer >= 1.0:
+		_second_timer -= 1.0
+		var window := maxf(1.0, float(BalanceDB.get_global("save", {}).get("income_window_minutes", 10.0)) * 60.0)
+		var instant_per_min := _earned_this_second * 60.0
+		GameState.avg_income_per_min += (instant_per_min - GameState.avg_income_per_min) / window
+		_earned_this_second = 0.0
+
+
+# --- Rewarded-ad boosts ------------------------------------------------------
+
+func _now() -> int:
+	return int(Time.get_unix_time_from_system())
+
+
+func boost_seconds_left() -> int:
+	return maxi(0, GameState.boost_until - _now())
+
+
+func staff_boost_seconds_left() -> int:
+	return maxi(0, GameState.staff_boost_until - _now())
+
+
+## ×2 earnings while the boost is running.
+func income_multiplier() -> float:
+	return float(BalanceDB.get_global("ads", {}).get("boost_multiplier", 2.0)) if boost_seconds_left() > 0 else 1.0
+
+
+## Robot speed multiplier while the staff boost is running.
+func staff_speed_multiplier() -> float:
+	return float(BalanceDB.get_global("ads", {}).get("staff_boost_multiplier", 1.5)) if staff_boost_seconds_left() > 0 else 1.0
+
+
+func start_boost() -> void:
+	GameState.boost_until = _now() + int(BalanceDB.get_global("ads", {}).get("boost_seconds", 120))
+	_boost_was_active = true
+	EventBus.boost_changed.emit()
+
+
+func start_staff_boost() -> void:
+	GameState.staff_boost_until = _now() + int(BalanceDB.get_global("ads", {}).get("staff_boost_seconds", 120))
+	_staff_boost_was_active = true
+	EventBus.boost_changed.emit()
+
+
+func _check_boost_expiry() -> void:
+	var boost := boost_seconds_left() > 0
+	var staff := staff_boost_seconds_left() > 0
+	if boost != _boost_was_active or staff != _staff_boost_was_active:
+		_boost_was_active = boost
+		_staff_boost_was_active = staff
+		EventBus.boost_changed.emit()
+
+
+## Credits earned while away: income_ratio × average active income per
+## minute, for up to cap_hours.
+func offline_earnings(seconds_away: float) -> int:
+	var cfg: Dictionary = BalanceDB.get_planet_value("offline", {})
+	var minutes := minf(maxf(seconds_away, 0.0) / 60.0, float(cfg.get("cap_hours", 2.0)) * 60.0)
+	return floori(GameState.avg_income_per_min * float(cfg.get("income_ratio", 0.3)) * minutes)

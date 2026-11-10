@@ -1,0 +1,38 @@
+extends Node
+## Global signal hub. Systems talk through these signals instead of holding
+## direct references to each other.
+
+@warning_ignore_start("unused_signal")
+signal credits_changed(credits: int, delta: int)
+signal unlock_purchased(unlock_id: String)
+signal station_upgraded(station_id: String, tier: int)
+signal robot_upgraded(staff_id: String, level: int)
+signal captain_upgraded(stat: String, level: int)
+signal codex_card_unlocked(species_id: String)
+signal codex_viewed
+signal setting_changed(key: String, value: Variant)
+signal hint_requested(text: String, duration: float)
+signal sfx_requested(sfx_name: String)
+signal coin_landed
+signal camera_shake(strength: float)
+signal boost_changed
+signal consent_changed
+signal tutorial_instruction(text: String, show_hand: bool)
+signal tutorial_guidance(active: bool)
+signal tutorial_finished
+signal analytics_event(event_name: String, params: Dictionary)
+signal field_manual_updated(twist_id: String)
+signal twist_success(twist_id: String)
+signal recipe_discovered(product_id: String)
+signal planet_completed(planet_id: String)
+signal customer_served(species_id: String, amount: int)
+signal customer_left_unhappy(species_id: String)
+signal twist_triggered(twist_id: String)
+signal item_picked_up(item: Node3D, carrier: Node)
+signal cash_collected(amount: int, world_position: Vector3)
+signal goal_changed(text: String, progress: float)
+signal toast_requested(text: String)
+signal joystick_input(vector: Vector2)
+signal debug_spawn_customer_requested
+signal debug_unlock_next_requested
+@warning_ignore_restore("unused_signal")

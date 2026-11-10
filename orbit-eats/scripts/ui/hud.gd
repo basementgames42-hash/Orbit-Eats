@@ -1,0 +1,485 @@
+class_name HUD
+extends CanvasLayer
+## Gameplay HUD: credits counter, goal hint, toasts, floating joystick, the
+## bottom bar (Upgrades, Codex) with "something new" badges, the settings
+## gear, menus, the welcome-back popup and (debug builds only) the debug menu.
+##
+## The HUD runs while the game is paused (menus pause it); the joystick
+## itself is pausable so the captain can't be steered behind a menu.
+
+const TOAST_TIME := 2.2
+
+@onready var joystick: FloatingJoystick = $Joystick
+@onready var credits_label: Label = %CreditsLabel
+@onready var coin_icon: Control = %CoinIcon
+@onready var goal_label: Label = %GoalLabel
+@onready var goal_bar: ProgressBar = %GoalBar
+@onready var debug_button: Button = %DebugButton
+@onready var debug_panel: Control = %DebugPanel
+@onready var toast_panel: Control = %Toast
+@onready var toast_label: Label = %ToastLabel
+@onready var welcome_popup: Control = %WelcomePopup
+@onready var upgrades_menu: UpgradesMenu = %UpgradesMenu
+@onready var codex_menu: CodexMenu = %CodexMenu
+@onready var settings_menu: SettingsMenu = %SettingsMenu
+@onready var pause_menu: PauseMenu = %PauseMenu
+@onready var recap_menu: RecapMenu = %RecapMenu
+@onready var hint_bubble: Control = %HintBubble
+@onready var title_screen: Control = %TitleScreen
+@onready var tutorial_panel: Control = %TutorialPanel
+@onready var tutorial_hand: Control = %TutorialHand
+
+var _menus: Array[MenuPanel] = []
+var _shown_credits: float = 0.0
+var _target_credits: int = 0
+var _toasts: Array[String] = []
+var _toast_busy: bool = false
+var _hint_tween: Tween
+var _coin_pool: Array[Panel] = []
+var _vip_bonus: int = 0
+var _tutorial_text: String = ""
+var _tutorial_hand: bool = false
+var _vip_tween: Tween
+const MAX_FLYING_COINS := 12
+
+
+func _ready() -> void:
+	EventBus.credits_changed.connect(_on_credits_changed)
+	EventBus.goal_changed.connect(_on_goal_changed)
+	EventBus.toast_requested.connect(show_toast)
+	EventBus.recipe_discovered.connect(func(pid: String) -> void:
+		show_toast("New recipe discovered: %s!" % BalanceDB.get_product(pid).get("name", pid)))
+	EventBus.codex_card_unlocked.connect(func(id: String) -> void:
+		show_toast("New Codex card: %s!" % BalanceDB.get_species(id).get("name", id))
+		_update_badges())
+	EventBus.field_manual_updated.connect(func(id: String) -> void:
+		show_toast("New Field Manual card: %s!" % TwistManager.def(id).get("name", id))
+		_update_badges())
+	EventBus.hint_requested.connect(show_hint)
+	EventBus.cash_collected.connect(_fly_coins)
+	EventBus.tutorial_instruction.connect(_show_tutorial)
+	EventBus.tutorial_finished.connect(func() -> void:
+		_tutorial_text = ""
+		_tutorial_hand = false
+		_update_tutorial_visibility())
+	%StartButton.pressed.connect(_on_title_tapped)
+	EventBus.customer_served.connect(_maybe_offer_vip)
+	AdsManager.rewarded_ready_changed.connect(func(_ok: bool) -> void: _update_ad_buttons())
+	EventBus.boost_changed.connect(_update_ad_buttons)
+	%BoostButton.pressed.connect(_watch_boost)
+	%VipOffer.pressed.connect(_watch_vip)
+	for sig: Signal in [EventBus.codex_viewed, EventBus.unlock_purchased,
+			EventBus.captain_upgraded, EventBus.robot_upgraded]:
+		sig.connect(func(_a: Variant = null, _b: Variant = null) -> void: _update_badges())
+	toast_panel.visible = false
+	_target_credits = GameState.credits
+	_shown_credits = float(_target_credits)
+	_update_credits_text()
+
+	_setup_menus()
+	_setup_debug()
+	_setup_welcome()
+	joystick.blockers = [%BottomBar, %Gear, %Help, %BoostButton, %VipOffer, debug_button, debug_panel] as Array[Control]
+	_update_ad_buttons()
+	_update_badges()
+	hint_bubble.visible = false
+	tutorial_panel.visible = false
+	tutorial_hand.visible = false
+	_startup.call_deferred()
+
+
+## Launch flow inside the planet: title (first launch only) → offline
+## earnings popup (returning players) → planet intro / 7-day refresher.
+func _startup() -> void:
+	if not GameState.title_seen:
+		_show_title()
+	elif SaveManager.pending_offline > 0:
+		_show_welcome(SaveManager.pending_offline, SaveManager.pending_offline_seconds)
+	else:
+		_show_recaps()
+
+
+func _show_title() -> void:
+	title_screen.visible = true
+	joystick.reset()
+	get_tree().paused = true
+	var tap: Control = %TapToStart
+	var tw := tap.create_tween().set_loops()
+	tw.tween_property(tap, "modulate:a", 0.35, 0.6)
+	tw.tween_property(tap, "modulate:a", 1.0, 0.6)
+
+
+func _on_title_tapped() -> void:
+	if not title_screen.visible:
+		return
+	title_screen.visible = false
+	GameState.title_seen = true
+	SaveManager.queue_save()
+	EventBus.sfx_requested.emit("popup")
+	get_tree().paused = false
+	_show_recaps()
+
+
+func _show_tutorial(text: String, show_hand: bool) -> void:
+	%TutorialLabel.text = text
+	_tutorial_text = text
+	_tutorial_hand = show_hand
+	_update_tutorial_visibility()
+	tutorial_panel.pivot_offset = tutorial_panel.size * 0.5
+	tutorial_panel.scale = Vector2.ONE * 0.8
+	create_tween().tween_property(tutorial_panel, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## After launch (or after collecting offline earnings): the planet intro the
+## first time, otherwise a refresher if the player was away 7+ days.
+func _show_recaps() -> void:
+	if TwistManager.needs_intro():
+		recap_menu.show_mode(RecapMenu.Mode.INTRO)
+		open_menu(recap_menu)
+	elif TwistManager.needs_refresher(SaveManager.last_away_seconds):
+		SaveManager.last_away_seconds = 0.0
+		recap_menu.show_mode(RecapMenu.Mode.REFRESHER)
+		open_menu(recap_menu)
+
+
+## Coins burst from where the cash was collected and fly into the HUD coin
+## icon; each one that lands plays the (pitch-rising) coin chime.
+func _fly_coins(amount: int, world_pos: Vector3) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or amount <= 0:
+		return
+	var start := cam.unproject_position(world_pos + Vector3.UP * 0.8)
+	var target := coin_icon.get_global_rect().get_center()
+	var bill := maxi(1, int(BalanceDB.get_global("cash", {}).get("bill_value", 5)))
+	var count := clampi(ceili(float(amount) / bill), 3, MAX_FLYING_COINS)
+	for i in count:
+		var coin := _get_coin()
+		var from := start + Vector2(randf_range(-60, 60), randf_range(-60, 60))
+		var ctrl := from.lerp(target, 0.35) + Vector2(randf_range(-200, 200), -250)
+		coin.position = from - coin.size * 0.5
+		coin.scale = Vector2.ONE
+		coin.visible = true
+		var tw := coin.create_tween()
+		tw.tween_interval(i * 0.045)
+		tw.tween_method(func(t: float) -> void:
+			var p := from.lerp(ctrl, t).lerp(ctrl.lerp(target, t), t)
+			coin.position = p - coin.size * 0.5
+			coin.scale = Vector2.ONE * lerpf(1.2, 0.7, t), 0.0, 1.0, 0.55).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func() -> void:
+			coin.visible = false
+			_coin_pool.append(coin)
+			EventBus.coin_landed.emit()
+			_pulse_coin_icon())
+
+
+func _get_coin() -> Panel:
+	if not _coin_pool.is_empty():
+		return _coin_pool.pop_back()
+	var c := Panel.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.size = Vector2(52, 52)
+	c.pivot_offset = c.size * 0.5
+	c.add_theme_stylebox_override("panel", coin_icon.get_theme_stylebox("panel"))
+	add_child(c)
+	return c
+
+
+func _pulse_coin_icon() -> void:
+	coin_icon.pivot_offset = coin_icon.size * 0.5
+	coin_icon.scale = Vector2.ONE * 1.3
+	create_tween().tween_property(coin_icon, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func show_hint(text: String, duration: float) -> void:
+	%HintLabel.text = text
+	hint_bubble.visible = true
+	hint_bubble.pivot_offset = hint_bubble.size * 0.5
+	hint_bubble.scale = Vector2.ONE * 0.6
+	hint_bubble.modulate.a = 1.0
+	if _hint_tween:
+		_hint_tween.kill()
+	_hint_tween = create_tween()
+	_hint_tween.tween_property(hint_bubble, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_hint_tween.tween_interval(duration)
+	_hint_tween.tween_property(hint_bubble, "modulate:a", 0.0, 0.25)
+	_hint_tween.tween_callback(func() -> void: hint_bubble.visible = false)
+
+
+# --- Menus -----------------------------------------------------------------
+
+func _setup_menus() -> void:
+	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu] as Array[MenuPanel]
+	for m in _menus:
+		m.closed.connect(_on_menu_closed)
+	%UpgradesButton.pressed.connect(open_menu.bind(upgrades_menu))
+	%CodexButton.pressed.connect(open_menu.bind(codex_menu))
+	%Gear.pressed.connect(open_menu.bind(settings_menu))
+	%Help.pressed.connect(func() -> void:
+		recap_menu.show_mode(RecapMenu.Mode.GUIDE)
+		open_menu(recap_menu))
+	pause_menu.settings_requested.connect(open_menu.bind(settings_menu))
+
+
+func open_menu(menu: MenuPanel) -> void:
+	for m in _menus:
+		if m != menu and m.is_open():
+			m.visible = false  # swap without emitting closed (we stay paused)
+	joystick.reset()
+	get_tree().paused = true
+	menu.open()
+
+
+func any_menu_open() -> bool:
+	for m in _menus:
+		if m.is_open():
+			return true
+	return false
+
+
+func _on_menu_closed() -> void:
+	if not any_menu_open() and not welcome_popup.visible:
+		get_tree().paused = false
+	_update_badges()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		_back_pressed()
+		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_back_pressed()
+
+
+## Escape / Android back: close the open menu, or open the pause menu.
+func _back_pressed() -> void:
+	if welcome_popup.visible:
+		return
+	for m in _menus:
+		if m.is_open():
+			m.close()
+			return
+	open_menu(pause_menu)
+
+
+func _update_badges() -> void:
+	%CodexButton.get_node("Badge").visible = not GameState.codex_new.is_empty() or not GameState.field_manual_new.is_empty()
+	%UpgradesButton.get_node("Badge").visible = GameState.any_upgrade_affordable()
+
+
+# --- Welcome back ----------------------------------------------------------
+
+func _setup_welcome() -> void:
+	welcome_popup.visible = false
+	%Collect.pressed.connect(_collect_offline.bind(1))
+	%WatchAd.pressed.connect(func() -> void:
+		if await AdsManager.show_rewarded("offline_x3"):
+			_collect_offline(int(BalanceDB.get_global("ads", {}).get("offline_multiplier", 3))))
+	# Resuming a backgrounded app can bring new offline earnings mid-session.
+	SaveManager.offline_earnings_ready.connect(func(amount: int, secs: float) -> void:
+		if not title_screen.visible:
+			_show_welcome(amount, secs))
+
+
+func _show_welcome(amount: int, seconds_away: float) -> void:
+	%Amount.text = "You earned %s while away!" % MenuPanel.money(amount)
+	var cap_h := float(BalanceDB.get_planet_value("offline", {}).get("cap_hours", 2.0))
+	var away_text := "Away for %s" % format_duration(seconds_away)
+	if seconds_away > cap_h * 3600.0:
+		away_text += " (earnings cap: %s)" % format_duration(cap_h * 3600.0)
+	%Away.text = away_text
+	%WatchAd.text = "Watch ad: ×%d" % int(BalanceDB.get_global("ads", {}).get("offline_multiplier", 3))
+	_update_ad_buttons()
+	for m in _menus:
+		m.visible = false
+	joystick.reset()
+	welcome_popup.visible = true
+	get_tree().paused = true
+	var panel: Control = %Panel
+	panel.pivot_offset = panel.size * 0.5
+	panel.scale = Vector2.ONE * 0.7
+	create_tween().tween_property(panel, "scale", Vector2.ONE, 0.3) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _collect_offline(multiplier: int) -> void:
+	welcome_popup.visible = false
+	get_tree().paused = false
+	var amount := SaveManager.collect_offline(multiplier)
+	if amount > 0:
+		show_toast("+" + MenuPanel.money(amount))
+	_show_recaps()
+
+
+# --- Rewarded ads ------------------------------------------------------------
+
+## Ad buttons are hidden whenever no rewarded ad is loaded (doc rule).
+func _update_ad_buttons() -> void:
+	var ready := AdsManager.is_rewarded_ready()
+	var left := Economy.boost_seconds_left()
+	var boost: Button = %BoostButton
+	boost.visible = ready or left > 0
+	boost.disabled = left > 0
+	boost.text = ("×2\n%d:%02d" % [left / 60, left % 60]) if left > 0 else "×2\nBoost"
+	%WatchAd.visible = ready
+	if not ready and %VipOffer.visible and not AdsManager.is_showing():
+		%VipOffer.visible = false
+
+
+func _watch_boost() -> void:
+	if await AdsManager.show_rewarded("boost"):
+		Economy.start_boost()
+		show_toast("Earnings ×2 for %d minutes!" % ceili(Economy.boost_seconds_left() / 60.0))
+	_update_ad_buttons()
+
+
+## Species with "ad_tip_multiplier" (the VIP) offer a rewarded ad to
+## multiply their payment, for a few seconds after they're served.
+func _maybe_offer_vip(species_id: String, amount: int) -> void:
+	var mult := float(BalanceDB.get_species(species_id).get("ad_tip_multiplier", 0.0))
+	if mult <= 1.0 or not AdsManager.is_rewarded_ready():
+		return
+	_vip_bonus = roundi(amount * (mult - 1.0))
+	var offer: Button = %VipOffer
+	offer.text = "VIP tip! Watch ad: ×%d (+%s)" % [roundi(mult), MenuPanel.money(_vip_bonus)]
+	offer.visible = true
+	if _vip_tween:
+		_vip_tween.kill()
+	_vip_tween = create_tween()
+	_vip_tween.tween_interval(float(BalanceDB.get_global("ads", {}).get("vip_offer_seconds", 8.0)))
+	_vip_tween.tween_callback(func() -> void: offer.visible = false)
+
+
+func _watch_vip() -> void:
+	%VipOffer.visible = false
+	if _vip_tween:
+		_vip_tween.kill()
+	var bonus := _vip_bonus
+	_vip_bonus = 0
+	if bonus > 0 and await AdsManager.show_rewarded("vip_tip"):
+		GameState.add_credits(bonus)
+		show_toast("VIP tip tripled! +" + MenuPanel.money(bonus))
+
+
+# --- Debug -----------------------------------------------------------------
+
+func _setup_debug() -> void:
+	debug_panel.visible = false
+	debug_button.visible = OS.is_debug_build()
+	debug_button.pressed.connect(func() -> void: debug_panel.visible = not debug_panel.visible)
+	%AddSmall.pressed.connect(func() -> void: GameState.add_credits(1000))
+	%AddBig.pressed.connect(func() -> void: GameState.add_credits(10000))
+	%SpawnCustomer.pressed.connect(func() -> void: EventBus.debug_spawn_customer_requested.emit())
+	%TimeScale.pressed.connect(_toggle_time_scale)
+	%UnlockNext.pressed.connect(func() -> void: EventBus.debug_unlock_next_requested.emit())
+	%SkipHour.pressed.connect(func() -> void: SaveManager.debug_skip_time(3600))
+	%AdFill.pressed.connect(func() -> void:
+		var mock := AdsManager.backend as MockAdBackend
+		if mock:
+			mock.fill = not mock.fill
+			%AdFill.text = "Ad fill: %s" % ("on" if mock.fill else "off"))
+	%TestInterstitial.pressed.connect(func() -> void:
+		if not await AdsManager.show_interstitial("debug"):
+			show_toast("Interstitial blocked by the ad rules"))
+	%ResetSave.pressed.connect(func() -> void:
+		Engine.time_scale = 1.0
+		get_tree().paused = false
+		SaveManager.reset_save()
+		get_tree().reload_current_scene())
+
+
+func _toggle_time_scale() -> void:
+	Engine.time_scale = 4.0 if is_equal_approx(Engine.time_scale, 1.0) else 1.0
+	%TimeScale.text = "Time x%d" % roundi(Engine.time_scale)
+
+
+# --- Toasts, credits, goal ---------------------------------------------------
+
+func show_toast(text: String) -> void:
+	_toasts.append(text)
+	# Don't let a burst of unlocks build a long backlog.
+	while _toasts.size() > 2:
+		_toasts.pop_front()
+	if not _toast_busy:
+		_next_toast()
+
+
+func _next_toast() -> void:
+	if _toasts.is_empty():
+		_toast_busy = false
+		toast_panel.visible = false
+		return
+	_toast_busy = true
+	toast_label.text = _toasts.pop_front()
+	toast_panel.visible = true
+	toast_panel.pivot_offset = toast_panel.size * 0.5
+	toast_panel.scale = Vector2.ONE * 0.6
+	toast_panel.modulate.a = 1.0
+	var tw := create_tween()
+	tw.tween_property(toast_panel, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(TOAST_TIME)
+	tw.tween_property(toast_panel, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(_next_toast)
+
+
+func _on_credits_changed(credits: int, delta: int) -> void:
+	_target_credits = credits
+	if delta > 0:
+		coin_icon.pivot_offset = coin_icon.size * 0.5
+		coin_icon.scale = Vector2.ONE * 1.35
+		create_tween().tween_property(coin_icon, "scale", Vector2.ONE, 0.25) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		_shown_credits = float(credits)
+		_update_credits_text()
+	_update_badges()
+
+
+func _on_goal_changed(text: String, progress: float) -> void:
+	goal_label.text = text
+	goal_bar.visible = progress >= 0.0
+	goal_bar.value = clampf(progress, 0.0, 1.0)
+
+
+## Tutorial prompts only show while the game is actually running, never
+## through the title screen, intro card or menus.
+func _update_tutorial_visibility() -> void:
+	var running := not get_tree().paused
+	tutorial_panel.visible = running and not _tutorial_text.is_empty()
+	tutorial_hand.visible = running and _tutorial_hand
+
+
+func _process(delta: float) -> void:
+	_update_tutorial_visibility()
+	if Economy.boost_seconds_left() > 0 and Engine.get_process_frames() % 15 == 0:
+		_update_ad_buttons()
+	if not is_equal_approx(_shown_credits, float(_target_credits)):
+		_shown_credits = move_toward(_shown_credits, float(_target_credits),
+			maxf(1.0, absf(_target_credits - _shown_credits) * 8.0 * delta))
+		_update_credits_text()
+
+
+func _update_credits_text() -> void:
+	credits_label.text = MenuPanel.money(roundi(_shown_credits))
+
+
+static func format_duration(seconds: float) -> String:
+	var total_min := floori(seconds / 60.0)
+	var h := total_min / 60
+	var m := total_min % 60
+	if h >= 24:
+		return "%dd %dh" % [h / 24, h % 24]
+	if h > 0:
+		return "%dh %dm" % [h, m]
+	return "%dm" % m
+
+
+static func format_number(n: int) -> String:
+	var s := str(absi(n))
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return ("-" if n < 0 else "") + s + out

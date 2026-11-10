@@ -1,0 +1,266 @@
+class_name Customer
+extends Node3D
+## Alien customer. State machine:
+##   WALK_IN -> (OUTSIDE ->) QUEUE -> ORDERING -> (TO_SEAT -> EATING ->) LEAVING -> despawn
+## The Counter owns the queue and tells customers where to stand.
+
+signal order_completed(customer: Customer, payment: int)
+signal gave_up(customer: Customer)
+signal despawned(customer: Customer)
+
+enum State { IDLE, WALK_IN, OUTSIDE, QUEUE, ORDERING, TO_SEAT, EATING, LEAVING }
+
+const SCENE_PATH := "res://scenes/actors/customer.tscn"
+
+@onready var visual_root: Node3D = $Visual
+@onready var bubble: Node3D = $Bubble
+@onready var bubble_bg: MeshInstance3D = $Bubble/Background
+@onready var bubble_item_root: Node3D = $Bubble/Item
+@onready var count_label: Label3D = $Bubble/Count
+
+var state: State = State.IDLE
+var species_id: String = ""
+var species: Dictionary = {}
+var order: Array[String] = []          # still needed
+var full_order: Array[String] = []     # everything ordered (for payment)
+var served: Array[Dictionary] = []     # {"product": id, "warm": bool} per item received
+var patience_total: float = 40.0
+var patience_left: float = 40.0
+var time_at_front: float = 0.0
+var outside_left: float = 0.0
+
+var entry_pos: Vector3
+var exit_pos: Vector3
+var walk_speed: float = 2.2
+
+var _path: Array[Vector3] = []
+var _on_arrive: Callable = Callable()
+var _species_visuals: Dictionary = {}
+var _item_visuals: Dictionary = {}
+var _bob_time: float = 0.0
+var _bubble_mat: ShaderMaterial
+var _table: Table
+var _seat: int = -1
+var _seat_payment: int = 0
+var _eat_left: float = 0.0
+var _route_out: Array[Vector3] = []
+
+
+func _ready() -> void:
+	_bubble_mat = (bubble_bg.material_override as ShaderMaterial).duplicate()
+	bubble_bg.material_override = _bubble_mat
+
+
+func start(p_species_id: String, p_order: Array[String], spawn_pos: Vector3, p_entry: Vector3, p_exit: Vector3) -> void:
+	species_id = p_species_id
+	species = BalanceDB.get_species(species_id)
+	order = p_order.duplicate()
+	full_order = p_order.duplicate()
+	served.clear()
+	patience_total = float(species.get("patience", 40.0))
+	patience_left = patience_total
+	time_at_front = 0.0
+	walk_speed = float(BalanceDB.get_global("customer_walk_speed", 2.2))
+	entry_pos = p_entry
+	exit_pos = p_exit
+	global_position = spawn_pos
+	_show_species()
+	bubble.visible = false
+	state = State.WALK_IN
+
+
+func _show_species() -> void:
+	for v: Node3D in _species_visuals.values():
+		v.visible = false
+	if not _species_visuals.has(species_id):
+		var v := ModelFactory.species(species_id)
+		visual_root.add_child(v)
+		_species_visuals[species_id] = v
+	_species_visuals[species_id].visible = true
+
+
+# --- Commands from the Counter --------------------------------------------
+
+func join_queue(spot: Vector3, is_front: bool) -> void:
+	state = State.QUEUE
+	_walk(spot, func() -> void:
+		_face(Vector3.FORWARD)
+		if is_front:
+			_begin_ordering())
+
+
+func wait_outside(spot: Vector3) -> void:
+	state = State.OUTSIDE
+	outside_left = float(BalanceDB.get_global("counter", {}).get("outside_wait_time", 20.0))
+	_walk(spot, func() -> void: _face(Vector3.FORWARD))
+
+
+func is_ready_to_order() -> bool:
+	return state == State.ORDERING and _path.is_empty()
+
+
+func needs(product_id: String) -> bool:
+	return order.has(product_id)
+
+
+func receive(item: FoodItem) -> void:
+	order.erase(item.product_id)
+	var state_snapshot := item.serve_state()
+	state_snapshot["product"] = item.product_id
+	state_snapshot["hot"] = item.hot
+	served.append(state_snapshot)
+	item.fly_to(self, Vector3(0, 1.0, 0), item.release)
+	_refresh_bubble()
+	if order.is_empty():
+		var payment := Economy.customer_payment(species, served, time_at_front)
+		order_completed.emit(self, payment)
+
+
+## True if at least one hot item in the order was served warm.
+func got_toasty() -> bool:
+	for s in served:
+		if s.get("hot", false) and s.get("warm", false):
+			return true
+	return false
+
+
+func leave(happy: bool, via: Array[Vector3] = []) -> void:
+	state = State.LEAVING
+	bubble.visible = false
+	FloatingText.spawn(get_parent(), global_position + Vector3.UP * 1.4,
+		"♥" if happy else "☹", Palette.DINER_RED if happy else Palette.CHROME, 140)
+	_walk(exit_pos, func() -> void:
+		state = State.IDLE
+		despawned.emit(self), via)
+
+
+## Take the order to a table (seat already reserved), eat, then pay there.
+func sit_at(table: Table, seat: int, route_in: Array[Vector3], route_out: Array[Vector3], payment: int) -> void:
+	state = State.TO_SEAT
+	bubble.visible = false
+	_table = table
+	_seat = seat
+	_seat_payment = payment
+	_route_out = route_out
+	_walk(table.seat_position(seat), _on_seated, route_in)
+
+
+func _on_seated() -> void:
+	state = State.EATING
+	_face(_table.global_position - global_position)
+	_eat_left = float(BalanceDB.get_planet_value("seating", {}).get("eat_time", 6.0))
+	_table.place_food(_seat, full_order)
+
+
+# --- Internals -------------------------------------------------------------
+
+func _begin_ordering() -> void:
+	state = State.ORDERING
+	time_at_front = 0.0
+	bubble.visible = true
+	bubble.scale = Vector3.ONE * 0.1
+	create_tween().tween_property(bubble, "scale", Vector3.ONE, 0.25) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_refresh_bubble()
+
+
+func _refresh_bubble() -> void:
+	for v: Node3D in _item_visuals.values():
+		v.visible = false
+	if order.is_empty():
+		count_label.text = ""
+		return
+	var pid: String = order[0]
+	if not _item_visuals.has(pid):
+		var v := ModelFactory.food(pid)
+		v.scale = Vector3.ONE * 1.4
+		bubble_item_root.add_child(v)
+		_item_visuals[pid] = v
+	_item_visuals[pid].visible = true
+	count_label.text = "x%d" % order.size() if order.size() > 1 else ""
+
+
+func _walk(target: Vector3, on_arrive: Callable, via: Array[Vector3] = []) -> void:
+	_path = via.duplicate()
+	# Customers have no collision, so route through the airlock when the
+	# target is on the other side of the entrance wall.
+	var from: Vector3 = via.back() if not via.is_empty() else global_position
+	if signf(from.z - entry_pos.z) != signf(target.z - entry_pos.z) \
+			and absf(from.z - entry_pos.z) > 0.2:
+		_path.append(entry_pos)
+	_path.append(target)
+	_on_arrive = on_arrive
+
+
+func _face(dir: Vector3) -> void:
+	visual_root.rotation.y = atan2(-dir.x, -dir.z)
+
+
+func _process(delta: float) -> void:
+	if state == State.IDLE:
+		return
+	_update_movement(delta)
+	match state:
+		State.ORDERING:
+			if _path.is_empty() and not order.is_empty():
+				time_at_front += delta
+				patience_left -= delta
+				var f := clampf(patience_left / patience_total, 0.0, 1.0)
+				_bubble_mat.set_shader_parameter("fill", f)
+				_bubble_mat.set_shader_parameter("ring_color",
+					Palette.CASH_GREEN.lerp(Palette.DINER_RED, 1.0 - f))
+				if patience_left <= 0.0:
+					gave_up.emit(self)
+		State.OUTSIDE:
+			if _path.is_empty():
+				outside_left -= delta
+				if outside_left <= 0.0:
+					gave_up.emit(self)
+		State.EATING:
+			_eat_left -= delta
+			if _eat_left <= 0.0:
+				_table.finish_seat(_seat, _seat_payment)
+				_table = null
+				_seat = -1
+				leave(true, _route_out)
+
+
+func _update_movement(delta: float) -> void:
+	if _path.is_empty():
+		visual_root.position.y = lerpf(visual_root.position.y, 0.0, clampf(delta * 10.0, 0.0, 1.0))
+		return
+	var target: Vector3 = _path[0]
+	var to := target - global_position
+	to.y = 0.0
+	var step := walk_speed * delta
+	if to.length() <= step:
+		global_position = Vector3(target.x, global_position.y, target.z)
+		_path.pop_front()
+		if _path.is_empty() and _on_arrive.is_valid():
+			var cb := _on_arrive
+			_on_arrive = Callable()
+			cb.call()
+		return
+	global_position += to.normalized() * step
+	_face(to)
+	_bob_time += delta * 10.0
+	visual_root.position.y = absf(sin(_bob_time)) * 0.1
+
+
+func _on_pool_acquire() -> void:
+	state = State.IDLE
+	visible = true
+
+
+func _on_pool_release() -> void:
+	state = State.IDLE
+	_table = null
+	_seat = -1
+	_path.clear()
+	_on_arrive = Callable()
+	for c in order_completed.get_connections():
+		order_completed.disconnect(c["callable"])
+	for c in gave_up.get_connections():
+		gave_up.disconnect(c["callable"])
+	for c in despawned.get_connections():
+		despawned.disconnect(c["callable"])

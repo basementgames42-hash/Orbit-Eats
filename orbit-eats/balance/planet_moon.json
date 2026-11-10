@@ -1,0 +1,54 @@
+{
+  "planet_id": "moon",
+  "display_name": "Moon Base Diner",
+  "next_planet_name": "Frostbite Station",
+  "twists": { "new": "hot_food", "returning": null },
+  "intro_line": "Welcome to the Moon! Everything here is gentle, but hot food pays more.",
+  "hot_food": { "warmth_time": 30.0, "warm_bonus": 0.25, "cold_multiplier": 1.0, "hint": "Serve it hot for a bonus!" },
+  "spawn_interval": { "start": 6.0, "end": 2.5 },
+  "offline": { "income_ratio": 0.3, "cap_hours": 2.0 },
+  "products": [
+    { "id": "space_burger", "name": "Space Burger", "price": 5, "hot": true },
+    { "id": "cosmic_soda", "name": "Cosmic Soda", "price": 3, "hot": false },
+    { "id": "moon_fries", "name": "Moon Fries", "price": 4, "hot": true },
+    { "id": "moon_meal", "name": "Moon Meal", "price": 15, "hot": true, "combo": ["space_burger", "moon_fries"] }
+  ],
+  "stations": [
+    { "id": "grill", "name": "Grill", "product": "space_burger", "time": 3.0, "unlock_cost": 0, "upgrade_base_cost": 100, "capacity": 6 },
+    { "id": "soda", "name": "Soda Machine", "product": "cosmic_soda", "time": 2.0, "unlock_cost": 150, "capacity": 6 },
+    { "id": "fryer", "name": "Crater Fryer", "product": "moon_fries", "time": 4.0, "unlock_cost": 1200, "capacity": 6 },
+    { "id": "combo", "name": "Combo Station", "product": "moon_meal", "time": 2.0, "unlock_cost": 4000, "capacity": 6, "inputs": ["space_burger", "moon_fries"], "input_capacity": 6 }
+  ],
+  "station_upgrades_after": "soda",
+  "customers": [
+    { "id": "blorp", "trait": "Patient. Small tips.", "lore": "Blorps are 98% jelly and 2% optimism. They will wait for a burger until the heat death of the universe, then tip you a shiny pebble.", "weight": 5, "name": "Blorp", "items": [1, 1], "orders": "single", "patience": 40, "tip": [0.0, 0.1], "unlock_after": null },
+    { "id": "zipper", "trait": "Impatient. Big tip if served in under 8 s.", "lore": "Zippers run on static electricity and spite. Keep one waiting and it will vibrate clean out of its sneakers.", "weight": 3, "name": "Zipper", "items": [1, 2], "orders": "any", "patience": 15, "tip": [0.5, 0.5], "fast_serve_time": 8.0, "unlock_after": "soda" },
+    { "id": "gloomer", "trait": "Only orders combos. Pays double.", "lore": "Gloomers believe a meal isn't a meal unless it's a combo. Nobody has ever seen one smile, but they pay double, so who's counting?", "weight": 2, "name": "Gloomer", "items": [1, 1], "orders": "combo", "patience": 30, "pay_multiplier": 2.0, "tip": [0.0, 0.0], "unlock_after": "fryer" },
+    { "id": "vip", "trait": "Rare and golden. Orders 2–3 items.", "lore": "Nobody knows what VIP aliens do for a living. They glow gold, tip like royalty and always ask for extra napkins.", "weight": 0.5, "name": "VIP", "items": [2, 3], "orders": "any", "patience": 25, "tip": [0.0, 0.0], "ad_tip_multiplier": 3.0, "unlock_after": "tables_1" }
+  ],
+  "seating": { "bonus": 0.2, "eat_time": 6.0 },
+  "staff": [
+    { "id": "cook_bot", "name": "Cook-bot", "hire_cost": 500, "station": "grill", "boost": 2.0, "low_pile_fraction": 0.5 },
+    { "id": "waiter_bot", "name": "Waiter-bot", "hire_cost": 800, "speed": 3.0, "carry": 2 },
+    { "id": "cashier_bot", "name": "Cashier-bot", "hire_cost": 1500 },
+    { "id": "busser_bot", "name": "Busser-bot", "hire_cost": 2500, "speed": 3.0 }
+  ],
+  "side_unlocks": [
+    { "id": "cook_bot", "name": "Cook-bot", "cost": 500, "after": "waiter_bot", "toast": "Cook-bot hired!" },
+    { "id": "heat_lamp", "name": "Heat Lamp", "cost": 900, "after": "soda", "toast": "Heat Lamp on! Food on the counter stays hot." }
+  ],
+  "unlock_order": [
+    { "id": "grill", "name": "Grill", "cost": 0, "grants": ["grill", "counter"] },
+    { "id": "soda", "name": "Soda Machine", "cost": 150 },
+    { "id": "waiter_bot", "name": "Waiter-bot", "cost": 800, "goal": "Hire a Waiter-bot", "toast": "Waiter-bot hired!" },
+    { "id": "tables_1", "name": "Tables 1–2", "goal": "Unlock Tables 1–2", "cost": 1000, "grants": ["table_1", "table_2"] },
+    { "id": "fryer", "name": "Crater Fryer", "cost": 1200 },
+    { "id": "cashier_bot", "name": "Cashier-bot", "cost": 1500, "goal": "Hire a Cashier-bot", "toast": "Cashier-bot hired!" },
+    { "id": "tables_2", "name": "Tables 3–4", "goal": "Unlock Tables 3–4", "cost": 2500, "grants": ["table_3", "table_4"] },
+    { "id": "combo", "name": "Combo Station", "cost": 4000 },
+    { "id": "tables_3", "name": "Tables 5–6 + Busser-bot", "goal": "Unlock Tables 5–6 + Busser-bot", "cost": 6000, "grants": ["table_5", "table_6", "busser_bot"] },
+    { "id": "fuel_1", "name": "Rocket Fuel 1/3", "cost": 5000, "goal": "Fuel the rocket (1/3)", "toast": "Fuel tank 1 filled!" },
+    { "id": "fuel_2", "name": "Rocket Fuel 2/3", "cost": 5000, "goal": "Fuel the rocket (2/3)", "toast": "Fuel tank 2 filled!" },
+    { "id": "fuel_3", "name": "Rocket Fuel 3/3", "cost": 5000, "goal": "Fuel the rocket (3/3)", "toast": "Rocket fueled! Ready for launch!", "completes_planet": true }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "currency_symbol": "₡",
+  "starting_credits": 0,
+  "save": {
+    "autosave_interval": 10.0,
+    "offline_min_minutes": 2.0,
+    "income_window_minutes": 10.0
+  },
+  "captain": {
+    "upgrade_levels": 5,
+    "move_speed": { "base": 4.0, "max": 6.0 },
+    "carry_capacity": { "base": 3, "max": 10 },
+    "pickup_time": { "base": 0.2, "max": 0.1 },
+    "upgrade_costs": {
+      "move_speed": [200, 600, 1500, 3500, 7000],
+      "carry_capacity": [150, 500, 1200, 3000, 6000],
+      "pickup_time": [250, 700, 1800, 4000, 8000]
+    },
+    "turn_speed": 14.0,
+    "acceleration": 40.0
+  },
+  "counter": {
+    "queue_spots": 3,
+    "stock_capacity": 12,
+    "serve_interval": 0.25,
+    "outside_wait_spots": 4,
+    "outside_wait_time": 20.0
+  },
+  "customer_walk_speed": 2.2,
+  "cash": {
+    "bill_value": 5,
+    "max_visible_bills": 40,
+    "collect_interval": 0.03
+  },
+  "default_settings": {
+    "music_volume": 0.8,
+    "sfx_volume": 1.0,
+    "haptics": true,
+    "notifications": true,
+    "reduce_motion": false,
+    "battery_saver": false
+  },
+  "twists": {
+    "recap_after_days": 7,
+    "hint_duration": 3.0,
+    "hint_cooldown": 20.0,
+    "hint_max_successes_per_session": 3,
+    "steam_flicker_seconds": 5.0,
+    "defs": {
+      "hot_food": { "name": "Hot Food", "rule": "Hot food steams for a while after pickup. Serve it steaming for a Toasty Bonus.", "hint": "Serve it hot for a bonus!" },
+      "ice_floor": { "name": "Ice Floors", "rule": "Ice: you slide. Stand on Snow Mats to stop.", "hint": "Slow down before the counter!" },
+      "low_gravity": { "name": "Low Gravity", "rule": "Walk into Jump Pads to float across the gaps.", "hint": "Walk into the pad to float across!" },
+      "heat_tiles": { "name": "Heat Tiles", "rule": "Magma tiles heat up in cycles. Cross them while they're cool.", "hint": "Wait for it to cool, or run fast!" }
+    }
+  },
+  "ads": {
+    "use_mock": true,
+    "mock_ad_seconds": 3.0,
+    "mock_load_seconds": 1.0,
+    "boost_multiplier": 2.0,
+    "boost_seconds": 120,
+    "staff_boost_multiplier": 1.5,
+    "staff_boost_seconds": 120,
+    "offline_multiplier": 3,
+    "vip_offer_seconds": 8.0,
+    "interstitial_cooldown_seconds": 180,
+    "interstitial_min_install_seconds": 300
+  },
+  "analytics": {
+    "log_file": "user://analytics_log.jsonl",
+    "max_log_bytes": 524288,
+    "retention_days": [1, 7]
+  },
+  "boot": {
+    "studio_name": "Your Studio",
+    "privacy_policy_url": "",
+    "splash_seconds": 2.0,
+    "min_loading_seconds": 0.8,
+    "tip_seconds": 2.5,
+    "tips": [
+      "VIP aliens tip triple!",
+      "Serve hot food while it steams for a Toasty Bonus.",
+      "Robots keep working while you're away.",
+      "Seated customers pay 20% more.",
+      "Zippers tip big if you're quick.",
+      "Gloomers only order combos, but pay double."
+    ]
+  },
+  "tutorial": {
+    "move_distance": 1.5
+  },
+  "unlock_pad": {
+    "start_delay": 0.25,
+    "drain_time": 1.5,
+    "min_drain_per_second": 60,
+    "coin_interval": 0.06
+  },
+  "station_upgrade_tiers": [
+    { "tier": 1, "effect": "time", "value": -0.25, "cost_multiplier": 1.0, "label": "Faster" },
+    { "tier": 2, "effect": "capacity", "value": 10, "cost_multiplier": 2.5, "label": "Bigger pile" },
+    { "tier": 3, "effect": "price", "value": 0.5, "cost_multiplier": 6.0, "label": "Price +50%" }
+  ],
+  "robots": {
+    "pickup_time": 0.3,
+    "acceleration": 20.0,
+    "think_interval": 0.5,
+    "load_timeout": 4.0,
+    "unload_timeout": 4.0,
+    "prestock_fraction": 0.5
+  },
+  "robot_upgrade_levels": [
+    { "level": 1, "effect": "speed", "value": 0.2, "cost_multiplier": 1.5 },
+    { "level": 2, "effect": "carry", "value": 1, "cost_multiplier": 3.0 },
+    { "level": 3, "effect": "speed", "value": 0.2, "cost_multiplier": 6.0 }
+  ]
+}

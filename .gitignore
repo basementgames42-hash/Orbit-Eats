@@ -1,0 +1,19 @@
+# Exported builds (the web build is published to the public orbit-eats-play repo)
+build/
+
+# Godot caches and generated files
+orbit-eats/.godot/
+orbit-eats/android/
+*.tmp
+
+# Blender autosave/backup files
+*.blend1
+*.blend2
+
+# OS clutter
+Thumbs.db
+.DS_Store
+
+# Python caches
+__pycache__/
+*.pyc

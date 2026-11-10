@@ -1,0 +1,106 @@
+class_name Captain
+extends CharacterBody3D
+## The player's chef captain: floating-joystick movement, a carry stack, and a
+## movement-modifier hook for planet twists (ice, low gravity, magma...).
+##
+## A movement modifier is any object with
+##   func modify_velocity(captain: Captain, desired: Vector3, current: Vector3, delta: float) -> Vector3
+
+const GRAVITY := 20.0
+
+@onready var model: Node3D = $Model
+@onready var carry: CarryStack = $Model/Tray/CarryStack
+
+var move_speed: float = 4.0
+var acceleration: float = 40.0
+var turn_speed: float = 14.0
+var pickup_time: float = 0.2
+var movement_modifiers: Array[Object] = []
+
+## Interaction flags read by stations, counters and cash piles.
+var is_server: bool = true
+var collects_cash: bool = true
+
+var _joystick: Vector2 = Vector2.ZERO
+var _walk_time: float = 0.0
+var _head: Node3D
+
+
+func _ready() -> void:
+	add_to_group("carrier")
+	_use_art_model()
+	EventBus.joystick_input.connect(func(v: Vector2) -> void: _joystick = v)
+	EventBus.captain_upgraded.connect(func(_s: String, _l: int) -> void: _apply_stats())
+	_apply_stats()
+
+
+## Swap the greybox meshes for the Blender captain when it's available.
+## The carry stack stays where it is: the Blender tray sits at the same spot.
+func _use_art_model() -> void:
+	var art := ModelFactory.glb("captain")
+	if art == null:
+		return
+	for c in model.get_children():
+		if c is MeshInstance3D:
+			if c.name == "Tray":
+				(c as MeshInstance3D).mesh = null
+			else:
+				c.visible = false
+	model.add_child(art)
+	_head = art.find_child("captain_head", true, false)
+
+
+func _apply_stats() -> void:
+	var cfg: Dictionary = BalanceDB.get_global("captain", {})
+	move_speed = GameState.captain_stat("move_speed")
+	pickup_time = GameState.captain_stat("pickup_time")
+	carry.capacity = roundi(GameState.captain_stat("carry_capacity"))
+	acceleration = float(cfg.get("acceleration", acceleration))
+	turn_speed = float(cfg.get("turn_speed", turn_speed))
+
+
+func _read_input() -> Vector2:
+	if _joystick != Vector2.ZERO:
+		return _joystick
+	# Keyboard fallback for desktop testing.
+	var v := Vector2(
+		float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))
+			- float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),
+		float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))
+			- float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
+	return v.limit_length(1.0)
+
+
+func _physics_process(delta: float) -> void:
+	var input := _read_input()
+	var desired := Vector3(input.x, 0.0, input.y) * move_speed
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	var next := horizontal.move_toward(desired, acceleration * delta)
+	for mod in movement_modifiers:
+		next = mod.modify_velocity(self, desired, next, delta)
+
+	velocity.x = next.x
+	velocity.z = next.z
+	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
+	move_and_slide()
+
+	var speed := Vector2(velocity.x, velocity.z).length()
+	if speed > 0.1:
+		var target_yaw := atan2(-velocity.x, -velocity.z)
+		model.rotation.y = lerp_angle(model.rotation.y, target_yaw, clampf(turn_speed * delta, 0.0, 1.0))
+	_animate(delta, speed)
+
+
+func _animate(delta: float, speed: float) -> void:
+	var moving := clampf(speed / maxf(move_speed, 0.01), 0.0, 1.0)
+	carry.sway = moving
+	if moving > 0.05:
+		_walk_time += delta * 12.0
+	else:
+		_walk_time = lerpf(_walk_time, roundf(_walk_time / PI) * PI, clampf(delta * 10.0, 0.0, 1.0))
+	model.position.y = absf(sin(_walk_time)) * 0.06 * moving
+	model.rotation.z = sin(_walk_time) * 0.06 * moving
+	if _head:
+		# Idle breathing plus a little nod while walking.
+		_head.position.y = sin(Time.get_ticks_msec() * 0.003) * 0.012 + absf(sin(_walk_time)) * 0.02 * moving
+		_head.rotation.x = sin(_walk_time * 2.0) * 0.05 * moving

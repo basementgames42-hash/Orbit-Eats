@@ -1,0 +1,407 @@
+extends Node
+## All runtime state: credits, unlocks, upgrades, staff, current planet, Codex.
+
+var credits: int = 0
+var unlocked: Dictionary = {}          # unlock id or granted id -> true
+var pad_paid: Dictionary = {}          # pad id -> credits already paid into it
+var station_tiers: Dictionary = {}     # station_id -> upgrade tier (0..3)
+var robot_levels: Dictionary = {}      # staff_id -> upgrade level (0..3)
+var discovered_recipes: Dictionary = {} # product_id -> true
+var captain_levels: Dictionary = {"move_speed": 0, "carry_capacity": 0, "pickup_time": 0}
+var codex_seen: Dictionary = {}        # species_id -> true
+var total_served: int = 0
+var planet_complete: bool = false
+var cash_piles: Dictionary = {}        # cash pile save id -> uncollected credits
+var avg_income_per_min: float = 0.0    # moving average of active income (Economy)
+var install_time: int = 0              # unix seconds of first launch
+var codex_new: Dictionary = {}         # species_id -> true (card not viewed yet)
+var settings: Dictionary = {}          # see global.json default_settings
+var field_manual: Dictionary = {}      # twist_id -> true (card earned)
+var field_manual_new: Dictionary = {}  # twist_id -> true (card not viewed yet)
+var intros_seen: Dictionary = {}       # planet_id -> true
+var boost_until: int = 0               # unix seconds: ×2 earnings boost (rewarded ad)
+var staff_boost_until: int = 0         # unix seconds: robot speed boost (rewarded ad)
+var last_interstitial_at: int = 0      # unix seconds
+var remove_ads: bool = false           # "Remove Forced Ads" purchase (interstitials only)
+var analytics: Dictionary = {}         # sessions, retention days logged, planets reached
+var title_seen: bool = false           # title screen shows on first launch only
+var tutorial_done: bool = false
+var tutorial_step: String = ""         # current step, so a restart resumes it
+var consent: Dictionary = {}           # {"asked", "personalized_ads", "analytics", "version"}
+
+
+func _ready() -> void:
+	reset()
+
+
+## Back to a fresh install (used on first launch and by the debug menu).
+func reset() -> void:
+	credits = int(BalanceDB.get_global("starting_credits", 0))
+	unlocked = {}
+	pad_paid = {}
+	station_tiers = {}
+	robot_levels = {}
+	discovered_recipes = {}
+	captain_levels = {"move_speed": 0, "carry_capacity": 0, "pickup_time": 0}
+	codex_seen = {}
+	total_served = 0
+	planet_complete = false
+	cash_piles = {}
+	avg_income_per_min = 0.0
+	install_time = int(Time.get_unix_time_from_system())
+	codex_new = {}
+	field_manual = {}
+	field_manual_new = {}
+	intros_seen = {}
+	boost_until = 0
+	staff_boost_until = 0
+	last_interstitial_at = 0
+	remove_ads = false
+	analytics = {}
+	title_seen = false
+	tutorial_done = false
+	tutorial_step = ""
+	consent = {}
+	settings = (BalanceDB.get_global("default_settings", {}) as Dictionary).duplicate()
+	# Anything that costs nothing in the unlock order is owned from the start.
+	for entry: Dictionary in BalanceDB.get_planet_value("unlock_order", []):
+		if int(entry.get("cost", 0)) == 0:
+			_grant(entry, false)
+
+
+# --- Save data -------------------------------------------------------------
+
+## Everything that persists, as plain JSON-friendly data.
+func to_dict() -> Dictionary:
+	return {
+		"planet_id": BalanceDB.current_planet_id,
+		"credits": credits,
+		"unlocked": unlocked.keys(),
+		"pad_paid": pad_paid,
+		"station_tiers": station_tiers,
+		"robot_levels": robot_levels,
+		"discovered_recipes": discovered_recipes.keys(),
+		"captain_levels": captain_levels,
+		"codex_seen": codex_seen.keys(),
+		"total_served": total_served,
+		"planet_complete": planet_complete,
+		"cash_piles": cash_piles,
+		"avg_income_per_min": avg_income_per_min,
+		"install_time": install_time,
+		"codex_new": codex_new.keys(),
+		"field_manual": field_manual.keys(),
+		"field_manual_new": field_manual_new.keys(),
+		"intros_seen": intros_seen.keys(),
+		"boost_until": boost_until,
+		"staff_boost_until": staff_boost_until,
+		"last_interstitial_at": last_interstitial_at,
+		"remove_ads": remove_ads,
+		"analytics": analytics,
+		"title_seen": title_seen,
+		"tutorial_done": tutorial_done,
+		"tutorial_step": tutorial_step,
+		"consent": consent,
+		"settings": settings,
+	}
+
+
+## Restores state saved by to_dict(). Missing keys keep their fresh defaults,
+## so older saves keep loading after new fields are added.
+func from_dict(d: Dictionary) -> void:
+	reset()
+	var planet_id := str(d.get("planet_id", BalanceDB.current_planet_id))
+	if planet_id != BalanceDB.current_planet_id:
+		BalanceDB.load_planet(planet_id)
+	credits = int(d.get("credits", credits))
+	for id in d.get("unlocked", []):
+		unlocked[str(id)] = true
+	pad_paid = _int_values(d.get("pad_paid", {}))
+	station_tiers = _int_values(d.get("station_tiers", {}))
+	robot_levels = _int_values(d.get("robot_levels", {}))
+	for id in d.get("discovered_recipes", []):
+		discovered_recipes[str(id)] = true
+	captain_levels.merge(_int_values(d.get("captain_levels", {})), true)
+	for id in d.get("codex_seen", []):
+		codex_seen[str(id)] = true
+	total_served = int(d.get("total_served", 0))
+	planet_complete = bool(d.get("planet_complete", false))
+	cash_piles = _int_values(d.get("cash_piles", {}))
+	avg_income_per_min = float(d.get("avg_income_per_min", 0.0))
+	install_time = int(d.get("install_time", install_time))
+	for id in d.get("codex_new", []):
+		codex_new[str(id)] = true
+	for id in d.get("field_manual", []):
+		field_manual[str(id)] = true
+	for id in d.get("field_manual_new", []):
+		field_manual_new[str(id)] = true
+	for id in d.get("intros_seen", []):
+		intros_seen[str(id)] = true
+	boost_until = int(d.get("boost_until", 0))
+	staff_boost_until = int(d.get("staff_boost_until", 0))
+	last_interstitial_at = int(d.get("last_interstitial_at", 0))
+	remove_ads = bool(d.get("remove_ads", false))
+	var a: Variant = d.get("analytics", {})
+	analytics = a if a is Dictionary else {}
+	title_seen = bool(d.get("title_seen", false))
+	tutorial_done = bool(d.get("tutorial_done", false))
+	tutorial_step = str(d.get("tutorial_step", ""))
+	var c: Variant = d.get("consent", {})
+	consent = c if c is Dictionary else {}
+	var saved_settings: Variant = d.get("settings", {})
+	if saved_settings is Dictionary:
+		for k in saved_settings:
+			if settings.has(k):
+				settings[k] = saved_settings[k]
+	for k in settings:
+		_apply_engine_setting(k)
+		EventBus.setting_changed.emit(k, settings[k])
+	EventBus.credits_changed.emit(credits, 0)
+
+
+static func _int_values(src: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if src is Dictionary:
+		for k in src:
+			out[str(k)] = int(src[k])
+	return out
+
+
+# --- Credits ---------------------------------------------------------------
+
+func add_credits(amount: int) -> void:
+	if amount == 0:
+		return
+	credits += amount
+	EventBus.credits_changed.emit(credits, amount)
+
+
+func try_spend(amount: int) -> bool:
+	if amount > credits or amount < 0:
+		return false
+	credits -= amount
+	EventBus.credits_changed.emit(credits, -amount)
+	return true
+
+
+# --- Unlocks ---------------------------------------------------------------
+
+func is_unlocked(unlock_id: String) -> bool:
+	return unlocked.has(unlock_id)
+
+
+## Completes an entry from the planet's unlock_order (and everything it grants).
+func unlock_entry(entry: Dictionary) -> void:
+	if unlocked.has(entry["id"]):
+		return
+	_grant(entry, true)
+	if entry.get("completes_planet", false):
+		planet_complete = true
+		EventBus.planet_completed.emit(BalanceDB.current_planet_id)
+
+
+func _grant(entry: Dictionary, announce: bool) -> void:
+	var ids: Array = [entry["id"]]
+	for g: String in entry.get("grants", []):
+		if not ids.has(g):
+			ids.append(g)
+	for id: String in ids:
+		unlocked[id] = true
+	if announce:
+		for id: String in ids:
+			EventBus.unlock_purchased.emit(id)
+
+
+## The first entry in the unlock order that hasn't been bought, or {}.
+func next_unlock_entry() -> Dictionary:
+	for entry: Dictionary in BalanceDB.get_planet_value("unlock_order", []):
+		if not unlocked.has(entry["id"]):
+			return entry
+	return {}
+
+
+## 0..1 progress through the planet's unlock order.
+func planet_progress() -> float:
+	var order: Array = BalanceDB.get_planet_value("unlock_order", [])
+	if order.size() <= 1:
+		return 0.0
+	var done := 0
+	for entry: Dictionary in order:
+		if unlocked.has(entry["id"]):
+			done += 1
+	return clampf(float(done - 1) / float(order.size() - 1), 0.0, 1.0)
+
+
+# --- Stations & recipes ----------------------------------------------------
+
+## Products the diner can currently make (from unlocked stations).
+func available_products() -> Array[String]:
+	var out: Array[String] = []
+	for station: Dictionary in BalanceDB.get_planet_value("stations", []):
+		if is_unlocked(station["id"]):
+			out.append(station["product"])
+	return out
+
+
+func station_tier(station_id: String) -> int:
+	return int(station_tiers.get(station_id, 0))
+
+
+func upgrade_station(station_id: String) -> void:
+	station_tiers[station_id] = station_tier(station_id) + 1
+	EventBus.station_upgraded.emit(station_id, station_tiers[station_id])
+
+
+## Sell-price multiplier from the "price" tier of the station that makes it.
+func product_price_multiplier(product_id: String) -> float:
+	var mult := 1.0
+	for station: Dictionary in BalanceDB.get_planet_value("stations", []):
+		if station["product"] != product_id:
+			continue
+		var tier := station_tier(station["id"])
+		for t: Dictionary in BalanceDB.get_global("station_upgrade_tiers", []):
+			if int(t["tier"]) <= tier and t["effect"] == "price":
+				mult += float(t["value"])
+	return mult
+
+
+func discover_recipe(product_id: String) -> void:
+	if discovered_recipes.has(product_id):
+		return
+	discovered_recipes[product_id] = true
+	EventBus.recipe_discovered.emit(product_id)
+
+
+# --- Robots ----------------------------------------------------------------
+
+func robot_level(staff_id: String) -> int:
+	return int(robot_levels.get(staff_id, 0))
+
+
+func upgrade_robot(staff_id: String) -> void:
+	robot_levels[staff_id] = robot_level(staff_id) + 1
+	EventBus.robot_upgraded.emit(staff_id, robot_levels[staff_id])
+
+
+# --- Captain & codex -------------------------------------------------------
+
+## Captain stat interpolated between base and max by upgrade level.
+func captain_stat(stat: String) -> float:
+	return captain_stat_at(stat, captain_level(stat))
+
+
+func captain_stat_at(stat: String, level: int) -> float:
+	var cfg: Dictionary = BalanceDB.get_global("captain", {}).get(stat, {})
+	var t := clampf(float(level) / float(captain_max_level()), 0.0, 1.0)
+	return lerpf(float(cfg.get("base", 0.0)), float(cfg.get("max", 0.0)), t)
+
+
+func captain_level(stat: String) -> int:
+	return int(captain_levels.get(stat, 0))
+
+
+func captain_max_level() -> int:
+	return maxi(1, int(BalanceDB.get_global("captain", {}).get("upgrade_levels", 1)))
+
+
+## Cost of the next captain level for `stat`, or -1 when maxed.
+func captain_upgrade_cost(stat: String) -> int:
+	var costs: Array = BalanceDB.get_global("captain", {}).get("upgrade_costs", {}).get(stat, [])
+	var level := captain_level(stat)
+	if level >= captain_max_level() or level >= costs.size():
+		return -1
+	return int(costs[level])
+
+
+func buy_captain_upgrade(stat: String) -> bool:
+	var cost := captain_upgrade_cost(stat)
+	if cost < 0 or not try_spend(cost):
+		return false
+	captain_levels[stat] = captain_level(stat) + 1
+	EventBus.captain_upgraded.emit(stat, captain_levels[stat])
+	return true
+
+
+## Cost of the next robot level (multiplier × hire cost), or -1 when maxed.
+func robot_upgrade_cost(staff_id: String) -> int:
+	var levels: Array = BalanceDB.get_global("robot_upgrade_levels", [])
+	var level := robot_level(staff_id)
+	if level >= levels.size():
+		return -1
+	for s: Dictionary in BalanceDB.get_planet_value("staff", []):
+		if s["id"] == staff_id:
+			return roundi(float(s["hire_cost"]) * float(levels[level]["cost_multiplier"]))
+	return -1
+
+
+func buy_robot_upgrade(staff_id: String) -> bool:
+	var cost := robot_upgrade_cost(staff_id)
+	if cost < 0 or not try_spend(cost):
+		return false
+	upgrade_robot(staff_id)
+	return true
+
+
+## True if any captain or robot upgrade is affordable right now (HUD badge).
+func any_upgrade_affordable() -> bool:
+	for stat: String in captain_levels:
+		var c := captain_upgrade_cost(stat)
+		if c >= 0 and c <= credits:
+			return true
+	for s: Dictionary in BalanceDB.get_planet_value("staff", []):
+		if is_unlocked(s["id"]):
+			var c := robot_upgrade_cost(s["id"])
+			if c >= 0 and c <= credits:
+				return true
+	return false
+
+
+# --- Privacy ---------------------------------------------------------------
+
+func needs_consent() -> bool:
+	return not bool(consent.get("asked", false))
+
+
+func set_consent(personalized_ads: bool, share_analytics: bool) -> void:
+	consent = {"asked": true, "personalized_ads": personalized_ads, "analytics": share_analytics, "version": 1}
+	EventBus.consent_changed.emit()
+
+
+# --- Settings --------------------------------------------------------------
+
+func get_setting(key: String, default: Variant = null) -> Variant:
+	return settings.get(key, default)
+
+
+func set_setting(key: String, value: Variant) -> void:
+	settings[key] = value
+	_apply_engine_setting(key)
+	EventBus.setting_changed.emit(key, value)
+
+
+func _apply_engine_setting(key: String) -> void:
+	if key == "battery_saver":
+		Engine.max_fps = 30 if bool(settings.get(key, false)) else 60
+
+
+# --- Codex -----------------------------------------------------------------
+
+func mark_served(species_id: String) -> void:
+	total_served += 1
+	if not codex_seen.has(species_id):
+		codex_seen[species_id] = true
+		codex_new[species_id] = true
+		EventBus.codex_card_unlocked.emit(species_id)
+
+
+func mark_codex_viewed() -> void:
+	if codex_new.is_empty():
+		return
+	codex_new.clear()
+	EventBus.codex_viewed.emit()
+
+
+func mark_field_manual_viewed() -> void:
+	if field_manual_new.is_empty():
+		return
+	field_manual_new.clear()
+	EventBus.codex_viewed.emit()

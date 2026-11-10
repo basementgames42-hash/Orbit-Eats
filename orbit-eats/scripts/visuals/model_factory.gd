@@ -1,0 +1,279 @@
+class_name ModelFactory
+extends RefCounted
+## Models for everything in the diner. Each builder returns a Node3D with its
+## origin at the base centre, facing -Z.
+##
+## Blender-built .glb assets in assets/models/<planet>/ are used when present
+## (they share one palette material); otherwise the primitive greybox
+## version below is built, so a missing asset never breaks the game.
+
+const ITEM_HEIGHT := 0.2
+const MODEL_DIR := "res://assets/models/%s/%s.glb"
+const PALETTE_TEXTURE := "res://assets/textures/palette.png"
+## Asset names for station ids (the rest use their own id).
+const STATION_MODELS := {"grill": "grill", "soda": "soda_machine", "fryer": "crater_fryer", "combo": "combo_station"}
+
+static var _scenes: Dictionary = {}
+static var _palette_mat: StandardMaterial3D
+
+
+## The one material every Blender asset uses: the shared 256×256 palette.
+static func palette_material() -> StandardMaterial3D:
+	if _palette_mat == null:
+		_palette_mat = StandardMaterial3D.new()
+		_palette_mat.albedo_texture = load(PALETTE_TEXTURE)
+		_palette_mat.roughness = 0.8
+		_palette_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return _palette_mat
+
+
+static func has_model(asset: String, planet: String = "moon") -> bool:
+	return ResourceLoader.exists(MODEL_DIR % [planet, asset])
+
+
+## Instances a Blender asset with the shared palette material, or null if it
+## doesn't exist. Blender assets face -Y, which arrives in Godot facing +Z, so
+## by default they're turned 180° to face -Z like everything else.
+static func glb(asset: String, face_forward: bool = true, planet: String = "moon") -> Node3D:
+	var path := MODEL_DIR % [planet, asset]
+	if not _scenes.has(path):
+		_scenes[path] = load(path) if ResourceLoader.exists(path) else null
+	var scene: PackedScene = _scenes[path]
+	if scene == null:
+		return null
+	var model: Node3D = scene.instantiate()
+	apply_palette(model)
+	var root := Node3D.new()
+	root.name = asset
+	if face_forward:
+		model.rotation.y = PI
+	root.add_child(model)
+	return root
+
+
+static func apply_palette(node: Node) -> void:
+	for mi in node.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = palette_material()
+	if node is MeshInstance3D:
+		(node as MeshInstance3D).material_override = palette_material()
+
+
+static func _mesh(mesh: Mesh, color: Color, pos: Vector3 = Vector3.ZERO, emission: float = 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = Palette.mat(color, emission)
+	mi.position = pos
+	return mi
+
+
+static func _box(size: Vector3, color: Color, pos: Vector3, emission: float = 0.0) -> MeshInstance3D:
+	var b := BoxMesh.new()
+	b.size = size
+	return _mesh(b, color, pos, emission)
+
+
+static func _cyl(radius: float, height: float, color: Color, pos: Vector3, top_radius: float = -1.0) -> MeshInstance3D:
+	var c := CylinderMesh.new()
+	c.bottom_radius = radius
+	c.top_radius = radius if top_radius < 0.0 else top_radius
+	c.height = height
+	c.radial_segments = 12
+	c.rings = 1
+	return _mesh(c, color, pos)
+
+
+static func _sphere(radius: float, color: Color, pos: Vector3, squash: float = 1.0, emission: float = 0.0) -> MeshInstance3D:
+	var s := SphereMesh.new()
+	s.radius = radius
+	s.height = radius * 2.0 * squash
+	s.radial_segments = 14
+	s.rings = 7
+	return _mesh(s, color, pos, emission)
+
+
+# --- Food ------------------------------------------------------------------
+
+static func food(product_id: String) -> Node3D:
+	var model := glb(product_id)
+	if model:
+		return model
+	var root := Node3D.new()
+	root.name = product_id
+	match product_id:
+		"space_burger":
+			root.add_child(_cyl(0.13, 0.05, Palette.BUN, Vector3(0, 0.025, 0)))
+			root.add_child(_cyl(0.14, 0.05, Palette.PATTY_GREEN, Vector3(0, 0.075, 0)))
+			root.add_child(_sphere(0.13, Palette.BUN, Vector3(0, 0.1, 0), 0.6))
+		"cosmic_soda":
+			root.add_child(_cyl(0.09, 0.18, Palette.DINER_RED, Vector3(0, 0.09, 0), 0.11))
+			root.add_child(_cyl(0.015, 0.12, Palette.CREAM, Vector3(0.03, 0.22, 0)))
+			var ring := _cyl(0.07, 0.01, Palette.COIN_GOLD, Vector3(0.03, 0.24, 0))
+			ring.rotation_degrees = Vector3(0, 0, 25)
+			root.add_child(ring)
+		"moon_fries":
+			root.add_child(_box(Vector3(0.2, 0.13, 0.13), Palette.DINER_RED, Vector3(0, 0.065, 0)))
+			for i in 4:
+				root.add_child(_box(Vector3(0.03, 0.1, 0.03), Palette.COIN_GOLD, Vector3(-0.06 + i * 0.04, 0.15, 0)))
+		"moon_meal":
+			root.add_child(_box(Vector3(0.26, 0.16, 0.2), Palette.CREAM, Vector3(0, 0.08, 0)))
+			root.add_child(_box(Vector3(0.27, 0.03, 0.21), Palette.DINER_RED, Vector3(0, 0.12, 0)))
+		_:
+			root.add_child(_box(Vector3(0.2, 0.15, 0.2), Palette.CHROME, Vector3(0, 0.075, 0)))
+	return root
+
+
+# --- Customers -------------------------------------------------------------
+
+static func species(species_id: String) -> Node3D:
+	var model := glb(species_id)
+	if model:
+		return model
+	var root := Node3D.new()
+	root.name = species_id
+	match species_id:
+		"blorp":
+			root.add_child(_sphere(0.4, Palette.BLORP_GREEN, Vector3(0, 0.36, 0), 0.9))
+			_add_eye(root, Vector3(0, 0.48, -0.32), 0.15)
+			root.add_child(_sphere(0.08, Palette.BLORP_GREEN, Vector3(-0.38, 0.3, -0.05)))
+			root.add_child(_sphere(0.08, Palette.BLORP_GREEN, Vector3(0.38, 0.3, -0.05)))
+		"zipper":
+			root.add_child(_cyl(0.18, 0.9, Palette.ZIPPER_YELLOW, Vector3(0, 0.6, 0), 0.14))
+			_add_eye(root, Vector3(0, 0.9, -0.15), 0.08)
+			root.add_child(_cyl(0.02, 0.35, Palette.ZIPPER_YELLOW, Vector3(-0.08, 1.2, 0)))
+			root.add_child(_cyl(0.02, 0.35, Palette.ZIPPER_YELLOW, Vector3(0.08, 1.2, 0)))
+			root.add_child(_box(Vector3(0.14, 0.1, 0.24), Palette.CREAM, Vector3(-0.1, 0.05, -0.04)))
+			root.add_child(_box(Vector3(0.14, 0.1, 0.24), Palette.CREAM, Vector3(0.1, 0.05, -0.04)))
+		"gloomer":
+			root.add_child(_cyl(0.3, 1.0, Palette.GLOOMER_PURPLE, Vector3(0, 0.5, 0), 0.22))
+			_add_eye(root, Vector3(-0.1, 0.8, -0.22), 0.07)
+			_add_eye(root, Vector3(0.1, 0.8, -0.22), 0.07)
+			root.add_child(_cyl(0.3, 0.12, Palette.DINER_RED, Vector3(0, 0.62, 0)))
+		"vip":
+			root.add_child(_sphere(0.45, Palette.COIN_GOLD, Vector3(0, 0.45, 0), 1.0, 0.6))
+			_add_eye(root, Vector3(0, 0.55, -0.36), 0.15)
+			root.add_child(_cyl(0.2, 0.25, Palette.DARK, Vector3(0, 0.98, 0)))
+		_:
+			root.add_child(_sphere(0.4, Palette.CHROME, Vector3(0, 0.4, 0)))
+	return root
+
+
+static func _add_eye(root: Node3D, pos: Vector3, radius: float) -> void:
+	root.add_child(_sphere(radius, Color.WHITE, pos))
+	root.add_child(_sphere(radius * 0.5, Palette.DARK, pos + Vector3(0, 0, -radius * 0.7)))
+
+
+# --- Stations --------------------------------------------------------------
+
+static func station(station_id: String) -> Node3D:
+	var model := glb(STATION_MODELS.get(station_id, station_id))
+	if model:
+		return model
+	var root := Node3D.new()
+	root.name = station_id
+	match station_id:
+		"grill":
+			root.add_child(_box(Vector3(1.5, 0.9, 1.0), Palette.CHROME, Vector3(0, 0.45, 0)))
+			root.add_child(_box(Vector3(1.3, 0.06, 0.8), Palette.DARK, Vector3(0, 0.93, 0)))
+			root.add_child(_box(Vector3(1.0, 0.03, 0.5), Palette.DINER_RED, Vector3(0, 0.97, 0), 0.8))
+			root.add_child(_cyl(0.08, 0.8, Palette.CHROME, Vector3(-0.5, 1.3, 0.35)))
+			root.add_child(_cyl(0.08, 0.8, Palette.CHROME, Vector3(0.5, 1.3, 0.35)))
+			root.add_child(_cyl(0.02, 0.5, Palette.DARK, Vector3(0, 1.2, 0.4)))
+			root.add_child(_sphere(0.05, Palette.DINER_RED, Vector3(0, 1.47, 0.4), 1.0, 1.0))
+		"soda":
+			root.add_child(_box(Vector3(1.3, 0.95, 0.5), Palette.CHROME, Vector3(0, 0.475, -0.25)))
+			root.add_child(_box(Vector3(1.3, 1.8, 0.5), Palette.DINER_RED, Vector3(0, 0.9, 0.25)))
+			root.add_child(_box(Vector3(1.0, 0.5, 0.05), Palette.DOME_BLUE, Vector3(0, 1.45, -0.01), 0.3))
+			for i in 3:
+				root.add_child(_sphere(0.1, [Palette.EARTH_BLUE, Palette.COIN_GOLD, Palette.BLORP_GREEN][i], Vector3(-0.35 + i * 0.35, 1.08, -0.05)))
+		"fryer":
+			root.add_child(_box(Vector3(1.4, 0.9, 1.0), Palette.CHROME, Vector3(0, 0.45, 0)))
+			root.add_child(_cyl(0.32, 0.1, Palette.COIN_GOLD, Vector3(0.3, 0.92, 0.2)))
+			root.add_child(_box(Vector3(0.3, 0.5, 0.3), Palette.DARK, Vector3(-0.45, 1.15, 0.3)))
+		"combo":
+			root.add_child(_box(Vector3(1.5, 0.9, 1.0), Palette.CREAM, Vector3(0, 0.45, 0)))
+			root.add_child(_box(Vector3(1.52, 0.12, 1.02), Palette.DINER_RED, Vector3(0, 0.7, 0)))
+			root.add_child(_cyl(0.18, 0.5, Palette.CHROME, Vector3(0.45, 1.15, 0.3), 0.26))
+			root.add_child(_cyl(0.18, 0.5, Palette.CHROME, Vector3(-0.45, 1.15, 0.3), 0.26))
+			root.add_child(_sphere(0.08, Palette.COIN_GOLD, Vector3(0, 1.1, 0.35), 1.0, 1.0))
+		_:
+			root.add_child(_box(Vector3(1.4, 1.0, 1.0), Palette.CREAM, Vector3(0, 0.5, 0)))
+	return root
+
+
+# --- Misc ------------------------------------------------------------------
+
+static func cash_bill() -> Node3D:
+	var model := glb("cash_bill")
+	if model:
+		model.get_child(0).position.y = -0.035  # glb origin is at its base
+		return model
+	return _box(Vector3(0.36, 0.07, 0.2), Palette.CASH_GREEN, Vector3.ZERO)
+
+
+static func coin() -> Node3D:
+	var model := glb("credit_coin")
+	if model:
+		model.rotation_degrees = Vector3(90, 0, 0)
+		return model
+	var c := _cyl(0.12, 0.04, Palette.COIN_GOLD, Vector3.ZERO)
+	c.material_override = Palette.mat(Palette.COIN_GOLD, 0.4, 0.3)
+	c.rotation_degrees = Vector3(90, 0, 0)
+	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return c
+
+
+static func table() -> Node3D:
+	var model := glb("diner_table")
+	if model:
+		return model
+	var root := Node3D.new()
+	root.name = "table"
+	root.add_child(_cyl(0.08, 0.6, Palette.CHROME, Vector3(0, 0.3, 0)))
+	root.add_child(_cyl(0.3, 0.05, Palette.CHROME, Vector3(0, 0.025, 0)))
+	root.add_child(_cyl(0.6, 0.08, Palette.CREAM, Vector3(0, 0.62, 0)))
+	root.add_child(_cyl(0.62, 0.03, Palette.DINER_RED, Vector3(0, 0.575, 0)))
+	return root
+
+
+## Robot staff (greybox). variant: cook_bot, waiter_bot, cashier_bot, busser_bot.
+static func robot(variant: String) -> Node3D:
+	var model := glb(variant)
+	if model:
+		return model
+	var root := Node3D.new()
+	root.name = variant
+	root.add_child(_cyl(0.3, 0.1, Palette.DARK, Vector3(0, 0.12, 0), 0.22))
+	var body := CapsuleMesh.new()
+	body.radius = 0.28
+	body.height = 0.75
+	body.radial_segments = 12
+	body.rings = 3
+	root.add_child(_mesh(body, Palette.ROBOT_TEAL, Vector3(0, 0.55, 0)))
+	root.add_child(_box(Vector3(0.34, 0.24, 0.05), Palette.DARK, Vector3(0, 0.66, -0.26)))
+	root.add_child(_box(Vector3(0.05, 0.08, 0.02), Palette.ROBOT_TEAL, Vector3(-0.07, 0.68, -0.29), 1.5))
+	root.add_child(_box(Vector3(0.05, 0.08, 0.02), Palette.ROBOT_TEAL, Vector3(0.07, 0.68, -0.29), 1.5))
+	match variant:
+		"cook_bot":
+			root.add_child(_cyl(0.16, 0.18, Color.WHITE, Vector3(0, 1.0, 0)))
+			root.add_child(_sphere(0.18, Color.WHITE, Vector3(0, 1.12, 0), 0.6))
+		"waiter_bot":
+			root.add_child(_box(Vector3(0.4, 0.03, 0.3), Palette.CHROME, Vector3(0.3, 0.6, -0.25)))
+		"cashier_bot":
+			root.add_child(_box(Vector3(0.2, 0.08, 0.04), Palette.DINER_RED, Vector3(0, 0.45, -0.27)))
+		"busser_bot":
+			root.add_child(_cyl(0.02, 0.6, Palette.BUN, Vector3(0.3, 0.45, -0.1)))
+			root.add_child(_box(Vector3(0.18, 0.12, 0.08), Palette.COIN_GOLD, Vector3(0.3, 0.12, -0.1)))
+	return root
+
+
+## Base-origin fuel tank (empty = dark, full = gold).
+static func fuel_tank(full: bool) -> Node3D:
+	var model := glb("fuel_tank_full" if full else "fuel_tank_empty")
+	if model:
+		return model
+	var root := Node3D.new()
+	var t := _cyl(0.22, 1.1, Palette.COIN_GOLD if full else Palette.DARK, Vector3(0, 0.55, 0))
+	if full:
+		t.material_override = Palette.mat(Palette.COIN_GOLD, 0.8)
+	root.add_child(t)
+	return root

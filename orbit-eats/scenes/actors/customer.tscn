@@ -1,0 +1,44 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/actors/customer.gd" id="1"]
+[ext_resource type="Shader" path="res://assets/shaders/order_bubble.gdshader" id="2"]
+
+[sub_resource type="QuadMesh" id="bubble_quad"]
+size = Vector2(0.8, 0.8)
+
+[sub_resource type="ShaderMaterial" id="bubble_mat"]
+render_priority = 0
+shader = ExtResource("2")
+shader_parameter/fill = 1.0
+shader_parameter/ring_color = Color(0.36, 0.72, 0.36, 1)
+shader_parameter/ring_empty = Color(0.75, 0.75, 0.78, 1)
+shader_parameter/inner_color = Color(1, 1, 1, 1)
+shader_parameter/ring_width = 0.16
+
+[node name="Customer" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Bubble" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+visible = false
+
+[node name="Background" type="MeshInstance3D" parent="Bubble"]
+cast_shadow = 0
+mesh = SubResource("bubble_quad")
+material_override = SubResource("bubble_mat")
+
+[node name="Item" type="Node3D" parent="Bubble"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.04, 0.14)
+
+[node name="Count" type="Label3D" parent="Bubble"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, -0.28, 0.2)
+billboard = 1
+no_depth_test = true
+pixel_size = 0.004
+font_size = 64
+outline_size = 18
+modulate = Color(0.168627, 0.176471, 0.258824, 1)
+outline_modulate = Color(1, 1, 1, 1)
+text = ""

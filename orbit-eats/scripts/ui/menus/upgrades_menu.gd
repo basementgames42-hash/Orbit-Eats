@@ -1,0 +1,130 @@
+class_name UpgradesMenu
+extends MenuPanel
+## Captain upgrades (speed, carry capacity, pickup time) and upgrades for
+## hired robots. Costs and values all come from the balance config.
+
+const CAPTAIN_STATS := [
+	{"stat": "move_speed", "name": "Move speed", "fmt": "%.1f m/s"},
+	{"stat": "carry_capacity", "name": "Carry capacity", "fmt": "%d items", "int": true},
+	{"stat": "pickup_time", "name": "Pickup speed", "fmt": "%.2f s / item"},
+]
+
+const EFFECT_TEXT := {"speed": "+%d%% speed", "carry": "+%d carry"}
+
+
+func _ready() -> void:
+	super()
+	EventBus.credits_changed.connect(func(_c: int, _d: int) -> void:
+		if is_open():
+			_update_buttons())
+
+
+func _build() -> void:
+	add_section("Captain")
+	var max_level := GameState.captain_max_level()
+	for s: Dictionary in CAPTAIN_STATS:
+		var stat: String = s["stat"]
+		var level := GameState.captain_level(stat)
+		var now := _fmt(s, GameState.captain_stat_at(stat, level))
+		var detail := now
+		if level < max_level:
+			detail = "%s  →  %s" % [now, _fmt(s, GameState.captain_stat_at(stat, level + 1))]
+		_add_row("%s   Lv %d/%d" % [s["name"], level, max_level], detail,
+			GameState.captain_upgrade_cost(stat), GameState.buy_captain_upgrade.bind(stat))
+
+	var hired: Array[Dictionary] = []
+	for staff: Dictionary in BalanceDB.get_planet_value("staff", []):
+		if GameState.is_unlocked(staff["id"]):
+			hired.append(staff)
+	add_section("Robots")
+	if hired.is_empty():
+		content.add_child(make_label("Hire robots at the charging bay to upgrade them here.", &"MutedLabel", true))
+		return
+	_add_staff_boost_row()
+	var levels: Array = BalanceDB.get_global("robot_upgrade_levels", [])
+	for staff in hired:
+		var id: String = staff["id"]
+		var level := GameState.robot_level(id)
+		var detail := "Fully upgraded"
+		if level < levels.size():
+			var next: Dictionary = levels[level]
+			var value := float(next["value"])
+			var shown := roundi(value * 100.0) if next["effect"] == "speed" else roundi(value)
+			detail = "Next: " + (EFFECT_TEXT.get(next["effect"], "%d") as String) % shown
+		_add_row("%s   Lv %d/%d" % [staff.get("name", id), level, levels.size()], detail,
+			GameState.robot_upgrade_cost(id), GameState.buy_robot_upgrade.bind(id))
+
+
+## Rewarded ad: all robots move faster for a while. Hidden when no ad is loaded.
+func _add_staff_boost_row() -> void:
+	var left := Economy.staff_boost_seconds_left()
+	if left <= 0 and not AdsManager.is_rewarded_ready():
+		return
+	var cfg: Dictionary = BalanceDB.get_global("ads", {})
+	var card := make_card()
+	var row := HBoxContainer.new()
+	card.add_child(row)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(make_label("Staff speed boost", &"TitleLabel", true))
+	col.add_child(make_label("Robots move ×%s faster for %d minutes." % [
+		str(cfg.get("staff_boost_multiplier", 1.5)), int(cfg.get("staff_boost_seconds", 120)) / 60], &"MutedLabel", true))
+	row.add_child(col)
+	var btn := Button.new()
+	btn.name = "StaffBoost"
+	btn.custom_minimum_size = Vector2(260, 110)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if left > 0:
+		btn.text = "%d:%02d" % [left / 60, left % 60]
+		btn.disabled = true
+	else:
+		btn.text = "Watch ad"
+		btn.pressed.connect(func() -> void:
+			if await AdsManager.show_rewarded("staff_boost"):
+				Economy.start_staff_boost()
+				EventBus.toast_requested.emit("Robots speed boost on!")
+			if is_open():
+				refresh())
+	row.add_child(btn)
+	content.add_child(card)
+
+
+func _fmt(s: Dictionary, value: float) -> String:
+	if s.get("int", false):
+		return (s["fmt"] as String) % roundi(value)
+	return (s["fmt"] as String) % value
+
+
+func _add_row(title_text: String, detail: String, cost: int, buy: Callable) -> void:
+	var card := make_card()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	card.add_child(row)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(make_label(title_text, &"TitleLabel", true))
+	col.add_child(make_label(detail, &"MutedLabel", true))
+	row.add_child(col)
+	var btn := Button.new()
+	btn.custom_minimum_size = Vector2(260, 110)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.set_meta("cost", cost)
+	btn.text = "MAX" if cost < 0 else money(cost)
+	btn.pressed.connect(func() -> void:
+		if buy.call():
+			EventBus.toast_requested.emit("Upgraded!")
+			refresh())
+	row.add_child(btn)
+	content.add_child(card)
+	_update_button(btn)
+
+
+func _update_buttons() -> void:
+	for btn in find_children("*", "Button", true, false):
+		if btn.has_meta("cost"):
+			_update_button(btn)
+
+
+func _update_button(btn: Button) -> void:
+	var cost: int = btn.get_meta("cost")
+	btn.disabled = cost < 0 or cost > GameState.credits

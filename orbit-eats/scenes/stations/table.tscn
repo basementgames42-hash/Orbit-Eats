@@ -1,0 +1,48 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/stations/table.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/stations/cash_pile.tscn" id="2"]
+
+[sub_resource type="CylinderShape3D" id="body_shape"]
+height = 1.0
+radius = 0.6
+
+[sub_resource type="PlaneMesh" id="locked_mesh"]
+size = Vector2(2.8, 1.9)
+
+[sub_resource type="StandardMaterial3D" id="locked_mat"]
+albedo_color = Color(0.168627, 0.176471, 0.258824, 1)
+roughness = 1.0
+
+[node name="Table" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="LockedTile" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, 0)
+mesh = SubResource("locked_mesh")
+surface_material_override/0 = SubResource("locked_mat")
+
+[node name="Body" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("body_shape")
+
+[node name="Seats" type="Node3D" parent="."]
+
+[node name="Seat0" type="Marker3D" parent="Seats"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 0, 0)
+
+[node name="Seat1" type="Marker3D" parent="Seats"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 0, 0)
+
+[node name="Food" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66, 0)
+
+[node name="CashPile" parent="." instance=ExtResource("2")]
+pile_offset = Vector3(0, 0.67, 0.25)
+zone_size = Vector3(2.4, 1, 2.4)
