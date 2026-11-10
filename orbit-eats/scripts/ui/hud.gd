@@ -24,6 +24,7 @@ const TOAST_TIME := 2.2
 @onready var settings_menu: SettingsMenu = %SettingsMenu
 @onready var pause_menu: PauseMenu = %PauseMenu
 @onready var recap_menu: RecapMenu = %RecapMenu
+@onready var galaxy_menu: GalaxyMenu = %GalaxyMenu
 @onready var hint_bubble: Control = %HintBubble
 @onready var title_screen: Control = %TitleScreen
 @onready var tutorial_panel: Control = %TutorialPanel
@@ -56,6 +57,8 @@ func _ready() -> void:
 		show_toast("New Field Manual card: %s!" % TwistManager.def(id).get("name", id))
 		_update_badges())
 	EventBus.hint_requested.connect(show_hint)
+	EventBus.cosmetic_unlocked.connect(func(_id: String, display_name: String) -> void:
+		show_toast("Codex complete! Unlocked: %s" % display_name))
 	EventBus.cash_collected.connect(_fly_coins)
 	EventBus.tutorial_instruction.connect(_show_tutorial)
 	EventBus.tutorial_finished.connect(func() -> void:
@@ -63,6 +66,16 @@ func _ready() -> void:
 		_tutorial_hand = false
 		_update_tutorial_visibility())
 	%StartButton.pressed.connect(_on_title_tapped)
+	%LaunchButton.pressed.connect(func() -> void:
+		%LaunchButton.visible = false
+		joystick.reset()
+		EventBus.launch_requested.emit())
+	EventBus.planet_completed.connect(func(_id: String) -> void: _update_travel_buttons())
+	EventBus.rush_changed.connect(func(_on: bool) -> void: _update_rush_pill())
+	EventBus.fade_out_requested.connect(func() -> void:
+		%Fade.visible = true
+		%Fade.modulate.a = 0.0
+		create_tween().tween_property(%Fade, "modulate:a", 1.0, 0.4))
 	EventBus.customer_served.connect(_maybe_offer_vip)
 	AdsManager.rewarded_ready_changed.connect(func(_ok: bool) -> void: _update_ad_buttons())
 	EventBus.boost_changed.connect(_update_ad_buttons)
@@ -79,7 +92,8 @@ func _ready() -> void:
 	_setup_menus()
 	_setup_debug()
 	_setup_welcome()
-	joystick.blockers = [%BottomBar, %Gear, %Help, %BoostButton, %VipOffer, debug_button, debug_panel] as Array[Control]
+	joystick.blockers = [%BottomBar, %Gear, %Help, %BoostButton, %VipOffer, %LaunchButton, debug_button, debug_panel] as Array[Control]
+	_update_travel_buttons()
 	_update_ad_buttons()
 	_update_badges()
 	hint_bubble.visible = false
@@ -208,11 +222,12 @@ func show_hint(text: String, duration: float) -> void:
 # --- Menus -----------------------------------------------------------------
 
 func _setup_menus() -> void:
-	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu] as Array[MenuPanel]
+	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, galaxy_menu] as Array[MenuPanel]
 	for m in _menus:
 		m.closed.connect(_on_menu_closed)
 	%UpgradesButton.pressed.connect(open_menu.bind(upgrades_menu))
 	%CodexButton.pressed.connect(open_menu.bind(codex_menu))
+	%GalaxyButton.pressed.connect(open_menu.bind(galaxy_menu))
 	%Gear.pressed.connect(open_menu.bind(settings_menu))
 	%Help.pressed.connect(func() -> void:
 		recap_menu.show_mode(RecapMenu.Mode.GUIDE)
@@ -313,6 +328,27 @@ func _collect_offline(multiplier: int) -> void:
 	_show_recaps()
 
 
+# --- Planets ------------------------------------------------------------------
+
+## Launch button once the rocket is fueled (and the next planet exists and
+## hasn't been reached yet); Galaxy button once there's somewhere to fly back to.
+func _update_travel_buttons() -> void:
+	var next := Rocket.next_planet()
+	var launch: Button = %LaunchButton
+	launch.visible = GameState.planet_complete and not next.is_empty() and not GameState.has_visited(next)
+	launch.text = "Launch to %s!" % BalanceDB.planet_info(next).get("name", next)
+	%GalaxyButton.visible = GameState.visited.size() > 1
+
+
+func _update_rush_pill() -> void:
+	var rush := get_tree().get_first_node_in_group("rush_manager") as RushManager
+	var pill: Control = %RushPill
+	pill.visible = rush != null and rush.active
+	if pill.visible:
+		var left := ceili(rush.time_left)
+		%RushLabel.text = "%s %d:%02d" % [rush.display_name(), left / 60, left % 60]
+
+
 # --- Rewarded ads ------------------------------------------------------------
 
 ## Ad buttons are hidden whenever no rewarded ad is loaded (doc rule).
@@ -380,6 +416,13 @@ func _setup_debug() -> void:
 		if mock:
 			mock.fill = not mock.fill
 			%AdFill.text = "Ad fill: %s" % ("on" if mock.fill else "off"))
+	%StartRush.pressed.connect(func() -> void: EventBus.debug_rush_requested.emit())
+	%NextPlanet.pressed.connect(func() -> void:
+		var next := str(BalanceDB.get_planet_value("next_planet", ""))
+		if bool(BalanceDB.planet_info(next).get("available", false)):
+			Travel.begin(get_tree(), next)
+		else:
+			show_toast("No next planet yet"))
 	%TestInterstitial.pressed.connect(func() -> void:
 		if not await AdsManager.show_interstitial("debug"):
 			show_toast("Interstitial blocked by the ad rules"))
@@ -453,6 +496,8 @@ func _update_tutorial_visibility() -> void:
 
 func _process(delta: float) -> void:
 	_update_tutorial_visibility()
+	if %RushPill.visible and Engine.get_process_frames() % 20 == 0:
+		_update_rush_pill()
 	if Economy.boost_seconds_left() > 0 and Engine.get_process_frames() % 15 == 0:
 		_update_ad_buttons()
 	if not is_equal_approx(_shown_credits, float(_target_credits)):

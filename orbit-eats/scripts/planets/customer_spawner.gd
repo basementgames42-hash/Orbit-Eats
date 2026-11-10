@@ -24,7 +24,10 @@ func _ready() -> void:
 
 func current_interval() -> float:
 	var cfg: Dictionary = BalanceDB.get_planet_value("spawn_interval", {"start": 6.0, "end": 6.0})
-	return lerpf(float(cfg["start"]), float(cfg["end"]), GameState.planet_progress())
+	var interval := lerpf(float(cfg["start"]), float(cfg["end"]), GameState.planet_progress())
+	if Economy.rush_active:
+		interval *= float(BalanceDB.get_planet_value("rush", {}).get("spawn_multiplier", 1.0))
+	return interval
 
 
 func _process(delta: float) -> void:
@@ -40,11 +43,21 @@ func spawn_customer() -> void:
 	var pick := _pick_species_and_order()
 	if pick.is_empty():
 		return
-	var c: Customer = Pools.acquire(CUSTOMER_SCENE, self)
-	var spawn_pos := spawn_point.global_position + Vector3(randf_range(-0.6, 0.6), 0, 0)
-	c.start(pick["species"], pick["order"], spawn_pos, entry_point.global_position, spawn_point.global_position)
-	c.despawned.connect(func(cust: Customer) -> void: Pools.release(cust))
-	counter.admit(c)
+	var sp := BalanceDB.get_species(pick["species"])
+	var group_size := int(sp.get("group_size", 1))
+	if group_size > 1 and counter.free_slots() < group_size:
+		return  # groups only come in when the whole group fits
+	var group: Array[Customer] = []
+	for i in group_size:
+		var order: Array[String] = pick["order"] if i == 0 else _build_order(sp)
+		var c: Customer = Pools.acquire(CUSTOMER_SCENE, self)
+		var spawn_pos := spawn_point.global_position + Vector3(randf_range(-0.6, 0.6) + i * 0.7, 0, i * 0.4)
+		c.start(pick["species"], order, spawn_pos, entry_point.global_position, spawn_point.global_position)
+		c.despawned.connect(func(cust: Customer) -> void: Pools.release(cust))
+		group.append(c)
+	for c in group:
+		c.group = group
+		counter.admit(c)
 
 
 ## Returns {"species": id, "order": Array[String]} or {} if nobody can order.
@@ -85,7 +98,26 @@ func _build_order(sp: Dictionary) -> Array[String]:
 		if not BalanceDB.get_product(pid).has("combo"):
 			singles.append(pid)
 	var order: Array[String] = []
+	var hot_singles: Array[String] = []
+	for pid in singles:
+		if BalanceDB.get_product(pid).get("hot", false):
+			hot_singles.append(pid)
 	match sp.get("orders", "single"):
+		"hot":
+			if hot_singles.is_empty():
+				return order
+			var r: Array = sp.get("items", [1, 1])
+			for i in randi_range(int(r[0]), int(r[1])):
+				order.append(hot_singles.pick_random())
+		"combo_plus":
+			# One combo (or its parts before discovery), topped up with singles.
+			var combo_order := _build_order({"orders": "combo"})
+			if combo_order.is_empty() or singles.is_empty():
+				return order
+			order.append_array(combo_order)
+			var r: Array = sp.get("items", [3, 3])
+			while order.size() < int(r[1]):
+				order.append(singles.pick_random())
 		"combo":
 			var options: Array = []
 			for product: Dictionary in BalanceDB.get_planet_value("products", []):

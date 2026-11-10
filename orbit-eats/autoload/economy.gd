@@ -2,6 +2,9 @@ extends Node
 ## Earnings maths: order prices, tips, boost multipliers, active income
 ## tracking and offline earnings.
 
+## True during a rush event (Blizzard, Lightning Rush...); RushManager sets it.
+var rush_active: bool = false
+
 var _earned_this_second: float = 0.0
 var _boost_was_active: bool = false
 var _staff_boost_was_active: bool = false
@@ -40,6 +43,15 @@ func customer_payment(species: Dictionary, served: Array, time_waited: float) ->
 	var tip := randf_range(float(tip_range[0]), float(tip_range[1]))
 	if species.has("fast_serve_time") and time_waited > float(species["fast_serve_time"]):
 		tip = 0.0
+	if species.has("warm_tip"):
+		# Tips only if every hot item arrived warm.
+		var all_warm := not served.is_empty()
+		for s: Dictionary in served:
+			if s.get("hot", false) and not s.get("warm", false):
+				all_warm = false
+		tip = maxf(tip, float(species["warm_tip"])) if all_warm else tip
+	if rush_active:
+		tip *= float(BalanceDB.get_planet_value("rush", {}).get("tip_multiplier", 1.0))
 	return maxi(1, roundi(base * (1.0 + tip) * income_multiplier()))
 
 
@@ -113,8 +125,14 @@ func _check_boost_expiry() -> void:
 
 
 ## Credits earned while away: income_ratio × average active income per
-## minute, for up to cap_hours.
+## minute, for up to cap_hours. Planets the player has left keep earning at
+## previous_planet_share (50%) of their own offline rate.
 func offline_earnings(seconds_away: float) -> int:
-	var cfg: Dictionary = BalanceDB.get_planet_value("offline", {})
-	var minutes := minf(maxf(seconds_away, 0.0) / 60.0, float(cfg.get("cap_hours", 2.0)) * 60.0)
-	return floori(GameState.avg_income_per_min * float(cfg.get("income_ratio", 0.3)) * minutes)
+	var total := 0.0
+	var share := float(BalanceDB.get_global("previous_planet_share", 0.5))
+	for planet_id: String in GameState.planets:
+		var cfg: Dictionary = BalanceDB.planet_config(planet_id).get("offline", {})
+		var minutes := minf(maxf(seconds_away, 0.0) / 60.0, float(cfg.get("cap_hours", 2.0)) * 60.0)
+		var rate := float(GameState.planets[planet_id]["avg_income"]) * float(cfg.get("income_ratio", 0.3))
+		total += rate * minutes * (1.0 if planet_id == GameState.current_planet else share)
+	return floori(total)

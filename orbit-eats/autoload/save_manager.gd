@@ -13,7 +13,7 @@ extends Node
 signal loaded
 signal offline_earnings_ready(amount: int, seconds_away: float)
 
-const VERSION := 1
+const VERSION := 2  # 2: per-planet progress (version 1 saves migrate on load)
 
 var save_path: String = "user://save.json"
 var enabled: bool = true

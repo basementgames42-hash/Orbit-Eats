@@ -24,6 +24,7 @@ var species: Dictionary = {}
 var order: Array[String] = []          # still needed
 var full_order: Array[String] = []     # everything ordered (for payment)
 var served: Array[Dictionary] = []     # {"product": id, "warm": bool} per item received
+var group: Array[Customer] = []        # customers who arrived together (Penguinoids)
 var patience_total: float = 40.0
 var patience_left: float = 40.0
 var time_at_front: float = 0.0
@@ -254,6 +255,7 @@ func _on_pool_acquire() -> void:
 
 func _on_pool_release() -> void:
 	state = State.IDLE
+	group = []
 	_table = null
 	_seat = -1
 	_path.clear()

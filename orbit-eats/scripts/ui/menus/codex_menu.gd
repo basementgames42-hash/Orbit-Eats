@@ -80,25 +80,48 @@ func _build_field_manual() -> void:
 	GameState.mark_field_manual_viewed.call_deferred()
 
 
+## One section per visited planet (current planet first), each with its
+## progress bar, species cards and the cosmetic reward for completing it.
 func _build_aliens() -> void:
-	var species: Array = BalanceDB.get_all_species()
-	var seen := 0
-	for sp: Dictionary in species:
-		if GameState.codex_seen.has(sp["id"]):
-			seen += 1
-	var head := VBoxContainer.new()
-	head.add_child(make_label("%s: %d / %d species served" % [
-		BalanceDB.get_planet_value("display_name", "Planet"), seen, species.size()], &"TitleLabel", true))
-	var bar := ProgressBar.new()
-	bar.custom_minimum_size = Vector2(0, 24)
-	bar.max_value = maxf(1.0, species.size())
-	bar.value = seen
-	bar.show_percentage = false
-	head.add_child(bar)
-	content.add_child(head)
-
-	for sp: Dictionary in species:
-		content.add_child(_make_card(sp, GameState.codex_seen.has(sp["id"]), GameState.codex_new.has(sp["id"])))
+	var order: Array = [BalanceDB.current_planet_id]
+	for id in GameState.visited:
+		if not order.has(id):
+			order.append(id)
+	var shown: Dictionary = {}
+	for planet_id: String in order:
+		var cfg := BalanceDB.planet_config(planet_id)
+		var species: Array = []
+		for sp: Dictionary in cfg.get("customers", []):
+			if not shown.has(sp["id"]):
+				species.append(sp)
+				shown[sp["id"]] = true
+		if species.is_empty():
+			continue
+		var seen := 0
+		for sp: Dictionary in species:
+			if GameState.codex_seen.has(sp["id"]):
+				seen += 1
+		var head := VBoxContainer.new()
+		head.add_child(make_label("%s: %d / %d species served" % [
+			cfg.get("display_name", planet_id), seen, species.size()], &"TitleLabel", true))
+		var bar := ProgressBar.new()
+		bar.custom_minimum_size = Vector2(0, 24)
+		bar.max_value = maxf(1.0, species.size())
+		bar.value = seen
+		bar.show_percentage = false
+		head.add_child(bar)
+		var rewards: Array = cfg.get("codex_rewards", [])
+		if not rewards.is_empty():
+			var names: Array[String] = []
+			var all_unlocked := true
+			for r: Dictionary in rewards:
+				names.append(str(r.get("name", r["id"])))
+				if not GameState.cosmetics.has(r["id"]):
+					all_unlocked = false
+			head.add_child(make_label(("Unlocked: " if all_unlocked else "Complete for: ") + ", ".join(names), &"MutedLabel", true))
+		content.add_child(head)
+		for sp: Dictionary in species:
+			content.add_child(_make_card(sp, GameState.codex_seen.has(sp["id"]), GameState.codex_new.has(sp["id"])))
 	# The player has now seen these cards.
 	GameState.mark_codex_viewed.call_deferred()
 

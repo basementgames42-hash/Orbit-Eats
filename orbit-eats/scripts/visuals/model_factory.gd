@@ -27,17 +27,33 @@ static func palette_material() -> StandardMaterial3D:
 	return _palette_mat
 
 
-static func has_model(asset: String, planet: String = "moon") -> bool:
-	return ResourceLoader.exists(MODEL_DIR % [planet, asset])
+static func has_model(asset: String, planet: String = "") -> bool:
+	return not _model_path(asset, planet).is_empty()
+
+
+## Looks for `asset` in the given planet's folder, else in every planet folder
+## (so shared props like the counter come from the Moon set).
+static func _model_path(asset: String, planet: String = "") -> String:
+	var folders: Array[String] = []
+	if not planet.is_empty():
+		folders.append(planet)
+	folders.append_array(BalanceDB.planet_ids())
+	for f in folders:
+		var path := MODEL_DIR % [f, asset]
+		if ResourceLoader.exists(path):
+			return path
+	return ""
 
 
 ## Instances a Blender asset with the shared palette material, or null if it
 ## doesn't exist. Blender assets face -Y, which arrives in Godot facing +Z, so
 ## by default they're turned 180° to face -Z like everything else.
-static func glb(asset: String, face_forward: bool = true, planet: String = "moon") -> Node3D:
-	var path := MODEL_DIR % [planet, asset]
+static func glb(asset: String, face_forward: bool = true, planet: String = "") -> Node3D:
+	var path := _model_path(asset, planet)
+	if path.is_empty():
+		return null
 	if not _scenes.has(path):
-		_scenes[path] = load(path) if ResourceLoader.exists(path) else null
+		_scenes[path] = load(path)
 	var scene: PackedScene = _scenes[path]
 	if scene == null:
 		return null
@@ -165,7 +181,7 @@ static func _add_eye(root: Node3D, pos: Vector3, radius: float) -> void:
 # --- Stations --------------------------------------------------------------
 
 static func station(station_id: String) -> Node3D:
-	var model := glb(STATION_MODELS.get(station_id, station_id))
+	var model := glb(str(BalanceDB.get_station(station_id).get("model", STATION_MODELS.get(station_id, station_id))))
 	if model:
 		return model
 	var root := Node3D.new()

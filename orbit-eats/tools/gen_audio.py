@@ -102,8 +102,15 @@ def sfx():
 
 # --- Music: a chill lo-fi loop for the Moon ----------------------------------
 
-def music():
-    bpm = 78
+MOON = {"bpm": 78, "chords": [("C4", "E4", "G4", "B4"), ("A3", "C4", "E4", "G4"), ("F3", "A3", "C4", "E4"), ("G3", "B3", "D4", "E4")],
+        "roots": ["C2", "A1", "F1", "G1"], "chimes": 3, "scale": ["C6", "D6", "E6", "G6", "A6"], "seed": 42, "drums": 1.0}
+# Frostbite Station: slower, twinklier, softer drums.
+ICE = {"bpm": 68, "chords": [("F3", "A3", "C4", "E4"), ("D3", "F3", "A3", "C4"), ("A#2", "D3", "F3", "A3"), ("C3", "E3", "G3", "A3")],
+       "roots": ["F1", "D1", "A#0", "C1"], "chimes": 6, "scale": ["F6", "G6", "A6", "C7", "D7"], "seed": 7, "drums": 0.6}
+
+
+def music(name="moon", p=MOON):
+    bpm = p["bpm"]
     beat = 60 / bpm
     bars = 8
     n = int(bars * 4 * beat * RATE)
@@ -115,30 +122,30 @@ def music():
             buf[(start + i) % n] += s * vol  # wrap tails so the loop is seamless
 
     keys = ((1, 1.0), (2, 0.35), (3, 0.08))
-    chords = [("C4", "E4", "G4", "B4"), ("A3", "C4", "E4", "G4"),
-              ("F3", "A3", "C4", "E4"), ("G3", "B3", "D4", "E4")]
-    roots = ["C2", "A1", "F1", "G1"]
-    rnd = random.Random(42)
+    chords = p["chords"]
+    roots = p["roots"]
+    rnd = random.Random(p["seed"])
+    dv = p["drums"]
     for bar in range(bars):
         chord = chords[(bar // 2) % 4]
         t0 = bar * 4 * beat
         # soft electric-piano chords, gently strummed
-        for k, name in enumerate(chord):
-            add(tone(note(name), 4 * beat, keys, attack=0.03, decay=1.6), t0 + k * 0.015, 0.12)
+        for k, chord_note in enumerate(chord):
+            add(tone(note(chord_note), 4 * beat, keys, attack=0.03, decay=1.6), t0 + k * 0.015, 0.12)
         # bass on beats 1 and 3
         for b in (0, 2):
             add(tone(note(roots[(bar // 2) % 4]), 1.6 * beat, ((1, 1), (2, 0.2)), attack=0.01, decay=0.5), t0 + b * beat, 0.35)
         # drums: kick 1 & 3, snare 2 & 4, swung hats
         for b in range(4):
             if b in (0, 2):
-                add(tone(110, 0.3, ((1, 1),), attack=0.002, decay=0.08, sweep_to=45), t0 + b * beat, 0.5)
+                add(tone(110, 0.3, ((1, 1),), attack=0.002, decay=0.08, sweep_to=45), t0 + b * beat, 0.5 * dv)
             else:
-                add(noise(0.25, 0.06, 1.0, 0.35, seed=bar * 4 + b), t0 + b * beat, 0.18)
+                add(noise(0.25, 0.06, 1.0, 0.35, seed=bar * 4 + b), t0 + b * beat, 0.18 * dv)
             for h, swing in ((0, 0.0), (1, 0.62)):
-                add(noise(0.05, 0.012, 1.0, 0.95, seed=bar * 13 + b * 3 + h), t0 + (b + h * swing) * beat, 0.06)
+                add(noise(0.05, 0.012, 1.0, 0.95, seed=bar * 13 + b * 3 + h), t0 + (b + h * swing) * beat, 0.06 * dv)
         # twinkly chimes from the pentatonic scale
-        for _ in range(3):
-            pick = rnd.choice(["C6", "D6", "E6", "G6", "A6"])
+        for _ in range(p["chimes"]):
+            pick = rnd.choice(p["scale"])
             when = t0 + rnd.choice([0.5, 1.5, 2.5, 3.0, 3.5]) * beat
             add(tone(note(pick), 1.2, ((1, 1), (2.76, 0.3), (5.4, 0.1)), attack=0.002, decay=0.35), when, 0.07)
     # vinyl crackle
@@ -155,9 +162,10 @@ def music():
     for i in range(n):
         y += 0.35 * (buf[i] - y)
         buf[i] = y
-    write_wav(f"{OUT}/music/moon_loop.wav", buf, peak=0.6)
+    write_wav(f"{OUT}/music/{name}_loop.wav", buf, peak=0.6)
 
 
 if __name__ == "__main__":
     sfx()
-    music()
+    music("moon", MOON)
+    music("ice", ICE)

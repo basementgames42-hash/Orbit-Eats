@@ -10,6 +10,7 @@ extends Node
 
 const MODULES := {
 	"hot_food": preload("res://scripts/twists/hot_food.gd"),
+	"ice_floor": preload("res://scripts/twists/ice_floor.gd"),
 }
 
 var modules: Dictionary = {}  # twist_id -> TwistModule

@@ -42,6 +42,8 @@ func _ready() -> void:
 	EventBus.unlock_purchased.connect(func(_id: String) -> void: _refresh_side_pads())
 	_advance.call_deferred()
 	_refresh_side_pads.call_deferred()
+	if not AudioManager.is_music_playing():
+		AudioManager.play_music(BalanceDB.current_planet_id)
 
 
 func _refresh_side_pads() -> void:

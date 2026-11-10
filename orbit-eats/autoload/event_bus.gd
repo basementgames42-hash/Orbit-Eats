@@ -17,6 +17,12 @@ signal coin_landed
 signal camera_shake(strength: float)
 signal boost_changed
 signal consent_changed
+signal planet_changed(planet_id: String)
+signal cosmetic_unlocked(cosmetic_id: String, display_name: String)
+signal launch_requested
+signal fade_out_requested
+signal rush_changed(active: bool)
+signal item_shattered(position: Vector3)
 signal tutorial_instruction(text: String, show_hand: bool)
 signal tutorial_guidance(active: bool)
 signal tutorial_finished
@@ -35,4 +41,5 @@ signal toast_requested(text: String)
 signal joystick_input(vector: Vector2)
 signal debug_spawn_customer_requested
 signal debug_unlock_next_requested
+signal debug_rush_requested
 @warning_ignore_restore("unused_signal")

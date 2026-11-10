@@ -12,11 +12,43 @@ var current_planet_id: String = ""
 var _products: Dictionary = {}
 var _stations: Dictionary = {}
 var _species: Dictionary = {}
+var _planet_cache: Dictionary = {}  # planet_id -> config (any planet, not just the current one)
 
 
 func _ready() -> void:
 	global_config = _load_json(BALANCE_DIR + "global.json")
-	load_planet("moon")
+	load_planet(first_planet_id())
+
+
+## Planet ids in travel order (from global.json "planets").
+func planet_ids() -> Array[String]:
+	var out: Array[String] = []
+	for p: Dictionary in get_global("planets", []):
+		out.append(str(p["id"]))
+	return out
+
+
+func first_planet_id() -> String:
+	var ids := planet_ids()
+	return ids[0] if not ids.is_empty() else "moon"
+
+
+## Info from global.json "planets" (id, name, available).
+func planet_info(planet_id: String) -> Dictionary:
+	for p: Dictionary in get_global("planets", []):
+		if p["id"] == planet_id:
+			return p
+	return {}
+
+
+## Config for any planet (cached), e.g. for the Codex or offline earnings.
+func planet_config(planet_id: String) -> Dictionary:
+	if planet_id == current_planet_id:
+		return planet
+	if not _planet_cache.has(planet_id):
+		var path := BALANCE_DIR + "planet_%s.json" % planet_id
+		_planet_cache[planet_id] = _load_json(path) if FileAccess.file_exists(path) else {}
+	return _planet_cache[planet_id]
 
 
 func load_planet(planet_id: String) -> void:

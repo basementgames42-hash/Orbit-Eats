@@ -28,9 +28,14 @@ var _head: Node3D
 
 func _ready() -> void:
 	add_to_group("carrier")
+	add_to_group("captain")
 	_use_art_model()
 	EventBus.joystick_input.connect(func(v: Vector2) -> void: _joystick = v)
 	EventBus.captain_upgraded.connect(func(_s: String, _l: int) -> void: _apply_stats())
+	# Movement twists (ice floors, low gravity...) adjust the captain's velocity.
+	for m: TwistModule in TwistManager.modules.values():
+		if m.has_method("modify_velocity"):
+			movement_modifiers.append(m)
 	_apply_stats()
 
 

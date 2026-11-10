@@ -91,6 +91,10 @@ func needed_products() -> Dictionary:
 
 # --- Queue -----------------------------------------------------------------
 
+func free_slots() -> int:
+	return (_queue_spots.size() - queue.size()) + (_wait_spots.size() - waiting.size())
+
+
 func can_admit() -> bool:
 	return queue.size() < _queue_spots.size() or waiting.size() < _wait_spots.size()
 
@@ -150,9 +154,15 @@ func _on_order_completed(customer: Customer, payment: int) -> void:
 
 
 func _on_gave_up(customer: Customer) -> void:
-	EventBus.customer_left_unhappy.emit(customer.species_id)
-	_remove(customer)
-	customer.leave(false)
+	# Groups (Penguinoids) leave together: if one gives up, the rest waiting go too.
+	var leaving: Array[Customer] = [customer]
+	for other in customer.group:
+		if other != customer and is_instance_valid(other) and (queue.has(other) or waiting.has(other)):
+			leaving.append(other)
+	for c in leaving:
+		EventBus.customer_left_unhappy.emit(c.species_id)
+		_remove(c)
+		c.leave(false)
 
 
 # --- Stock & serving -------------------------------------------------------

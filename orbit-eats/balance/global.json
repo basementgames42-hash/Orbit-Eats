@@ -1,6 +1,13 @@
 {
   "currency_symbol": "₡",
   "starting_credits": 0,
+  "planets": [
+    { "id": "moon", "name": "Moon Base Diner", "available": true },
+    { "id": "ice", "name": "Frostbite Station", "available": true },
+    { "id": "gas", "name": "Nimbus Station", "available": false },
+    { "id": "lava", "name": "Magma Market", "available": false }
+  ],
+  "previous_planet_share": 0.5,
   "save": {
     "autosave_interval": 10.0,
     "offline_min_minutes": 2.0,

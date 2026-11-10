@@ -8,10 +8,11 @@ const ROBOT_SCENES := {
 	"waiter_bot": preload("res://scenes/actors/robots/waiter_bot.tscn"),
 	"cashier_bot": preload("res://scenes/actors/robots/cashier_bot.tscn"),
 	"busser_bot": preload("res://scenes/actors/robots/busser_bot.tscn"),
+	"plow_bot": preload("res://scenes/actors/robots/plow_bot.tscn"),
 }
 
 @export var slot_offsets: Array[Vector3] = [
-	Vector3(-0.8, 0, -0.5), Vector3(0.8, 0, -0.5), Vector3(-0.8, 0, 0.6), Vector3(0.8, 0, 0.6)]
+	Vector3(-0.8, 0, -0.5), Vector3(0.8, 0, -0.5), Vector3(-0.8, 0, 0.6), Vector3(0.8, 0, 0.6), Vector3(0, 0, 0)]
 
 var robots: Dictionary = {}  # staff_id -> Robot
 

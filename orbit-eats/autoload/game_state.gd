@@ -1,20 +1,60 @@
 extends Node
 ## All runtime state: credits, unlocks, upgrades, staff, current planet, Codex.
+##
+## Progress that belongs to one planet (unlocks, partly paid pads, station
+## tiers, robot levels, uncollected cash, income rate, completion) lives in
+## `planets[planet_id]`; the properties below always read and write the
+## *current* planet's copy. Credits, captain upgrades, the Codex, recipes and
+## settings are shared across planets.
 
 var credits: int = 0
-var unlocked: Dictionary = {}          # unlock id or granted id -> true
-var pad_paid: Dictionary = {}          # pad id -> credits already paid into it
-var station_tiers: Dictionary = {}     # station_id -> upgrade tier (0..3)
-var robot_levels: Dictionary = {}      # staff_id -> upgrade level (0..3)
+var current_planet: String = "moon"
+var visited: Array = []                 # planet ids in the order first reached
+var planets: Dictionary = {}            # planet_id -> per-planet state
+
+var unlocked: Dictionary:               # unlock id or granted id -> true
+	get:
+		return _p()["unlocked"]
+	set(value):
+		_p()["unlocked"] = value
+var pad_paid: Dictionary:               # pad id -> credits already paid into it
+	get:
+		return _p()["pad_paid"]
+	set(value):
+		_p()["pad_paid"] = value
+var station_tiers: Dictionary:          # station_id -> upgrade tier (0..3)
+	get:
+		return _p()["station_tiers"]
+	set(value):
+		_p()["station_tiers"] = value
+var robot_levels: Dictionary:           # staff_id -> upgrade level (0..3)
+	get:
+		return _p()["robot_levels"]
+	set(value):
+		_p()["robot_levels"] = value
+var cash_piles: Dictionary:             # cash pile save id -> uncollected credits
+	get:
+		return _p()["cash_piles"]
+	set(value):
+		_p()["cash_piles"] = value
+var planet_complete: bool:
+	get:
+		return bool(_p()["complete"])
+	set(value):
+		_p()["complete"] = value
+var avg_income_per_min: float:          # moving average of active income (Economy)
+	get:
+		return float(_p()["avg_income"])
+	set(value):
+		_p()["avg_income"] = value
+
 var discovered_recipes: Dictionary = {} # product_id -> true
 var captain_levels: Dictionary = {"move_speed": 0, "carry_capacity": 0, "pickup_time": 0}
 var codex_seen: Dictionary = {}        # species_id -> true
 var total_served: int = 0
-var planet_complete: bool = false
-var cash_piles: Dictionary = {}        # cash pile save id -> uncollected credits
-var avg_income_per_min: float = 0.0    # moving average of active income (Economy)
 var install_time: int = 0              # unix seconds of first launch
 var codex_new: Dictionary = {}         # species_id -> true (card not viewed yet)
+var cosmetics: Dictionary = {}         # cosmetic id -> true (Codex rewards, events)
 var settings: Dictionary = {}          # see global.json default_settings
 var field_manual: Dictionary = {}      # twist_id -> true (card earned)
 var field_manual_new: Dictionary = {}  # twist_id -> true (card not viewed yet)
@@ -28,6 +68,18 @@ var title_seen: bool = false           # title screen shows on first launch only
 var tutorial_done: bool = false
 var tutorial_step: String = ""         # current step, so a restart resumes it
 var consent: Dictionary = {}           # {"asked", "personalized_ads", "analytics", "version"}
+var hints_seen: Dictionary = {}        # one-time hints / practice steps already shown
+
+
+static func _fresh_planet_state() -> Dictionary:
+	return {"unlocked": {}, "pad_paid": {}, "station_tiers": {}, "robot_levels": {},
+		"cash_piles": {}, "complete": false, "avg_income": 0.0}
+
+
+func _p() -> Dictionary:
+	if not planets.has(current_planet):
+		planets[current_planet] = _fresh_planet_state()
+	return planets[current_planet]
 
 
 func _ready() -> void:
@@ -37,17 +89,16 @@ func _ready() -> void:
 ## Back to a fresh install (used on first launch and by the debug menu).
 func reset() -> void:
 	credits = int(BalanceDB.get_global("starting_credits", 0))
-	unlocked = {}
-	pad_paid = {}
-	station_tiers = {}
-	robot_levels = {}
+	planets = {}
+	current_planet = BalanceDB.first_planet_id()
+	visited = [current_planet]
+	if BalanceDB.current_planet_id != current_planet:
+		BalanceDB.load_planet(current_planet)
 	discovered_recipes = {}
 	captain_levels = {"move_speed": 0, "carry_capacity": 0, "pickup_time": 0}
 	codex_seen = {}
 	total_served = 0
-	planet_complete = false
-	cash_piles = {}
-	avg_income_per_min = 0.0
+	cosmetics = {}
 	install_time = int(Time.get_unix_time_from_system())
 	codex_new = {}
 	field_manual = {}
@@ -62,31 +113,67 @@ func reset() -> void:
 	tutorial_done = false
 	tutorial_step = ""
 	consent = {}
+	hints_seen = {}
 	settings = (BalanceDB.get_global("default_settings", {}) as Dictionary).duplicate()
-	# Anything that costs nothing in the unlock order is owned from the start.
+	_grant_free_entries()
+
+
+## Anything that costs nothing in the planet's unlock order is owned from the start.
+func _grant_free_entries() -> void:
 	for entry: Dictionary in BalanceDB.get_planet_value("unlock_order", []):
 		if int(entry.get("cost", 0)) == 0:
 			_grant(entry, false)
+
+
+# --- Planets ---------------------------------------------------------------
+
+func has_visited(planet_id: String) -> bool:
+	return visited.has(planet_id)
+
+
+## Makes `planet_id` the current planet (first visit starts it fresh).
+## The scene change itself is done by the travel screen.
+func switch_planet(planet_id: String) -> void:
+	if planet_id == current_planet:
+		return
+	current_planet = planet_id
+	BalanceDB.load_planet(planet_id)
+	var first_visit := not planets.has(planet_id)
+	_p()
+	if not visited.has(planet_id):
+		visited.append(planet_id)
+	if first_visit:
+		_grant_free_entries()
+	TwistManager.reload()
+	EventBus.planet_changed.emit(planet_id)
 
 
 # --- Save data -------------------------------------------------------------
 
 ## Everything that persists, as plain JSON-friendly data.
 func to_dict() -> Dictionary:
+	var planet_data := {}
+	for id: String in planets:
+		var ps: Dictionary = planets[id]
+		planet_data[id] = {
+			"unlocked": (ps["unlocked"] as Dictionary).keys(),
+			"pad_paid": ps["pad_paid"],
+			"station_tiers": ps["station_tiers"],
+			"robot_levels": ps["robot_levels"],
+			"cash_piles": ps["cash_piles"],
+			"complete": ps["complete"],
+			"avg_income": ps["avg_income"],
+		}
 	return {
-		"planet_id": BalanceDB.current_planet_id,
+		"current_planet": current_planet,
+		"visited": visited,
+		"planets": planet_data,
 		"credits": credits,
-		"unlocked": unlocked.keys(),
-		"pad_paid": pad_paid,
-		"station_tiers": station_tiers,
-		"robot_levels": robot_levels,
 		"discovered_recipes": discovered_recipes.keys(),
 		"captain_levels": captain_levels,
 		"codex_seen": codex_seen.keys(),
 		"total_served": total_served,
-		"planet_complete": planet_complete,
-		"cash_piles": cash_piles,
-		"avg_income_per_min": avg_income_per_min,
+		"cosmetics": cosmetics.keys(),
 		"install_time": install_time,
 		"codex_new": codex_new.keys(),
 		"field_manual": field_manual.keys(),
@@ -101,32 +188,56 @@ func to_dict() -> Dictionary:
 		"tutorial_done": tutorial_done,
 		"tutorial_step": tutorial_step,
 		"consent": consent,
+		"hints_seen": hints_seen.keys(),
 		"settings": settings,
 	}
 
 
 ## Restores state saved by to_dict(). Missing keys keep their fresh defaults,
-## so older saves keep loading after new fields are added.
+## so older saves keep loading after new fields are added. Single-planet
+## saves from before per-planet progress are moved into the Moon's slot.
 func from_dict(d: Dictionary) -> void:
 	reset()
-	var planet_id := str(d.get("planet_id", BalanceDB.current_planet_id))
-	if planet_id != BalanceDB.current_planet_id:
-		BalanceDB.load_planet(planet_id)
+	var planet_data: Dictionary = d.get("planets", {}) if d.get("planets") is Dictionary else {}
+	if planet_data.is_empty() and d.has("unlocked"):
+		planet_data = {str(d.get("planet_id", "moon")): {
+			"unlocked": d.get("unlocked", []), "pad_paid": d.get("pad_paid", {}),
+			"station_tiers": d.get("station_tiers", {}), "robot_levels": d.get("robot_levels", {}),
+			"cash_piles": d.get("cash_piles", {}), "complete": d.get("planet_complete", false),
+			"avg_income": d.get("avg_income_per_min", 0.0)}}
+	planets = {}
+	for id in planet_data:
+		var src: Dictionary = planet_data[id]
+		var ps := _fresh_planet_state()
+		for u in src.get("unlocked", []):
+			ps["unlocked"][str(u)] = true
+		ps["pad_paid"] = _int_values(src.get("pad_paid", {}))
+		ps["station_tiers"] = _int_values(src.get("station_tiers", {}))
+		ps["robot_levels"] = _int_values(src.get("robot_levels", {}))
+		ps["cash_piles"] = _int_values(src.get("cash_piles", {}))
+		ps["complete"] = bool(src.get("complete", false))
+		ps["avg_income"] = float(src.get("avg_income", 0.0))
+		planets[str(id)] = ps
+	visited = []
+	for id in d.get("visited", planets.keys()):
+		visited.append(str(id))
+	var cur := str(d.get("current_planet", d.get("planet_id", BalanceDB.first_planet_id())))
+	current_planet = cur
+	if BalanceDB.current_planet_id != cur:
+		BalanceDB.load_planet(cur)
+	if not visited.has(cur):
+		visited.append(cur)
+	_p()
+	_grant_free_entries()
 	credits = int(d.get("credits", credits))
-	for id in d.get("unlocked", []):
-		unlocked[str(id)] = true
-	pad_paid = _int_values(d.get("pad_paid", {}))
-	station_tiers = _int_values(d.get("station_tiers", {}))
-	robot_levels = _int_values(d.get("robot_levels", {}))
 	for id in d.get("discovered_recipes", []):
 		discovered_recipes[str(id)] = true
 	captain_levels.merge(_int_values(d.get("captain_levels", {})), true)
 	for id in d.get("codex_seen", []):
 		codex_seen[str(id)] = true
 	total_served = int(d.get("total_served", 0))
-	planet_complete = bool(d.get("planet_complete", false))
-	cash_piles = _int_values(d.get("cash_piles", {}))
-	avg_income_per_min = float(d.get("avg_income_per_min", 0.0))
+	for id in d.get("cosmetics", []):
+		cosmetics[str(id)] = true
 	install_time = int(d.get("install_time", install_time))
 	for id in d.get("codex_new", []):
 		codex_new[str(id)] = true
@@ -147,6 +258,8 @@ func from_dict(d: Dictionary) -> void:
 	tutorial_step = str(d.get("tutorial_step", ""))
 	var c: Variant = d.get("consent", {})
 	consent = c if c is Dictionary else {}
+	for h in d.get("hints_seen", []):
+		hints_seen[str(h)] = true
 	var saved_settings: Variant = d.get("settings", {})
 	if saved_settings is Dictionary:
 		for k in saved_settings:
@@ -155,6 +268,7 @@ func from_dict(d: Dictionary) -> void:
 	for k in settings:
 		_apply_engine_setting(k)
 		EventBus.setting_changed.emit(k, settings[k])
+	TwistManager.reload()
 	EventBus.credits_changed.emit(credits, 0)
 
 
@@ -391,6 +505,26 @@ func mark_served(species_id: String) -> void:
 		codex_seen[species_id] = true
 		codex_new[species_id] = true
 		EventBus.codex_card_unlocked.emit(species_id)
+		_check_codex_rewards()
+
+
+## Filling in all of a planet's species cards unlocks its cosmetic rewards.
+func _check_codex_rewards() -> void:
+	for planet_id in visited:
+		var cfg := BalanceDB.planet_config(planet_id)
+		var rewards: Array = cfg.get("codex_rewards", [])
+		if rewards.is_empty():
+			continue
+		var complete := true
+		for sp: Dictionary in cfg.get("customers", []):
+			if not codex_seen.has(sp["id"]):
+				complete = false
+		if not complete:
+			continue
+		for r: Dictionary in rewards:
+			if not cosmetics.has(r["id"]):
+				cosmetics[r["id"]] = true
+				EventBus.cosmetic_unlocked.emit(r["id"], str(r.get("name", r["id"])))
 
 
 func mark_codex_viewed() -> void:

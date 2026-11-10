@@ -8,7 +8,7 @@ extends Node3D
 	set(v):
 		asset = v
 		_rebuild()
-@export var planet: String = "moon":
+@export var planet: String = "":
 	set(v):
 		planet = v
 		_rebuild()

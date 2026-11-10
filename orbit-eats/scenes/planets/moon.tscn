@@ -1,21 +1,21 @@
-[gd_scene load_steps=35 format=3]
+[gd_scene format=3 uid="uid://mt2spbr4fwwy"]
 
 [ext_resource type="PackedScene" path="res://scenes/actors/captain.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/stations/station.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/stations/counter.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4"]
-[ext_resource type="Script" path="res://scripts/planets/camera_rig.gd" id="5"]
-[ext_resource type="Script" path="res://scripts/planets/customer_spawner.gd" id="6"]
-[ext_resource type="Script" path="res://scripts/planets/unlock_director.gd" id="7"]
+[ext_resource type="Script" uid="uid://cfm84se18xo6y" path="res://scripts/planets/camera_rig.gd" id="5"]
+[ext_resource type="Script" uid="uid://b7c278vkqelpb" path="res://scripts/planets/customer_spawner.gd" id="6"]
+[ext_resource type="Script" uid="uid://c86dl0fkim6r7" path="res://scripts/planets/unlock_director.gd" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/tiles/unlock_pad.tscn" id="8"]
-[ext_resource type="Script" path="res://scripts/planets/charging_bay.gd" id="9"]
-[ext_resource type="Script" path="res://scripts/planets/rocket.gd" id="10"]
-[ext_resource type="Script" path="res://scripts/planets/dining.gd" id="11"]
+[ext_resource type="Script" uid="uid://x084k2n15o1p" path="res://scripts/planets/charging_bay.gd" id="9"]
+[ext_resource type="Script" uid="uid://0hmpdiiy2dyn" path="res://scripts/planets/rocket.gd" id="10"]
+[ext_resource type="Script" uid="uid://db23c34k63773" path="res://scripts/planets/dining.gd" id="11"]
 [ext_resource type="PackedScene" path="res://scenes/stations/table.tscn" id="12"]
-[ext_resource type="Script" path="res://scripts/planets/nav_baker.gd" id="13"]
-[ext_resource type="Script" path="res://scripts/visuals/palette_model.gd" id="14"]
-[ext_resource type="Script" path="res://scripts/planets/floor_tiles.gd" id="15"]
-[ext_resource type="Script" path="res://scripts/planets/tutorial.gd" id="16"]
+[ext_resource type="Script" uid="uid://c58o8rdw36m66" path="res://scripts/planets/nav_baker.gd" id="13"]
+[ext_resource type="Script" uid="uid://cy4dxqv0o4t31" path="res://scripts/visuals/palette_model.gd" id="14"]
+[ext_resource type="Script" uid="uid://cpdxf1hhbb4m4" path="res://scripts/planets/floor_tiles.gd" id="15"]
+[ext_resource type="Script" uid="uid://cxlr4b03ocviy" path="res://scripts/planets/tutorial.gd" id="16"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -26,7 +26,6 @@ ambient_light_energy = 0.4
 tonemap_mode = 2
 tonemap_white = 1.4
 glow_enabled = true
-glow_intensity = 0.3
 glow_hdr_threshold = 1.2
 
 [sub_resource type="BoxShape3D" id="floor_shape"]
@@ -37,7 +36,6 @@ size = Vector2(90, 90)
 
 [sub_resource type="StandardMaterial3D" id="mat_outside"]
 albedo_color = Color(0.36, 0.38, 0.43, 1)
-roughness = 1.0
 
 [sub_resource type="CylinderMesh" id="big_crater_mesh"]
 top_radius = 2.6
@@ -48,13 +46,18 @@ rings = 1
 
 [sub_resource type="StandardMaterial3D" id="mat_crater_out"]
 albedo_color = Color(0.29, 0.31, 0.35, 1)
-roughness = 1.0
 
 [sub_resource type="BoxShape3D" id="wall_ns_shape"]
 size = Vector3(20.8, 2, 0.4)
 
 [sub_resource type="BoxMesh" id="wall_ns_mesh"]
 size = Vector3(20.8, 1, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="mat_wall"]
+transparency = 1
+albedo_color = Color(0.658824, 0.854902, 0.862745, 0.7)
+metallic = 0.2
+roughness = 0.15
 
 [sub_resource type="BoxShape3D" id="wall_ew_shape"]
 size = Vector3(0.4, 2, 16)
@@ -67,17 +70,6 @@ size = Vector3(9.2, 2, 0.4)
 
 [sub_resource type="BoxMesh" id="wall_s_mesh"]
 size = Vector3(9.2, 1, 0.4)
-
-[sub_resource type="StandardMaterial3D" id="mat_wall"]
-transparency = 1
-albedo_color = Color(0.658824, 0.854902, 0.862745, 0.7)
-roughness = 0.15
-metallic = 0.2
-
-[sub_resource type="StandardMaterial3D" id="mat_chrome"]
-albedo_color = Color(0.721569, 0.768627, 0.8, 1)
-roughness = 0.3
-metallic = 0.4
 
 [sub_resource type="CylinderMesh" id="pad_mesh"]
 top_radius = 1.6
@@ -92,29 +84,19 @@ emission_enabled = true
 emission = Color(0.180392, 0.768627, 0.713726, 1)
 emission_energy_multiplier = 0.4
 
-[sub_resource type="StandardMaterial3D" id="mat_red"]
-albedo_color = Color(0.909804, 0.282353, 0.333333, 1)
-roughness = 0.8
-
-[sub_resource type="StandardMaterial3D" id="mat_cream"]
-albedo_color = Color(1, 0.956863, 0.878431, 1)
-roughness = 0.8
-
 [sub_resource type="NavigationMesh" id="navmesh"]
 geometry_parsed_geometry_type = 1
 geometry_collision_mask = 1
 geometry_source_geometry_mode = 1
 geometry_source_group_name = &"navmesh_source"
 agent_height = 1.25
-agent_radius = 0.5
-agent_max_climb = 0.25
 
-[node name="Moon" type="Node3D"]
+[node name="Moon" type="Node3D" unique_id=1883485935]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1288972981]
 environment = SubResource("env")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1072827913]
 transform = Transform3D(0.819152, 0.469846, -0.32899, 0, 0.573576, 0.819152, 0.573576, -0.67101, 0.469846, 0, 10, 0)
 light_color = Color(1, 0.97, 0.92, 1)
 light_energy = 1.1
@@ -122,306 +104,303 @@ shadow_enabled = true
 shadow_blur = 1.5
 directional_shadow_max_distance = 40.0
 
-[node name="Floor" type="StaticBody3D" parent="." groups=["navmesh_source"]]
-collision_layer = 1
+[node name="Floor" type="StaticBody3D" parent="." unique_id=357521859 groups=["navmesh_source"]]
 collision_mask = 0
 
-[node name="Tiles" type="Node3D" parent="Floor"]
+[node name="Tiles" type="Node3D" parent="Floor" unique_id=1595662255]
 script = ExtResource("15")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=1309593765]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("floor_shape")
 
-[node name="Outside" type="MeshInstance3D" parent="."]
+[node name="Outside" type="MeshInstance3D" parent="." unique_id=598494523]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
 mesh = SubResource("outside_mesh")
 surface_material_override/0 = SubResource("mat_outside")
 
-[node name="OutsideCrater1" type="MeshInstance3D" parent="."]
+[node name="OutsideCrater1" type="MeshInstance3D" parent="." unique_id=2010239992]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, -0.06, 14)
 mesh = SubResource("big_crater_mesh")
 surface_material_override/0 = SubResource("mat_crater_out")
 
-[node name="OutsideCrater2" type="MeshInstance3D" parent="."]
+[node name="OutsideCrater2" type="MeshInstance3D" parent="." unique_id=1402928748]
 transform = Transform3D(1.4, 0, 0, 0, 1, 0, 0, 0, 1.4, 14, -0.06, 4)
 mesh = SubResource("big_crater_mesh")
 surface_material_override/0 = SubResource("mat_crater_out")
 
-[node name="OutsideCrater3" type="MeshInstance3D" parent="."]
+[node name="OutsideCrater3" type="MeshInstance3D" parent="." unique_id=840559886]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, -0.06, -6)
 mesh = SubResource("big_crater_mesh")
 surface_material_override/0 = SubResource("mat_crater_out")
 
-[node name="Walls" type="Node3D" parent="." groups=["navmesh_source"]]
+[node name="Walls" type="Node3D" parent="." unique_id=215045148 groups=["navmesh_source"]]
 
-[node name="North" type="StaticBody3D" parent="Walls"]
+[node name="North" type="StaticBody3D" parent="Walls" unique_id=1134559357]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -8.2)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/North"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/North" unique_id=1805604868]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("wall_ns_shape")
 
-[node name="Mesh" type="MeshInstance3D" parent="Walls/North"]
+[node name="Mesh" type="MeshInstance3D" parent="Walls/North" unique_id=675402722]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("wall_ns_mesh")
 surface_material_override/0 = SubResource("mat_wall")
 
-[node name="West" type="StaticBody3D" parent="Walls"]
+[node name="West" type="StaticBody3D" parent="Walls" unique_id=908718781]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.2, 0, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/West"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/West" unique_id=1519819235]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("wall_ew_shape")
 
-[node name="Mesh" type="MeshInstance3D" parent="Walls/West"]
+[node name="Mesh" type="MeshInstance3D" parent="Walls/West" unique_id=1275829144]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("wall_ew_mesh")
 surface_material_override/0 = SubResource("mat_wall")
 
-[node name="East" type="StaticBody3D" parent="Walls"]
+[node name="East" type="StaticBody3D" parent="Walls" unique_id=292452667]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.2, 0, 0)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/East"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/East" unique_id=1264146155]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("wall_ew_shape")
 
-[node name="Mesh" type="MeshInstance3D" parent="Walls/East"]
+[node name="Mesh" type="MeshInstance3D" parent="Walls/East" unique_id=1791170653]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("wall_ew_mesh")
 surface_material_override/0 = SubResource("mat_wall")
 
-[node name="SouthWest" type="StaticBody3D" parent="Walls"]
+[node name="SouthWest" type="StaticBody3D" parent="Walls" unique_id=1654762645]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 0, 8.2)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/SouthWest"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/SouthWest" unique_id=1421457892]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("wall_s_shape")
 
-[node name="Mesh" type="MeshInstance3D" parent="Walls/SouthWest"]
+[node name="Mesh" type="MeshInstance3D" parent="Walls/SouthWest" unique_id=1619532935]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("wall_s_mesh")
 surface_material_override/0 = SubResource("mat_wall")
 
-[node name="SouthEast" type="StaticBody3D" parent="Walls"]
+[node name="SouthEast" type="StaticBody3D" parent="Walls" unique_id=1168002172]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 0, 8.2)
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/SouthEast"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Walls/SouthEast" unique_id=131975497]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("wall_s_shape")
 
-[node name="Mesh" type="MeshInstance3D" parent="Walls/SouthEast"]
+[node name="Mesh" type="MeshInstance3D" parent="Walls/SouthEast" unique_id=2079979742]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("wall_s_mesh")
 surface_material_override/0 = SubResource("mat_wall")
 
-[node name="Airlock" type="Node3D" parent="."]
+[node name="Airlock" type="Node3D" parent="." unique_id=1365825373]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8.2)
 
-[node name="Model" type="Node3D" parent="Airlock"]
+[node name="Model" type="Node3D" parent="Airlock" unique_id=1116256222]
 script = ExtResource("14")
 asset = "airlock"
 face_forward = false
 
-[node name="ChargingBay" type="Node3D" parent="."]
+[node name="ChargingBay" type="Node3D" parent="." unique_id=1994057734]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, 0, -5.8)
 script = ExtResource("9")
 
-[node name="Pad" type="MeshInstance3D" parent="ChargingBay"]
+[node name="Pad" type="MeshInstance3D" parent="ChargingBay" unique_id=1854149639]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
 mesh = SubResource("pad_mesh")
 surface_material_override/0 = SubResource("mat_teal")
 
-[node name="RocketPad" type="Node3D" parent="."]
+[node name="RocketPad" type="Node3D" parent="." unique_id=349548548]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0, -5.8)
 script = ExtResource("10")
 
-[node name="Pad" type="Node3D" parent="RocketPad"]
+[node name="Pad" type="Node3D" parent="RocketPad" unique_id=1168750667]
 script = ExtResource("14")
 asset = "launch_pad"
 
-[node name="Body" type="Node3D" parent="RocketPad"]
+[node name="Body" type="Node3D" parent="RocketPad" unique_id=419934130]
 
-[node name="Model" type="Node3D" parent="RocketPad/Body"]
+[node name="Model" type="Node3D" parent="RocketPad/Body" unique_id=291683722]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
 script = ExtResource("14")
 asset = "rocket"
 face_forward = false
 
-[node name="Stations" type="Node3D" parent="." groups=["navmesh_source"]]
+[node name="Stations" type="Node3D" parent="." unique_id=1219582473 groups=["navmesh_source"]]
 
-[node name="Grill" parent="Stations" instance=ExtResource("2")]
+[node name="Grill" parent="Stations" unique_id=1826953611 instance=ExtResource("2")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -9.2, 0, -1.5)
-station_id = "grill"
 upgrade_pad_side = 1
 
-[node name="Fryer" parent="Stations" instance=ExtResource("2")]
+[node name="Fryer" parent="Stations" unique_id=961657306 instance=ExtResource("2")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -9.2, 0, 2.5)
 station_id = "fryer"
 upgrade_pad_side = 1
 
-[node name="Combo" parent="Stations" instance=ExtResource("2")]
+[node name="Combo" parent="Stations" unique_id=960609110 instance=ExtResource("2")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -9.2, 0, 5.5)
 station_id = "combo"
 upgrade_pad_side = 1
 
-[node name="Soda" parent="Stations" instance=ExtResource("2")]
+[node name="Soda" parent="Stations" unique_id=1249472085 instance=ExtResource("2")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 9.2, 0, -1.5)
 station_id = "soda"
 
-[node name="Counter" parent="." groups=["navmesh_source"] instance=ExtResource("3")]
+[node name="Counter" parent="." unique_id=1426452454 groups=["navmesh_source"] instance=ExtResource("3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
 wait_spots_path = NodePath("../WaitSpots")
 dining_path = NodePath("../Dining")
 
-[node name="Dining" type="Node3D" parent="." groups=["navmesh_source"]]
+[node name="Dining" type="Node3D" parent="." unique_id=772401477 groups=["navmesh_source"]]
 script = ExtResource("11")
 route_path = NodePath("../DiningRoute")
 
-[node name="Table1" parent="Dining" instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0, -3.0)
-table_id = "table_1"
+[node name="Table1" parent="Dining" unique_id=1153383632 instance=ExtResource("12")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0, -3)
 
-[node name="Table2" parent="Dining" instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3.0)
+[node name="Table2" parent="Dining" unique_id=62770439 instance=ExtResource("12")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
 table_id = "table_2"
 
-[node name="Table3" parent="Dining" instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, -3.0)
+[node name="Table3" parent="Dining" unique_id=1091351649 instance=ExtResource("12")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, -3)
 table_id = "table_3"
 
-[node name="Table4" parent="Dining" instance=ExtResource("12")]
+[node name="Table4" parent="Dining" unique_id=959048203 instance=ExtResource("12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, -5.9)
 table_id = "table_4"
 
-[node name="Table5" parent="Dining" instance=ExtResource("12")]
+[node name="Table5" parent="Dining" unique_id=1088125119 instance=ExtResource("12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0, -5.9)
 table_id = "table_5"
 
-[node name="Table6" parent="Dining" instance=ExtResource("12")]
+[node name="Table6" parent="Dining" unique_id=285853277 instance=ExtResource("12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5.9)
 table_id = "table_6"
 
-[node name="DiningRoute" type="Node3D" parent="."]
+[node name="DiningRoute" type="Node3D" parent="." unique_id=882099536]
 
-[node name="Lane0" type="Marker3D" parent="DiningRoute"]
+[node name="Lane0" type="Marker3D" parent="DiningRoute" unique_id=519810417]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, 3.3)
 
-[node name="Lane1" type="Marker3D" parent="DiningRoute"]
+[node name="Lane1" type="Marker3D" parent="DiningRoute" unique_id=303755002]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, -1.4)
 
-[node name="UnlockPads" type="Node3D" parent="."]
+[node name="UnlockPads" type="Node3D" parent="." unique_id=423163378]
 
-[node name="Pad_soda" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.0, 0, -1.5)
+[node name="Pad_soda" parent="UnlockPads" unique_id=1394579059 instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -1.5)
 unlock_id = "soda"
 
-[node name="Pad_waiter_bot" parent="UnlockPads" instance=ExtResource("8")]
+[node name="Pad_waiter_bot" parent="UnlockPads" unique_id=1555315609 instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, 0, -3.4)
 unlock_id = "waiter_bot"
 
-[node name="Pad_tables_1" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, -3.0)
+[node name="Pad_tables_1" parent="UnlockPads" unique_id=611215727 instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, -3)
 unlock_id = "tables_1"
 
-[node name="Pad_fryer" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.0, 0, 2.5)
+[node name="Pad_fryer" parent="UnlockPads" unique_id=2040931250 instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 2.5)
 unlock_id = "fryer"
 
-[node name="Pad_cashier_bot" parent="UnlockPads" instance=ExtResource("8")]
+[node name="Pad_cashier_bot" parent="UnlockPads" unique_id=1101983 instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, 0, -3.4)
 unlock_id = "cashier_bot"
 
-[node name="Pad_tables_2" parent="UnlockPads" instance=ExtResource("8")]
+[node name="Pad_tables_2" parent="UnlockPads" unique_id=610355476 instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, -4.45)
 unlock_id = "tables_2"
 
-[node name="Pad_combo" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.0, 0, 5.5)
+[node name="Pad_combo" parent="UnlockPads" unique_id=241112454 instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 5.5)
 unlock_id = "combo"
 
-[node name="Pad_tables_3" parent="UnlockPads" instance=ExtResource("8")]
+[node name="Pad_tables_3" parent="UnlockPads" unique_id=409108346 instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, -5.9)
 unlock_id = "tables_3"
 
-[node name="Pad_fuel_1" parent="UnlockPads" instance=ExtResource("8")]
+[node name="Pad_fuel_1" parent="UnlockPads" unique_id=566222923 instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0, -3.4)
 unlock_id = "fuel_1"
 
-[node name="Pad_fuel_2" parent="UnlockPads" instance=ExtResource("8")]
+[node name="Pad_fuel_2" parent="UnlockPads" unique_id=1066763910 instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0, -3.4)
 unlock_id = "fuel_2"
 
-[node name="Pad_fuel_3" parent="UnlockPads" instance=ExtResource("8")]
+[node name="Pad_fuel_3" parent="UnlockPads" unique_id=507222231 instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0, -3.4)
 unlock_id = "fuel_3"
 
-[node name="Tutorial" type="Node3D" parent="."]
-script = ExtResource("16")
-captain_path = NodePath("../Captain")
-grill_path = NodePath("../Stations/Grill")
-counter_path = NodePath("../Counter")
-
-[node name="Navigation" type="NavigationRegion3D" parent="."]
-navigation_mesh = SubResource("navmesh")
-script = ExtResource("13")
-
-[node name="Pad_cook_bot" parent="UnlockPads" instance=ExtResource("8")]
+[node name="Pad_cook_bot" parent="UnlockPads" unique_id=1712509502 instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.7, 0, -7.1)
 unlock_id = "cook_bot"
 radius = 0.7
 glow_color = Color(0.180392, 0.768627, 0.713726, 1)
 
-[node name="Pad_heat_lamp" parent="UnlockPads" instance=ExtResource("8")]
+[node name="Pad_heat_lamp" parent="UnlockPads" unique_id=1933928871 instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.7, 0, 0.9)
 unlock_id = "heat_lamp"
 radius = 0.7
 glow_color = Color(1, 0.55, 0.25, 1)
 
-[node name="UnlockDirector" type="Node3D" parent="."]
+[node name="Tutorial" type="Node3D" parent="." unique_id=1149201925]
+script = ExtResource("16")
+captain_path = NodePath("../Captain")
+grill_path = NodePath("../Stations/Grill")
+counter_path = NodePath("../Counter")
+
+[node name="Navigation" type="NavigationRegion3D" parent="." unique_id=876408375]
+navigation_mesh = SubResource("navmesh")
+script = ExtResource("13")
+
+[node name="UnlockDirector" type="Node3D" parent="." unique_id=1473995997]
 script = ExtResource("7")
 pads_root_path = NodePath("../UnlockPads")
 captain_path = NodePath("../Captain")
 
-[node name="WaitSpots" type="Node3D" parent="."]
+[node name="WaitSpots" type="Node3D" parent="." unique_id=1124590252]
 
-[node name="Wait0" type="Marker3D" parent="WaitSpots"]
+[node name="Wait0" type="Marker3D" parent="WaitSpots" unique_id=498050077]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 0, 10.2)
 
-[node name="Wait1" type="Marker3D" parent="WaitSpots"]
+[node name="Wait1" type="Marker3D" parent="WaitSpots" unique_id=23358265]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 10.2)
 
-[node name="Wait2" type="Marker3D" parent="WaitSpots"]
+[node name="Wait2" type="Marker3D" parent="WaitSpots" unique_id=2077473152]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 0, 10.2)
 
-[node name="Wait3" type="Marker3D" parent="WaitSpots"]
+[node name="Wait3" type="Marker3D" parent="WaitSpots" unique_id=1745776171]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.4, 0, 10.2)
 
-[node name="SpawnPoint" type="Marker3D" parent="."]
+[node name="SpawnPoint" type="Marker3D" parent="." unique_id=1682111177]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 13)
 
-[node name="EntryPoint" type="Marker3D" parent="."]
+[node name="EntryPoint" type="Marker3D" parent="." unique_id=1665162140]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8.2)
 
-[node name="CustomerSpawner" type="Node3D" parent="."]
+[node name="CustomerSpawner" type="Node3D" parent="." unique_id=836863728]
 script = ExtResource("6")
 counter_path = NodePath("../Counter")
 spawn_point_path = NodePath("../SpawnPoint")
 entry_point_path = NodePath("../EntryPoint")
 
-[node name="Captain" parent="." instance=ExtResource("1")]
+[node name="Captain" parent="." unique_id=460657131 instance=ExtResource("1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -1)
 
-[node name="CameraRig" type="Node3D" parent="."]
+[node name="CameraRig" type="Node3D" parent="." unique_id=1505684829]
 script = ExtResource("5")
 target_path = NodePath("../Captain")
 distance = 14.0
 bounds_min = Vector2(-6, -4.5)
 bounds_max = Vector2(6, 4.5)
 
-[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+[node name="Camera3D" type="Camera3D" parent="CameraRig" unique_id=1920557251]
 keep_aspect = 0
 fov = 42.0
 far = 120.0
 
-[node name="HUD" parent="." instance=ExtResource("4")]
+[node name="HUD" parent="." unique_id=482544834 instance=ExtResource("4")]

@@ -1,0 +1,95 @@
+{
+  "planet_id": "ice",
+  "display_name": "Frostbite Station",
+  "next_planet_name": "Nimbus Station",
+  "next_planet": "gas",
+  "intro_line": "Frostbite Station: floors are slippery! Ice tiles keep you sliding, so plan your stops.",
+  "twists": { "new": "ice_floor", "returning": "hot_food" },
+  "hot_food": { "warmth_time": 20.0, "warm_bonus": 0.25, "cold_multiplier": 0.5, "hint": "Brr! Food cools faster here." },
+  "ice_floor": {
+    "acceleration_multiplier": 0.3,
+    "slide_distance": 1.5,
+    "drop_carry_threshold": 6,
+    "drop_chance_per_second": 0.05,
+    "shard_lifetime": 90.0,
+    "practice": { "text": "Floors are slippery! Slide over to the Ramen Pot.", "target": "Stations/RamenPot", "seconds": 10.0 },
+    "drop_hint": "Oops! Snow Mats stop the sliding. Look for the glowing pad."
+  },
+  "rush": {
+    "name": "Blizzard",
+    "banner": "Blizzard! Double tips!",
+    "interval": [480, 600],
+    "duration": 45,
+    "spawn_multiplier": 0.35,
+    "tip_multiplier": 2.0,
+    "ice_slip_multiplier": 1.2
+  },
+  "spawn_interval": { "start": 5.0, "end": 2.0 },
+  "offline": { "income_ratio": 0.3, "cap_hours": 4.0 },
+  "products": [
+    { "id": "snow_ramen", "name": "Snow Ramen", "price": 20, "hot": true },
+    { "id": "frost_pop", "name": "Frost Pop", "price": 12, "hot": false },
+    { "id": "lava_cocoa", "name": "Lava Cocoa", "price": 16, "hot": true },
+    { "id": "snow_taco", "name": "Snow Taco", "price": 24, "hot": false },
+    { "id": "blizzard_bowl", "name": "Blizzard Bowl", "price": 70, "hot": true, "combo": ["snow_ramen", "lava_cocoa"] }
+  ],
+  "stations": [
+    { "id": "ramen", "name": "Ramen Pot", "model": "ramen_pot", "product": "snow_ramen", "time": 4.0, "unlock_cost": 0, "upgrade_base_cost": 400, "capacity": 6 },
+    { "id": "freezer", "name": "Frost Freezer", "model": "frost_freezer", "product": "frost_pop", "time": 2.0, "unlock_cost": 600, "capacity": 6 },
+    { "id": "cocoa", "name": "Cocoa Kettle", "model": "cocoa_kettle", "product": "lava_cocoa", "time": 3.0, "unlock_cost": 4500, "capacity": 6 },
+    { "id": "taco", "name": "Taco Grill", "model": "taco_grill", "product": "snow_taco", "time": 5.0, "unlock_cost": 9000, "capacity": 6 },
+    { "id": "combo", "name": "Combo Station", "model": "combo_station", "product": "blizzard_bowl", "time": 2.0, "unlock_cost": 20000, "capacity": 6, "inputs": ["snow_ramen", "lava_cocoa"], "input_capacity": 6 }
+  ],
+  "station_upgrades_after": "freezer",
+  "customers": [
+    { "id": "blorp", "name": "Blorp", "weight": 4, "trait": "Patient. Small tips.", "lore": "Blorps are 98% jelly and 2% optimism. They will wait for a burger until the heat death of the universe, then tip you a shiny pebble.", "items": [1, 1], "orders": "single", "patience": 40, "tip": [0.0, 0.1], "unlock_after": null },
+    { "id": "shiverling", "name": "Shiverling", "weight": 3, "trait": "Only orders hot food. Tips 50% if it's still warm.", "lore": "Shiverlings have never once been warm. They travel in blankets, dream of soup, and will hug any mug you put in front of them.", "items": [1, 1], "orders": "hot", "patience": 35, "tip": [0.0, 0.0], "warm_tip": 0.5, "unlock_after": null },
+    { "id": "penguinoid", "name": "Penguinoid", "weight": 2, "trait": "Arrives in groups of 3. If one gives up, they all leave.", "lore": "Penguinoids do everything together: queue, order, slip on the ice, complain about the slipping. Their goggles are purely for style.", "items": [2, 3], "orders": "any", "patience": 30, "tip": [0.0, 0.1], "group_size": 3, "unlock_after": "cocoa" },
+    { "id": "yeti_chef", "name": "Yeti Chef", "weight": 0.5, "trait": "VIP. Orders 3 items including a combo. Ad: ×3 tip.", "lore": "Nobody has tasted the Yeti Chef's cooking, because the Yeti Chef refuses to cook on holiday. Tips in gold-flecked snowballs.", "items": [3, 3], "orders": "combo_plus", "patience": 30, "tip": [0.0, 0.0], "ad_tip_multiplier": 3.0, "unlock_after": "taco" }
+  ],
+  "codex_rewards": [
+    { "id": "parka_captain", "name": "Parka Captain outfit" },
+    { "id": "frosty_robot_skin", "name": "Frosty robot skin" }
+  ],
+  "seating": { "bonus": 0.2, "eat_time": 6.0 },
+  "staff": [
+    { "id": "cook_bot", "name": "Cook-bot", "hire_cost": 2000, "station": "ramen", "boost": 2.0, "low_pile_fraction": 0.5 },
+    { "id": "waiter_bot", "name": "Waiter-bot", "hire_cost": 3200, "speed": 3.0, "carry": 2 },
+    { "id": "cashier_bot", "name": "Cashier-bot", "hire_cost": 6000 },
+    { "id": "busser_bot", "name": "Busser-bot", "hire_cost": 10000, "speed": 3.0 },
+    { "id": "plow_bot", "name": "Plow-bot", "hire_cost": 7500, "speed": 2.5 }
+  ],
+  "side_unlocks": [
+    { "id": "cook_bot", "name": "Cook-bot", "cost": 2000, "after": "waiter_bot", "toast": "Cook-bot hired!" }
+  ],
+  "snow_mats": [
+    { "id": "snow_mat_1", "cells": [[4, 4], [5, 4]] },
+    { "id": "snow_mat_2", "cells": [[1, 3], [1, 2]] },
+    { "id": "snow_mat_3", "cells": [[8, 3], [8, 2]] },
+    { "id": "snow_mat_4", "cells": [[1, 4], [1, 5]] }
+  ],
+  "ice_cells": [
+    [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3],
+    [1, 4], [2, 4], [3, 4], [4, 4], [5, 4], [6, 4], [7, 4], [8, 4],
+    [4, 0], [5, 0], [4, 1], [5, 1], [4, 2], [5, 2],
+    [1, 2], [8, 2], [1, 5], [8, 5], [2, 5], [7, 5],
+    [3, 1], [6, 1], [2, 2], [7, 2]
+  ],
+  "plow_lane": [[1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3]],
+  "unlock_order": [
+    { "id": "ramen", "name": "Ramen Pot", "cost": 0, "grants": ["ramen", "counter"] },
+    { "id": "freezer", "name": "Frost Freezer", "cost": 600 },
+    { "id": "waiter_bot", "name": "Waiter-bot", "cost": 3200, "goal": "Hire a Waiter-bot", "toast": "Waiter-bot hired!" },
+    { "id": "cocoa", "name": "Cocoa Kettle", "cost": 4500 },
+    { "id": "snow_mat_1", "name": "Snow Mat", "cost": 2000, "goal": "Lay a Snow Mat", "toast": "Snow Mat laid! No more sliding there." },
+    { "id": "tables_1", "name": "Tables 1–2 + Heat Lamp", "goal": "Unlock Tables 1–2 + Heat Lamp", "cost": 6000, "grants": ["table_1", "table_2", "heat_lamp"] },
+    { "id": "plow_bot", "name": "Plow-bot", "cost": 7500, "goal": "Hire a Plow-bot", "toast": "Plow-bot hired! It grits the main lane." },
+    { "id": "taco", "name": "Taco Grill", "cost": 9000 },
+    { "id": "pack_2", "name": "Cashier-bot, Snow Mats 2–3, Tables 3–4", "goal": "Unlock the Cashier-bot pack", "cost": 18000, "grants": ["cashier_bot", "snow_mat_2", "snow_mat_3", "table_3", "table_4"] },
+    { "id": "combo", "name": "Combo Station", "cost": 20000 },
+    { "id": "pack_3", "name": "Tables 5–6, Busser-bot, Snow Mat 4", "goal": "Unlock the Busser-bot pack", "cost": 30000, "grants": ["table_5", "table_6", "busser_bot", "snow_mat_4"] },
+    { "id": "fuel_1", "name": "Rocket Fuel 1/3", "cost": 25000, "goal": "Fuel the rocket (1/3)", "toast": "Fuel tank 1 filled!" },
+    { "id": "fuel_2", "name": "Rocket Fuel 2/3", "cost": 25000, "goal": "Fuel the rocket (2/3)", "toast": "Fuel tank 2 filled!" },
+    { "id": "fuel_3", "name": "Rocket Fuel 3/3", "cost": 25000, "goal": "Fuel the rocket (3/3)", "toast": "Rocket fueled! Ready for launch!", "completes_planet": true }
+  ]
+}
