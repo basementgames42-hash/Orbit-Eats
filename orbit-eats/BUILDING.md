@@ -15,6 +15,16 @@ Wi-Fi (allow the Windows Firewall prompt on private networks the first time).
 The web build uses the Compatibility renderer and mock ads. Saves live in the
 browser's storage for that address.
 
+### Publishing to the public play page
+
+The playable build lives at https://a-k983.github.io/orbit-eats-play/ (public
+repo `a-k983/orbit-eats-play`; this source repo stays private). `../build/web`
+is a clone of that repo. To export and publish in one go:
+
+```
+python tools/publish_web.py "What changed"
+```
+
 ## Android (debug APK)
 
 ```
