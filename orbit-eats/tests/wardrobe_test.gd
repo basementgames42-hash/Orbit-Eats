@@ -71,7 +71,7 @@ func _run() -> void:
 	GameState.intros_seen["moon"] = true
 
 	# --- Owning and equipping ---
-	check(Cosmetics.defs().size() == 14 and Cosmetics.slots().size() == 5, "14 cosmetics across 5 slots")
+	check(Cosmetics.defs().size() == 23 and Cosmetics.slots().size() == 5, "23 cosmetics across 5 slots")
 	check(not Cosmetics.equip("outfit", "parka_captain") and Cosmetics.equipped("outfit") == "", "locked cosmetics can't be worn")
 	for id in ["parka_captain", "golden_tray", "volcano_crown", "cloud_halo", "snowflake_scarf", "molten_robot_skin"]:
 		GameState.cosmetics[id] = true

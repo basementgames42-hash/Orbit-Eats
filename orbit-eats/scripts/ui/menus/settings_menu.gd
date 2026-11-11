@@ -23,6 +23,15 @@ func _build() -> void:
 		policy.custom_minimum_size = Vector2(0, 100)
 		policy.pressed.connect(func() -> void: OS.shell_open(url))
 		content.add_child(policy)
+	add_section("Purchases")
+	var restore := Button.new()
+	restore.name = "RestorePurchases"
+	restore.text = "Restore Purchases"
+	restore.custom_minimum_size = Vector2(0, 100)
+	restore.pressed.connect(func() -> void:
+		var n := await IAPManager.restore()
+		EventBus.toast_requested.emit("Restored %d purchase%s" % [n, "" if n == 1 else "s"] if n > 0 else "Nothing new to restore"))
+	content.add_child(restore)
 	add_section("About")
 	content.add_child(make_label("%s — a cosy space diner.\nMade with Godot %s." % [
 		ProjectSettings.get_setting("application/config/name", "Orbit Eats"),

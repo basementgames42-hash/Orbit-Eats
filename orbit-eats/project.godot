@@ -28,6 +28,7 @@ AudioManager="*res://autoload/audio_manager.gd"
 TwistManager="*res://autoload/twist_manager.gd"
 Analytics="*res://autoload/analytics.gd"
 AdsManager="*res://autoload/ads_manager.gd"
+IAPManager="*res://autoload/iap_manager.gd"
 WeeklyEvents="*res://autoload/weekly_events.gd"
 
 [display]

@@ -26,6 +26,7 @@ const TOAST_TIME := 2.2
 @onready var recap_menu: RecapMenu = %RecapMenu
 @onready var galaxy_menu: GalaxyMenu = %GalaxyMenu
 @onready var franchise_menu: FranchiseMenu = %FranchiseMenu
+@onready var shop_menu: ShopMenu = %ShopMenu
 @onready var hint_bubble: Control = %HintBubble
 @onready var title_screen: Control = %TitleScreen
 @onready var tutorial_panel: Control = %TutorialPanel
@@ -224,7 +225,8 @@ func show_hint(text: String, duration: float) -> void:
 # --- Menus -----------------------------------------------------------------
 
 func _setup_menus() -> void:
-	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, galaxy_menu, franchise_menu] as Array[MenuPanel]
+	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, galaxy_menu, franchise_menu, shop_menu] as Array[MenuPanel]
+	%ShopButton.pressed.connect(open_menu.bind(shop_menu))
 	EventBus.franchise_menu_requested.connect(open_menu.bind(franchise_menu))
 	EventBus.franchise_unlocked.connect(_update_travel_buttons)
 	for m in _menus:
@@ -286,6 +288,7 @@ func _back_pressed() -> void:
 func _update_badges() -> void:
 	%CodexButton.get_node("Badge").visible = not GameState.codex_new.is_empty() or not GameState.field_manual_new.is_empty()
 	%UpgradesButton.get_node("Badge").visible = GameState.any_upgrade_affordable()
+	%ShopButton.get_node("Badge").visible = not GameState.hints_seen.has("shop_opened")
 	var gb := %GalaxyButton.get_node_or_null("Badge")
 	if gb:
 		gb.visible = WeeklyEvents.can_claim()

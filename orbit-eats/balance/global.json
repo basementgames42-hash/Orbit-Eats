@@ -165,6 +165,24 @@
     {"id": "golden_tray", "name": "Golden Tray", "slot": "tray", "source": "Weekly event: Double VIPs", "swaps": {"chrome": "#FFC93C", "steel": "#D9A21B"}},
     {"id": "frosty_robot_skin", "name": "Frosty", "slot": "robot_skin", "source": "Complete the Frostbite Station Codex", "swaps": {"teal": "#8ECAE6", "chrome": "#F1FAFF"}},
     {"id": "cloud_robot_skin", "name": "Cloud White", "slot": "robot_skin", "source": "Complete the Nimbus Station Codex", "swaps": {"teal": "#F7F3FF", "chrome": "#CDB4DB"}},
-    {"id": "molten_robot_skin", "name": "Molten", "slot": "robot_skin", "source": "Complete the Magma Market Codex", "swaps": {"teal": "#FF6B35", "chrome": "#3A3A44"}}
-  ]
+    {"id": "molten_robot_skin", "name": "Molten", "slot": "robot_skin", "source": "Complete the Magma Market Codex", "swaps": {"teal": "#FF6B35", "chrome": "#3A3A44"}},
+    {"id": "comet_captain", "name": "Comet Captain", "slot": "outfit", "source": "Shop: Starter Bundle", "swaps": {"red": "#2EC4B6", "cream": "#FFC93C"}},
+    {"id": "star_antenna", "name": "Star Antenna", "slot": "hat", "source": "Shop: Starter Bundle", "accessory": "antenna"},
+    {"id": "chrome_robot_skin", "name": "Chrome", "slot": "robot_skin", "source": "Shop: Starter Bundle", "swaps": {"teal": "#B8C4CC", "chrome": "#FFC93C"}},
+    {"id": "retro_diner", "name": "Retro Diner", "slot": "outfit", "source": "Shop: Retro Diner Pack", "swaps": {"red": "#FF8C42", "cream": "#FFE156"}},
+    {"id": "bow_tie", "name": "Bow Tie", "slot": "extra", "source": "Shop: Retro Diner Pack", "accessory": "bow_tie"},
+    {"id": "neon_tray", "name": "Neon Tray", "slot": "tray", "source": "Shop: Retro Diner Pack", "swaps": {"chrome": "#FF2E88", "steel": "#B8323F"}},
+    {"id": "galaxy_chef", "name": "Galaxy Chef", "slot": "outfit", "source": "Shop: Galaxy Pack", "swaps": {"red": "#6A4C93", "cream": "#FFC93C", "dark": "#4A3470"}},
+    {"id": "planet_hat", "name": "Planet Hat", "slot": "hat", "source": "Shop: Galaxy Pack", "accessory": "planet_hat"},
+    {"id": "galaxy_robot_skin", "name": "Galaxy", "slot": "robot_skin", "source": "Shop: Galaxy Pack", "swaps": {"teal": "#6A4C93", "chrome": "#CDB4DB"}}
+  ],
+  "iap": {
+    "use_mock": true,
+    "products": [
+      { "id": "remove_ads", "name": "Remove Forced Ads", "type": "non_consumable", "price": "$2.99", "description": "No more interstitial ads between planets. Rewarded ads stay, for when you want a boost.", "grants": { "remove_ads": true } },
+      { "id": "starter_bundle", "name": "Starter Bundle", "type": "non_consumable", "price": "$1.99", "description": "A one-time welcome bundle. Cosmetic only.", "grants": { "cosmetics": ["comet_captain", "star_antenna", "chrome_robot_skin"] } },
+      { "id": "retro_pack", "name": "Retro Diner Pack", "type": "non_consumable", "price": "$0.99", "description": "Classic diner style for your captain.", "grants": { "cosmetics": ["retro_diner", "bow_tie", "neon_tray"] } },
+      { "id": "galaxy_pack", "name": "Galaxy Pack", "type": "non_consumable", "price": "$0.99", "description": "Out-of-this-world style for captain and crew.", "grants": { "cosmetics": ["galaxy_chef", "planet_hat", "galaxy_robot_skin"] } }
+    ]
+  }
 }

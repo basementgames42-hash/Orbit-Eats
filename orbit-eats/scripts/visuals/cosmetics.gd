@@ -103,7 +103,7 @@ static func apply_captain(model: Node3D, head: Node3D) -> void:
 		var acc := accessory(kind)
 		if acc == null:
 			continue
-		var parent := head_space if kind in ["crown", "halo", "goggles", "badge"] else body_space
+		var parent := head_space if kind in ["crown", "halo", "goggles", "badge", "antenna", "planet_hat"] else body_space
 		parent.add_child(acc)
 
 
@@ -183,6 +183,26 @@ static func accessory(kind: String) -> Node3D:
 				var boot := BoxMesh.new()
 				boot.size = Vector3(0.18, 0.12, 0.26)
 				root.add_child(_part(boot, Color("#FF6B35"), Vector3(x, 0.06, 0.04), 1.6))
+		"antenna":
+			root.add_child(_part(_cyl(0.025, 0.32), Palette.CHROME, Vector3(0, 1.66, 0)))
+			var star := SphereMesh.new()
+			star.radius = 0.08
+			star.height = 0.16
+			root.add_child(_part(star, Palette.COIN_GOLD, Vector3(0, 1.86, 0), 2.0))
+		"bow_tie":
+			for x in [-0.09, 0.09]:
+				var wing := _cyl(0.09, 0.14, 0.0, 4)
+				root.add_child(_part(wing, Palette.DINER_RED, Vector3(x, 0.66, 0.33), 0.0, Vector3(0, 0, 90 if x > 0 else -90)))
+			var knot := SphereMesh.new()
+			knot.radius = 0.04
+			knot.height = 0.08
+			root.add_child(_part(knot, Color("#B8323F"), Vector3(0, 0.66, 0.34)))
+		"planet_hat":
+			var ball := SphereMesh.new()
+			ball.radius = 0.13
+			ball.height = 0.26
+			root.add_child(_part(ball, Color("#CDB4DB"), Vector3(0, 1.66, 0)))
+			root.add_child(_part(_torus(0.17, 0.23), Palette.COIN_GOLD, Vector3(0, 1.66, 0), 0.6, Vector3(20, 0, 15)))
 		_:
 			return null
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
