@@ -43,6 +43,10 @@ func customer_payment(species: Dictionary, served: Array, time_waited: float) ->
 	var tip := randf_range(float(tip_range[0]), float(tip_range[1]))
 	if species.has("fast_serve_time") and time_waited > float(species["fast_serve_time"]):
 		tip = 0.0
+	if species.has("speed_tip"):
+		# Puffers: the faster they're served, the bigger the tip.
+		var quick := 1.0 - clampf(time_waited / maxf(float(species.get("patience", 30.0)), 1.0), 0.0, 1.0)
+		tip = maxf(tip, float(species["speed_tip"]) * quick)
 	if species.has("warm_tip"):
 		# Tips only if every hot item arrived warm.
 		var all_warm := not served.is_empty()

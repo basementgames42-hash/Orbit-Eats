@@ -42,4 +42,8 @@ signal joystick_input(vector: Vector2)
 signal debug_spawn_customer_requested
 signal debug_unlock_next_requested
 signal debug_rush_requested
+signal captain_jumped(from: Vector3, to: Vector3)
+signal captain_landed(position: Vector3)
+signal item_floated_away(position: Vector3)
+signal item_caught(position: Vector3)
 @warning_ignore_restore("unused_signal")

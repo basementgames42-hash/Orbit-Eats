@@ -41,7 +41,7 @@ func _physics_process(delta: float) -> void:
 		EventBus.tutorial_instruction.emit(str(_cfg.get("text", "")), false)
 		return
 	_left -= delta
-	var reached := _target != null and _captain.global_position.distance_to(_target.global_position) < 2.2
+	var reached := _target != null and _captain.global_position.distance_to(_target.global_position) < float(_cfg.get("reach_distance", 2.2))
 	if _left <= 0.0 or reached:
 		_finish()
 

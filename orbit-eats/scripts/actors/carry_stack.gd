@@ -10,6 +10,8 @@ signal changed
 
 var items: Array[FoodItem] = []
 var sway: float = 0.0
+## Low gravity (0..1): items drift apart upwards and bob while floating.
+var float_amount: float = 0.0
 var _time: float = 0.0
 
 
@@ -68,4 +70,6 @@ func _process(delta: float) -> void:
 		if it.is_flying():
 			continue
 		var lean := sway * wobble_amount * float(i)
-		it.position = _slot_position(i) + Vector3(sin(_time * 9.0 + i * 0.7) * lean, 0, cos(_time * 7.0 + i) * lean * 0.5)
+		var lift := float_amount * (float(i) * 0.09 + 0.05 + sin(_time * 5.0 + i * 1.3) * 0.04)
+		lean += float_amount * 0.04 * float(i)
+		it.position = _slot_position(i) + Vector3(sin(_time * 9.0 + i * 0.7) * lean, lift, cos(_time * 7.0 + i) * lean * 0.5)

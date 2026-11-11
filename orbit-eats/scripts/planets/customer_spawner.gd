@@ -38,26 +38,46 @@ func _process(delta: float) -> void:
 
 
 func spawn_customer() -> void:
-	if not counter.can_admit():
+	var counters := Counter.open_counters(get_tree())
+	if counters.is_empty():
+		counters = [counter]
+	if not counters.any(func(c: Counter) -> bool: return c.can_admit()):
 		return
 	var pick := _pick_species_and_order()
 	if pick.is_empty():
 		return
 	var sp := BalanceDB.get_species(pick["species"])
 	var group_size := int(sp.get("group_size", 1))
-	if group_size > 1 and counter.free_slots() < group_size:
+	var target := _choose_counter(counters, sp, group_size)
+	if target == null:
 		return  # groups only come in when the whole group fits
+	var dock := target.dock()
+	var spawn_at: Vector3 = dock[0] if not dock.is_empty() else spawn_point.global_position
+	var entry_at: Vector3 = dock[1] if not dock.is_empty() else entry_point.global_position
 	var group: Array[Customer] = []
 	for i in group_size:
 		var order: Array[String] = pick["order"] if i == 0 else _build_order(sp)
 		var c: Customer = Pools.acquire(CUSTOMER_SCENE, self)
-		var spawn_pos := spawn_point.global_position + Vector3(randf_range(-0.6, 0.6) + i * 0.7, 0, i * 0.4)
-		c.start(pick["species"], order, spawn_pos, entry_point.global_position, spawn_point.global_position)
+		var spawn_pos := spawn_at + Vector3(randf_range(-0.6, 0.6) + i * 0.7, 0, i * 0.4)
+		c.start(pick["species"], order, spawn_pos, entry_at, spawn_at)
 		c.despawned.connect(func(cust: Customer) -> void: Pools.release(cust))
 		group.append(c)
 	for c in group:
 		c.group = group
-		counter.admit(c)
+		target.admit(c)
+
+
+## Which open counter a new customer heads for. Most go to the main counter
+## and spill over to the others when it's full; species with "any_counter"
+## (Floatlings) drift to any counter with room.
+func _choose_counter(counters: Array[Counter], sp: Dictionary, group_size: int) -> Counter:
+	var fits := counters.filter(func(c: Counter) -> bool:
+		return c.free_slots() >= group_size if group_size > 1 else c.can_admit())
+	if fits.is_empty():
+		return null
+	if sp.get("any_counter", false):
+		return fits.pick_random()
+	return fits[0]
 
 
 ## Returns {"species": id, "order": Array[String]} or {} if nobody can order.

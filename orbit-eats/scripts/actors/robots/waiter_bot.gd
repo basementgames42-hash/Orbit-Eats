@@ -8,21 +8,27 @@ enum Job { IDLE, TO_STATION, LOADING, TO_COUNTER, UNLOADING }
 
 var job: Job = Job.IDLE
 var _station: Station
+var _counter: Counter  # the counter this trip is for
 var _job_time: float = 0.0
 var _at_home: bool = true
 
 
 func _job(delta: float) -> void:
 	_job_time += delta
-	var counter: Counter = _first_in_group("counter")
+	var counter := _counter
 	match job:
 		Job.IDLE:
 			if not _should_think():
 				return
+			if counter == null or not counter.is_open():
+				counter = _target_counter()
+				_counter = counter
 			if carry.count() > 0 and counter:
 				_set_job(Job.TO_COUNTER)
 				go_to(counter.serve_zone.global_position)
 				return
+			counter = _target_counter()
+			_counter = counter
 			_station = _pick_station(counter)
 			if _station:
 				_set_job(Job.TO_STATION)
@@ -50,6 +56,11 @@ func _job(delta: float) -> void:
 		Job.UNLOADING:
 			if carry.is_empty() or _job_time > float(robot_cfg.get("unload_timeout", 4.0)):
 				_set_job(Job.IDLE)
+
+
+## The counter to stock next. Waiter-bots look after the main counter.
+func _target_counter() -> Counter:
+	return Counter.main_counter(get_tree())
 
 
 func _set_job(j: Job) -> void:

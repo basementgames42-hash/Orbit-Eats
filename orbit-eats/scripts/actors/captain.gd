@@ -25,6 +25,14 @@ var _joystick: Vector2 = Vector2.ZERO
 var _walk_time: float = 0.0
 var _head: Node3D
 
+## Jump Pad float (low gravity): a scripted arc from _jump_from to _jump_to.
+var jumping: bool = false
+var _jump_from: Vector3
+var _jump_to: Vector3
+var _jump_t: float = 0.0
+var _jump_time: float = 1.2
+var _jump_height: float = 2.0
+
 
 func _ready() -> void:
 	add_to_group("carrier")
@@ -76,7 +84,49 @@ func _read_input() -> Vector2:
 	return v.limit_length(1.0)
 
 
+## Float across a gap to `to` in `duration` seconds (Jump Pads).
+func start_jump(to: Vector3, duration: float, height: float) -> void:
+	if jumping:
+		return
+	jumping = true
+	_jump_from = global_position
+	_jump_to = Vector3(to.x, _jump_from.y, to.z)
+	_jump_t = 0.0
+	_jump_time = maxf(duration, 0.1)
+	_jump_height = height
+	velocity = Vector3.ZERO
+	var dir := _jump_to - _jump_from
+	model.rotation.y = atan2(-dir.x, -dir.z)
+	EventBus.captain_jumped.emit(_jump_from, _jump_to)
+	EventBus.sfx_requested.emit("jump")
+
+
+func _jump_step(delta: float) -> void:
+	_jump_t = minf(_jump_t + delta / _jump_time, 1.0)
+	var t := _jump_t
+	global_position = _jump_from.lerp(_jump_to, t) + Vector3.UP * (4.0 * _jump_height * t * (1.0 - t))
+	# Low gravity: the tray's stack drifts apart and wobbles while floating.
+	carry.float_amount = sin(t * PI)
+	carry.sway = 0.6
+	model.rotation.x = lerpf(-0.25, 0.2, t)
+	model.position.y = 0.0
+	if _jump_t >= 1.0:
+		jumping = false
+		carry.float_amount = 0.0
+		model.rotation.x = 0.0
+		velocity = Vector3.ZERO
+		EventBus.captain_landed.emit(global_position)
+		EventBus.sfx_requested.emit("thud")
+		EventBus.camera_shake.emit(0.08)
+		for m: TwistModule in TwistManager.modules.values():
+			if m.has_method("on_captain_landed"):
+				m.on_captain_landed(self)
+
+
 func _physics_process(delta: float) -> void:
+	if jumping:
+		_jump_step(delta)
+		return
 	var input := _read_input()
 	var desired := Vector3(input.x, 0.0, input.y) * move_speed
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)

@@ -45,6 +45,7 @@ var _seat: int = -1
 var _seat_payment: int = 0
 var _eat_left: float = 0.0
 var _route_out: Array[Vector3] = []
+var _floats: bool = false  # Floatlings drift instead of walking
 
 
 func _ready() -> void:
@@ -66,6 +67,8 @@ func start(p_species_id: String, p_order: Array[String], spawn_pos: Vector3, p_e
 	exit_pos = p_exit
 	global_position = spawn_pos
 	_show_species()
+	_floats = bool(species.get("floats", false))
+	visual_root.scale = Vector3.ONE
 	bubble.visible = false
 	state = State.WALK_IN
 
@@ -127,6 +130,8 @@ func got_toasty() -> bool:
 
 func leave(happy: bool, via: Array[Vector3] = []) -> void:
 	state = State.LEAVING
+	if species.has("inflate"):
+		create_tween().tween_property(visual_root, "scale", Vector3.ONE, 0.3)
 	bubble.visible = false
 	FloatingText.spawn(get_parent(), global_position + Vector3.UP * 1.4,
 		"♥" if happy else "☹", Palette.DINER_RED if happy else Palette.CHROME, 140)
@@ -183,11 +188,15 @@ func _refresh_bubble() -> void:
 
 func _walk(target: Vector3, on_arrive: Callable, via: Array[Vector3] = []) -> void:
 	_path = via.duplicate()
-	# Customers have no collision, so route through the airlock when the
-	# target is on the other side of the entrance wall.
+	# Customers have no collision, so route through the entrance (airlock or
+	# cloud dock) when the target is on the other side of it.
 	var from: Vector3 = via.back() if not via.is_empty() else global_position
-	if signf(from.z - entry_pos.z) != signf(target.z - entry_pos.z) \
-			and absf(from.z - entry_pos.z) > 0.2:
+	var out := exit_pos - entry_pos
+	out.y = 0.0
+	out = out.normalized()
+	var side_from := (from - entry_pos).dot(out)
+	var side_to := (target - entry_pos).dot(out)
+	if signf(side_from) != signf(side_to) and absf(side_from) > 0.2:
 		_path.append(entry_pos)
 	_path.append(target)
 	_on_arrive = on_arrive
@@ -207,6 +216,9 @@ func _process(delta: float) -> void:
 				time_at_front += delta
 				patience_left -= delta
 				var f := clampf(patience_left / patience_total, 0.0, 1.0)
+				if species.has("inflate"):
+					# Puffers swell up the longer they wait.
+					visual_root.scale = Vector3.ONE * (1.0 + float(species["inflate"]) * (1.0 - f))
 				_bubble_mat.set_shader_parameter("fill", f)
 				_bubble_mat.set_shader_parameter("ring_color",
 					Palette.CASH_GREEN.lerp(Palette.DINER_RED, 1.0 - f))
@@ -227,8 +239,11 @@ func _process(delta: float) -> void:
 
 
 func _update_movement(delta: float) -> void:
+	if _floats:
+		_bob_time += delta * 3.0
 	if _path.is_empty():
-		visual_root.position.y = lerpf(visual_root.position.y, 0.0, clampf(delta * 10.0, 0.0, 1.0))
+		var rest := 0.35 + sin(_bob_time) * 0.12 if _floats else 0.0
+		visual_root.position.y = lerpf(visual_root.position.y, rest, clampf(delta * 10.0, 0.0, 1.0))
 		return
 	var target: Vector3 = _path[0]
 	var to := target - global_position
@@ -244,8 +259,11 @@ func _update_movement(delta: float) -> void:
 		return
 	global_position += to.normalized() * step
 	_face(to)
-	_bob_time += delta * 10.0
-	visual_root.position.y = absf(sin(_bob_time)) * 0.1
+	if _floats:
+		visual_root.position.y = 0.35 + sin(_bob_time) * 0.12
+	else:
+		_bob_time += delta * 10.0
+		visual_root.position.y = absf(sin(_bob_time)) * 0.1
 
 
 func _on_pool_acquire() -> void:
@@ -255,6 +273,7 @@ func _on_pool_acquire() -> void:
 
 func _on_pool_release() -> void:
 	state = State.IDLE
+	visual_root.scale = Vector3.ONE
 	group = []
 	_table = null
 	_seat = -1

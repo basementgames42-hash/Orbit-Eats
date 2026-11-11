@@ -21,6 +21,10 @@ const BUN := Color("#E9A55B")
 const CASH_GREEN := Color("#5CB85C")
 const DARK := Color("#2B2D42")
 
+const CLOUD_LILAC := Color("#CDB4DB")
+const SUNSET_ORANGE := Color("#FFB563")
+const STORM_PURPLE := Color("#6A4C93")
+
 static var _cache: Dictionary = {}
 
 

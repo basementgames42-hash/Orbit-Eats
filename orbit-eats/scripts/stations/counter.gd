@@ -7,6 +7,13 @@ extends Node3D
 
 @export var wait_spots_path: NodePath
 @export var dining_path: NodePath
+## Planets with several counters (Nimbus Station): side counters stay closed
+## until `unlock_id` is bought; the main counter is the one Waiter-bots stock.
+@export var unlock_id: String = ""
+@export var is_main: bool = true
+## Optional customer dock for this counter (else the CustomerSpawner's own).
+@export var spawn_point_path: NodePath
+@export var entry_point_path: NodePath
 
 @onready var stock_root: Node3D = $Stock
 @onready var serve_zone: CarrierZone = $ServeZone
@@ -54,7 +61,54 @@ func _ready() -> void:
 	_set_heat_lamp(GameState.is_unlocked("heat_lamp"), false)
 	EventBus.unlock_purchased.connect(func(id: String) -> void:
 		if id == "heat_lamp":
-			_set_heat_lamp(true, true))
+			_set_heat_lamp(true, true)
+		elif id == unlock_id and not unlock_id.is_empty():
+			_set_open(true)
+			Juice.drop_in($Visual, 1.2))
+	_set_open(is_open())
+
+
+## True when customers can use this counter.
+func is_open() -> bool:
+	return unlock_id.is_empty() or GameState.is_unlocked(unlock_id)
+
+
+func _set_open(open: bool) -> void:
+	visible = open
+	serve_zone.monitoring = open
+	cash_pile.visible = open
+	$Body.process_mode = Node.PROCESS_MODE_INHERIT if open else Node.PROCESS_MODE_DISABLED
+	set_physics_process(open)
+
+
+## Customer dock: [spawn, entry] positions, or [] to use the spawner's.
+func dock() -> Array[Vector3]:
+	var sp := get_node_or_null(spawn_point_path) as Node3D
+	var en := get_node_or_null(entry_point_path) as Node3D
+	if sp == null or en == null:
+		return []
+	return [sp.global_position, en.global_position]
+
+
+## The counter Waiter-bots and the tutorial use (the first main one).
+static func main_counter(tree: SceneTree) -> Counter:
+	for c in tree.get_nodes_in_group("counter"):
+		if (c as Counter).is_main:
+			return c
+	return tree.get_first_node_in_group("counter") as Counter
+
+
+## Open counters, main first.
+static func open_counters(tree: SceneTree) -> Array[Counter]:
+	var out: Array[Counter] = []
+	for c in tree.get_nodes_in_group("counter"):
+		var counter := c as Counter
+		if counter.is_open():
+			if counter.is_main:
+				out.push_front(counter)
+			else:
+				out.append(counter)
+	return out
 
 
 func _set_heat_lamp(on: bool, animate: bool) -> void:

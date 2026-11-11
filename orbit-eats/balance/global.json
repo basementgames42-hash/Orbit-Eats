@@ -4,7 +4,7 @@
   "planets": [
     { "id": "moon", "name": "Moon Base Diner", "available": true },
     { "id": "ice", "name": "Frostbite Station", "available": true },
-    { "id": "gas", "name": "Nimbus Station", "available": false },
+    { "id": "gas", "name": "Nimbus Station", "available": true },
     { "id": "lava", "name": "Magma Market", "available": false }
   ],
   "previous_planet_share": 0.5,

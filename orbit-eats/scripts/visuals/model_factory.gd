@@ -279,6 +279,14 @@ static func robot(variant: String) -> Node3D:
 		"busser_bot":
 			root.add_child(_cyl(0.02, 0.6, Palette.BUN, Vector3(0.3, 0.45, -0.1)))
 			root.add_child(_box(Vector3(0.18, 0.12, 0.08), Palette.COIN_GOLD, Vector3(0.3, 0.12, -0.1)))
+		"drone_bot":
+			root.add_child(_cyl(0.03, 0.25, Palette.CHROME, Vector3(0, 1.0, 0)))
+			var prop := Node3D.new()
+			prop.name = "propeller"
+			prop.position = Vector3(0, 1.13, 0)
+			prop.add_child(_box(Vector3(0.9, 0.03, 0.1), Palette.CHROME, Vector3.ZERO))
+			prop.add_child(_box(Vector3(0.1, 0.03, 0.9), Palette.CHROME, Vector3.ZERO))
+			root.add_child(prop)
 	return root
 
 

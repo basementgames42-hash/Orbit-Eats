@@ -23,7 +23,14 @@ var home: Vector3
 var staff_cfg: Dictionary = {}
 var robot_cfg: Dictionary = {}
 
+## Drone-bots fly straight to their target over everything.
+var fly_direct: bool = false
+## Which robot of a multi-robot hire this is (Nimbus has 3 Cashier-bots).
+var instance_index: int = 0
+
 var _moving: bool = false
+var _deck: SkyDeck
+var _hover: float = 0.0  # extra height while flying over a gap
 var _move_frames: int = 0  # physics frames since go_to (path isn't ready on frame 0)
 var _target: Vector3
 var _time: float = 0.0
@@ -46,6 +53,9 @@ func _ready() -> void:
 			_apply_stats())
 	EventBus.boost_changed.connect(_apply_stats)
 	_think_timer = randf() * 0.3
+	_deck = get_tree().get_first_node_in_group("sky_deck") as SkyDeck
+	if fly_direct:
+		collision_mask = 0  # flies over stations, counters and tables
 
 
 ## Speed and carry from config plus robot upgrade levels.
@@ -100,7 +110,14 @@ func _nav_ready() -> bool:
 func _physics_process(delta: float) -> void:
 	_time += delta
 	var desired := Vector3.ZERO
-	if _moving and _nav_ready():
+	if _moving and fly_direct:
+		if distance_to_target() < 0.15:
+			_moving = false
+		else:
+			var to := _target - global_position
+			to.y = 0.0
+			desired = to.normalized() * minf(speed, to.length() / maxf(delta, 0.001))
+	elif _moving and _nav_ready():
 		_move_frames += 1
 		var finished := _move_frames > 2 and agent.is_navigation_finished()
 		if finished or distance_to_target() < agent.target_desired_distance:
@@ -119,7 +136,10 @@ func _physics_process(delta: float) -> void:
 	if spd > 0.1:
 		var yaw := atan2(-horizontal.x, -horizontal.z)
 		model.rotation.y = lerp_angle(model.rotation.y, yaw, clampf(10.0 * delta, 0.0, 1.0))
-	model.position.y = 0.08 + sin(_time * 3.0) * 0.04
+	# Over open sky (Nimbus), robots lift up and fly across the gap.
+	var over_gap := fly_direct or (_deck != null and _deck.is_over_gap(global_position))
+	_hover = move_toward(_hover, 0.7 if over_gap else 0.0, delta * 2.5)
+	model.position.y = 0.08 + sin(_time * 3.0) * 0.04 + _hover
 	model.rotation.x = -clampf(spd / maxf(speed, 0.1), 0.0, 1.0) * 0.15
 	if carry:
 		carry.sway = clampf(spd / maxf(speed, 0.1), 0.0, 1.0)

@@ -73,9 +73,14 @@ func _process(delta: float) -> void:
 	_arrow.global_position = pos + Vector3.UP * (arrow_height + absf(sin(_time * 4.0)) * 0.5)
 	_arrow.rotation.y += delta * 2.0
 	if captain:
+		# On Nimbus, a target on another platform means "head for the jump pad".
+		var far := Vector2(pos.x - captain.global_position.x, pos.z - captain.global_position.z).length() > guide_distance
+		var deck := get_tree().get_first_node_in_group("sky_deck") as SkyDeck
+		if deck:
+			pos = deck.route_waypoint(captain.global_position, pos)
 		var to := pos - captain.global_position
 		to.y = 0.0
-		_guide.visible = to.length() > guide_distance
+		_guide.visible = far and to.length() > 0.3
 		if _guide.visible:
 			var dir := to.normalized()
 			_guide.global_position = captain.global_position + dir * (1.3 + sin(_time * 6.0) * 0.12) + Vector3.UP * 0.08

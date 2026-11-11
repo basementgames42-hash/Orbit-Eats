@@ -96,6 +96,8 @@ def sfx():
     write_wav(f"{OUT}/sfx/toasty.wav", mix(noise(0.3, 0.08, 0.6, 0.9, seed=7),
                                           tone(1568, 0.3, bell, decay=0.1, vol=0.6), offsets=[0, 0.05]))
     write_wav(f"{OUT}/sfx/popup.wav", tone(523, 0.18, ((1, 1), (2, 0.4)), decay=0.06, sweep_to=784, vol=0.8))
+    write_wav(f"{OUT}/sfx/jump.wav", mix(tone(300, 0.45, ((1, 1), (2, 0.3)), attack=0.02, decay=0.2, sweep_to=900, vol=0.7),
+                                        noise(0.4, 0.15, 0.4, 0.6, seed=5)))
     write_wav(f"{OUT}/sfx/thud.wav", mix(tone(140, 0.25, ((1, 1),), decay=0.07, sweep_to=50),
                                         noise(0.2, 0.05, 0.5, 0.2, seed=3)))
 
@@ -107,6 +109,9 @@ MOON = {"bpm": 78, "chords": [("C4", "E4", "G4", "B4"), ("A3", "C4", "E4", "G4")
 # Frostbite Station: slower, twinklier, softer drums.
 ICE = {"bpm": 68, "chords": [("F3", "A3", "C4", "E4"), ("D3", "F3", "A3", "C4"), ("A#2", "D3", "F3", "A3"), ("C3", "E3", "G3", "A3")],
        "roots": ["F1", "D1", "A#0", "C1"], "chimes": 6, "scale": ["F6", "G6", "A6", "C7", "D7"], "seed": 7, "drums": 0.6}
+# Nimbus Station: dreamy, airy synth pads over light drums.
+GAS = {"bpm": 72, "chords": [("D3", "F#3", "A3", "E4"), ("B2", "D3", "F#3", "A3"), ("G2", "B2", "D3", "F#3"), ("A2", "C#3", "E3", "B3")],
+       "roots": ["D2", "B1", "G1", "A1"], "chimes": 4, "scale": ["D6", "E6", "F#6", "A6", "B6"], "seed": 11, "drums": 0.45, "pad": 0.09}
 
 
 def music(name="moon", p=MOON):
@@ -132,6 +137,10 @@ def music(name="moon", p=MOON):
         # soft electric-piano chords, gently strummed
         for k, chord_note in enumerate(chord):
             add(tone(note(chord_note), 4 * beat, keys, attack=0.03, decay=1.6), t0 + k * 0.015, 0.12)
+            if p.get("pad"):
+                # airy detuned pad swelling in under the keys
+                for detune in (0.997, 1.004):
+                    add(tone(note(chord_note) * 2 * detune, 4 * beat, ((1, 1), (2, 0.15)), attack=1.2, decay=2.5), t0, p["pad"])
         # bass on beats 1 and 3
         for b in (0, 2):
             add(tone(note(roots[(bar // 2) % 4]), 1.6 * beat, ((1, 1), (2, 0.2)), attack=0.01, decay=0.5), t0 + b * beat, 0.35)
@@ -169,3 +178,4 @@ if __name__ == "__main__":
     sfx()
     music("moon", MOON)
     music("ice", ICE)
+    music("gas", GAS)

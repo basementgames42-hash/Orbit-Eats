@@ -1,0 +1,100 @@
+{
+  "planet_id": "gas",
+  "display_name": "Nimbus Station",
+  "next_planet_name": "Magma Market",
+  "next_planet": "lava",
+  "intro_line": "Nimbus Station: low gravity! The diner floats on three cloud platforms. Walk into Jump Pads to float across the gaps.",
+  "twists": { "new": "low_gravity", "returning": "hot_food" },
+  "hot_food": { "rule": "Thin air: hot food cools faster here (14 s). Serve it steaming for a Toasty Bonus.", "warmth_time": 14.0, "warm_bonus": 0.25, "cold_multiplier": 0.5, "hint": "Thin air: food cools fast here!" },
+  "low_gravity": {
+    "float_time": 1.2,
+    "arc_height": 2.2,
+    "landing_offset": 1.1,
+    "float_away_threshold": 8,
+    "float_away_chance": 0.1,
+    "catch_window": 2.0,
+    "catch_radius": 1.4,
+    "boots_unlock": "gravity_boots",
+    "boots_float_multiplier": 0.6,
+    "float_hint": "Grab it before it drifts off!",
+    "slowmo_scale": 0.3,
+    "slowmo_seconds": 0.8,
+    "practice": { "text": "Walk into the glowing Jump Pad to float across!", "target": "JumpPads/LaneW_B", "reach_distance": 1.6, "seconds": 15.0 }
+  },
+  "sky_deck": {
+    "platforms": [
+      { "id": "main", "rect": [-6.5, 1.0, 6.5, 10.5] },
+      { "id": "west", "rect": [-14.0, -10.2, -2.0, -1.5] },
+      { "id": "east", "rect": [2.0, -10.2, 14.0, -1.5] }
+    ],
+    "lanes": [
+      { "id": "lane_w", "a": [-4.0, 1.0], "b": [-4.0, -1.5], "width": 1.8, "bridge": "sky_bridge_1" },
+      { "id": "lane_e", "a": [4.0, 1.0], "b": [4.0, -1.5], "width": 1.8, "bridge": "sky_bridge_2" },
+      { "id": "lane_x", "a": [-2.0, -6.0], "b": [2.0, -6.0], "width": 1.8 }
+    ],
+    "docks": [[-2.0, 10.5, 6.4, 15.0], [-18.6, -9.0, -14.0, -1.8], [14.0, -9.0, 18.6, -1.8]]
+  },
+  "rush": {
+    "name": "Lightning Rush",
+    "banner": "Lightning Rush! Double tips!",
+    "interval": [480, 600],
+    "duration": 45,
+    "spawn_multiplier": 0.35,
+    "tip_multiplier": 2.0,
+    "jump_multiplier": 1.2
+  },
+  "spawn_interval": { "start": 4.5, "end": 1.8 },
+  "offline": { "income_ratio": 0.3, "cap_hours": 4.0 },
+  "products": [
+    { "id": "puff_pizza", "name": "Puff Pizza", "price": 80, "hot": true },
+    { "id": "fizzy_fog", "name": "Fizzy Fog", "price": 50, "hot": false },
+    { "id": "comet_wings", "name": "Comet Wings", "price": 90, "hot": true },
+    { "id": "nebula_floss", "name": "Nebula Floss", "price": 70, "hot": false },
+    { "id": "storm_platter", "name": "Storm Platter", "price": 280, "hot": true, "combo": ["puff_pizza", "comet_wings"] }
+  ],
+  "stations": [
+    { "id": "oven", "name": "Cloud Oven", "model": "cloud_oven", "product": "puff_pizza", "time": 4.0, "unlock_cost": 0, "upgrade_base_cost": 1600, "capacity": 6 },
+    { "id": "vapour", "name": "Vapour Tap", "model": "vapour_tap", "product": "fizzy_fog", "time": 2.0, "unlock_cost": 2500, "capacity": 6 },
+    { "id": "star_fryer", "name": "Star Fryer", "model": "star_fryer", "product": "comet_wings", "time": 4.0, "unlock_cost": 18000, "capacity": 6 },
+    { "id": "spinner", "name": "Cotton Spinner", "model": "cotton_spinner", "product": "nebula_floss", "time": 3.0, "unlock_cost": 35000, "capacity": 6 },
+    { "id": "combo", "name": "Combo Station", "model": "combo_station", "product": "storm_platter", "time": 2.0, "unlock_cost": 80000, "capacity": 6, "inputs": ["puff_pizza", "comet_wings"], "input_capacity": 6 }
+  ],
+  "station_upgrades_after": "vapour",
+  "customers": [
+    { "id": "floatling", "name": "Floatling", "weight": 4, "trait": "Drifts between platforms, so it may order from any counter.", "lore": "Floatlings are mostly jelly, partly glass and entirely calm. They go wherever the breeze takes them, which is usually towards pizza.", "items": [1, 2], "orders": "any", "patience": 35, "tip": [0.0, 0.1], "any_counter": true, "floats": true, "unlock_after": null },
+    { "id": "shiverling", "name": "Shiverling", "weight": 2.5, "trait": "Only orders hot food. Tips 50% if it's still warm.", "lore": "This Shiverling took a holiday somewhere warmer. It is now cold at a much higher altitude, and somehow still wearing the blanket.", "items": [1, 1], "orders": "hot", "patience": 30, "tip": [0.0, 0.0], "warm_tip": 0.5, "unlock_after": null },
+    { "id": "puffer", "name": "Puffer", "weight": 2.5, "trait": "Inflates while waiting. Tips more the faster it's served.", "lore": "Puffers fill up with air when they're impatient, and Nimbus air is very cheap. Serve them quickly or they'll float off the counter.", "items": [2, 2], "orders": "any", "patience": 25, "tip": [0.0, 0.0], "speed_tip": 0.6, "inflate": 0.6, "unlock_after": "star_fryer" },
+    { "id": "storm_baron", "name": "Storm Baron", "weight": 0.5, "trait": "VIP. Orders a combo plus 2 items. Ad: ×3 tip.", "lore": "The Storm Baron owns most of the weather on Nimbus and rents out the rest. Pays in lightning-charged coins that tingle a little.", "items": [3, 3], "orders": "combo_plus", "patience": 30, "tip": [0.0, 0.0], "ad_tip_multiplier": 3.0, "unlock_after": "spinner" }
+  ],
+  "codex_rewards": [
+    { "id": "astronaut_captain", "name": "Astronaut Captain outfit" },
+    { "id": "cloud_robot_skin", "name": "Cloud-white robot skin" }
+  ],
+  "seating": { "bonus": 0.2, "eat_time": 6.0 },
+  "staff": [
+    { "id": "cook_bot", "name": "Cook-bot", "hire_cost": 8000, "station": "oven", "boost": 2.0, "low_pile_fraction": 0.5 },
+    { "id": "waiter_bot", "name": "Waiter-bot", "hire_cost": 12800, "speed": 3.0, "carry": 2 },
+    { "id": "cashier_bot", "name": "Cashier-bot", "hire_cost": 24000, "count": 3 },
+    { "id": "busser_bot", "name": "Busser-bot", "hire_cost": 40000, "speed": 3.0 },
+    { "id": "drone_bot", "name": "Drone-bot", "hire_cost": 30000, "speed": 3.5, "carry": 3 }
+  ],
+  "side_unlocks": [
+    { "id": "cook_bot", "name": "Cook-bot", "cost": 8000, "after": "waiter_bot", "toast": "Cook-bot hired!" }
+  ],
+  "unlock_order": [
+    { "id": "oven", "name": "Cloud Oven", "cost": 0, "grants": ["oven", "counter"] },
+    { "id": "vapour", "name": "Vapour Tap", "cost": 2500 },
+    { "id": "waiter_bot", "name": "Waiter-bot", "cost": 12800, "goal": "Hire a Waiter-bot", "toast": "Waiter-bot hired!" },
+    { "id": "platform_2", "name": "Platform 2: Star Fryer + counter", "goal": "Open Platform 2", "cost": 18000, "grants": ["star_fryer", "counter_2"], "toast": "Platform 2 is open! Customers can order there too." },
+    { "id": "heat_lamp", "name": "Heat Lamps", "goal": "Install the Heat Lamps", "cost": 14000, "toast": "Heat Lamps on! Food on the counters stays warm." },
+    { "id": "drone_bot", "name": "Drone-bot", "cost": 30000, "goal": "Hire a Drone-bot", "toast": "Drone-bot hired! It flies food to the side counters." },
+    { "id": "platform_3", "name": "Platform 3: Cotton Spinner + counter", "goal": "Open Platform 3", "cost": 35000, "grants": ["spinner", "counter_3"], "toast": "Platform 3 is open!" },
+    { "id": "gravity_boots", "name": "Gravity Boots", "goal": "Buy Gravity Boots", "cost": 40000, "toast": "Gravity Boots on! Quicker jumps, and nothing floats away." },
+    { "id": "pack_bridges", "name": "Sky Bridges 1–2 + Cashier-bots", "goal": "Build the Sky Bridges", "cost": 54000, "grants": ["sky_bridge_1", "sky_bridge_2", "cashier_bot"], "toast": "Sky Bridges built! Cashier-bots on every counter." },
+    { "id": "combo", "name": "Combo Station", "cost": 80000 },
+    { "id": "pack_tables", "name": "Tables 1–6 + Busser-bot", "goal": "Unlock the tables", "cost": 110000, "grants": ["table_1", "table_2", "table_3", "table_4", "table_5", "table_6", "busser_bot"] },
+    { "id": "fuel_1", "name": "Rocket Fuel 1/3", "cost": 100000, "goal": "Fuel the rocket (1/3)", "toast": "Fuel tank 1 filled!" },
+    { "id": "fuel_2", "name": "Rocket Fuel 2/3", "cost": 100000, "goal": "Fuel the rocket (2/3)", "toast": "Fuel tank 2 filled!" },
+    { "id": "fuel_3", "name": "Rocket Fuel 3/3", "cost": 100000, "goal": "Fuel the rocket (3/3)", "toast": "Rocket fueled! Ready for launch!", "completes_planet": true }
+  ]
+}
