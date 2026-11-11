@@ -2,7 +2,7 @@ extends SceneTree
 ## Builds the app icons from Blender renders (see BUILDING.md):
 ##   godot --headless --path . --script res://tools/make_icons.gd -- <full.png> <fg.png> <bg.png>
 ## full: the whole 1024 px icon; fg: captain/coins on transparent; bg: backdrop.
-## Writes assets/icon/icon.png (1024), icon_192.png, and the Android adaptive
+## Writes assets/icon/icon.png (1024), icon_512.png, icon_192.png, and the Android adaptive
 ## icon layers adaptive_fg_432.png / adaptive_bg_432.png (content kept inside
 ## the central safe zone, since launchers crop adaptive icons to shapes).
 
@@ -18,6 +18,9 @@ func _init() -> void:
 	var bg := Image.load_from_file(args[2])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/icon"))
 	full.save_png("res://assets/icon/icon.png")
+	var mid := full.duplicate() as Image
+	mid.resize(512, 512, Image.INTERPOLATE_LANCZOS)
+	mid.save_png("res://assets/icon/icon_512.png")  # project icon (web favicon) and Play's 512 px icon
 	var small := full.duplicate() as Image
 	small.resize(192, 192, Image.INTERPOLATE_LANCZOS)
 	small.save_png("res://assets/icon/icon_192.png")

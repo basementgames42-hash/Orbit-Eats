@@ -43,7 +43,7 @@ Play one-handed in short sessions, with no timers that stop you playing. Ads are
 
 ## Graphics (in this folder)
 
-- App icon: `../assets/icon/icon.png` (1024 × 1024; Play wants 512 × 512, so scale it down when uploading)
+- App icon: `../assets/icon/icon_512.png` (512 × 512, the size Play wants; `icon.png` is the 1024 px master)
 - Feature graphic: `feature_graphic.png` (1024 × 500)
 - Phone screenshots: `screenshots/01_moon.png` … `05_wardrobe.png` (1080 × 1920). Regenerate with
   `godot --path . --resolution 540x960 res://tests/store_shots.tscn -- --shots=<absolute path to store/screenshots>`

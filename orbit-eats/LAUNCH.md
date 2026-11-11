@@ -7,7 +7,7 @@ doc's Store Launch Checklist plus the technical steps it implies.
 
 - [x] Studio name "Basement Games" on the splash screen, Settings and credits (`balance/global.json` → `boot.studio_name`).
 - [x] Version 0.11.0 (`project.godot` → `application/config/version`; Android `version/name` 0.11.0, `version/code` 11). Bump both for every store upload; `version/code` must always go up.
-- [x] App icon rendered in Blender from the captain (`assets/icon/`): 1024 px icon, 192 px launcher icon and Android adaptive icon layers (wired into the Android export preset). Regenerate with `tools/make_icons.gd` (see BUILDING.md).
+- [x] App icon rendered in Blender from the captain (`assets/icon/`): 1024 px master, 512 px project/Play icon, 192 px launcher icon and Android adaptive icon layers (wired into the Android export preset). Regenerate with `tools/make_icons.gd` (see BUILDING.md).
 - [x] Debug menu only in debug builds (`OS.is_debug_build()`), so release exports hide it. The public play page is a debug export on purpose, for testing.
 - [x] Privacy policy page: `store/privacy.html`, published with the web build at https://a-k983.github.io/orbit-eats-play/privacy.html and linked from Settings → Privacy.
 - [x] Credits & licenses screen (Settings → Credits & licenses) with Godot's MIT license and its third-party notices.
