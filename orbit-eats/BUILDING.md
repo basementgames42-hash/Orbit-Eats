@@ -55,3 +55,25 @@ for anything under `res://tests/`.
 ```
 python tools/gen_audio.py
 ```
+
+## App icon
+
+The icon is rendered in Blender (`blender_assets/planet_assets.blend`, scene
+`icon_scene`) as three 1024 px PNGs: the full icon, the foreground on
+transparent, and the backdrop. Then:
+
+```
+godot --headless --path . --script res://tools/make_icons.gd -- <full.png> <fg.png> <bg.png>
+```
+
+writes `assets/icon/icon.png`, `icon_192.png` and the Android adaptive icon
+layers used by the Android export preset.
+
+## Store screenshots
+
+```
+godot --path . --resolution 540x960 res://tests/store_shots.tscn -- --shots=<absolute path to store/screenshots>
+```
+
+renders five 1080 × 1920 portrait screenshots offscreen (the window size
+doesn't matter). See `LAUNCH.md` for the rest of the release checklist.

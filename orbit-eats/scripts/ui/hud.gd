@@ -27,6 +27,7 @@ const TOAST_TIME := 2.2
 @onready var galaxy_menu: GalaxyMenu = %GalaxyMenu
 @onready var franchise_menu: FranchiseMenu = %FranchiseMenu
 @onready var shop_menu: ShopMenu = %ShopMenu
+@onready var credits_menu: CreditsMenu = %CreditsMenu
 @onready var hint_bubble: Control = %HintBubble
 @onready var title_screen: Control = %TitleScreen
 @onready var tutorial_panel: Control = %TutorialPanel
@@ -225,7 +226,8 @@ func show_hint(text: String, duration: float) -> void:
 # --- Menus -----------------------------------------------------------------
 
 func _setup_menus() -> void:
-	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, galaxy_menu, franchise_menu, shop_menu] as Array[MenuPanel]
+	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, galaxy_menu, franchise_menu, shop_menu, credits_menu] as Array[MenuPanel]
+	settings_menu.credits_requested.connect(open_menu.bind(credits_menu))
 	%ShopButton.pressed.connect(open_menu.bind(shop_menu))
 	EventBus.franchise_menu_requested.connect(open_menu.bind(franchise_menu))
 	EventBus.franchise_unlocked.connect(_update_travel_buttons)

@@ -130,7 +130,18 @@ func _run() -> void:
 	hud.open_menu(hud.settings_menu)
 	await _frames(3)
 	check(hud.settings_menu.find_child("RestorePurchases", true, false) != null, "Settings has Restore Purchases too")
-	hud.settings_menu.close()
+	var credits_btn := hud.settings_menu.find_child("CreditsButton", true, false) as Button
+	check(credits_btn != null, "Settings has Credits & licenses")
+	if credits_btn:
+		credits_btn.pressed.emit()
+	await _frames(3)
+	var credits_text := ""
+	for l in hud.credits_menu.find_children("*", "Label", true, false):
+		credits_text += (l as Label).text + "
+"
+	check(hud.credits_menu.is_open() and credits_text.contains("Basement Games") and credits_text.contains("Godot Engine contributors") and credits_text.contains("DejaVu"),
+		"the credits show the studio, Godot's license and the font")
+	hud.credits_menu.close()
 	# New accessories render.
 	Cosmetics.equip("extra", "bow_tie")
 	Cosmetics.equip("hat", "star_antenna")

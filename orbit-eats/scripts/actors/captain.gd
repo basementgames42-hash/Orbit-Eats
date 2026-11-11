@@ -63,7 +63,11 @@ func _use_art_model() -> void:
 	model.add_child(art)
 	_head = art.find_child("captain_head", true, false)
 	Cosmetics.apply_captain(model, _head)
-	EventBus.cosmetics_changed.connect(func() -> void: Cosmetics.apply_captain(model, _head))
+	EventBus.cosmetics_changed.connect(_on_cosmetics_changed)
+
+
+func _on_cosmetics_changed() -> void:
+	Cosmetics.apply_captain(model, _head)
 
 
 func _apply_stats() -> void:

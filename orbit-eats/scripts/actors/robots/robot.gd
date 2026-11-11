@@ -33,6 +33,7 @@ var waiting_for_heat: bool = false
 
 var _moving: bool = false
 var _deck: SkyDeck
+var _art: Node3D
 var _heat: HeatFloor
 var _hover: float = 0.0  # extra height while flying over a gap
 var _move_frames: int = 0  # physics frames since go_to (path isn't ready on frame 0)
@@ -48,10 +49,11 @@ func _ready() -> void:
 	for s: Dictionary in BalanceDB.get_planet_value("staff", []):
 		if s["id"] == staff_id:
 			staff_cfg = s
-	var art := ModelFactory.robot(staff_id)
-	model.add_child(art)
-	Cosmetics.apply_robot(art)
-	EventBus.cosmetics_changed.connect(func() -> void: Cosmetics.apply_robot(art))
+	_art = ModelFactory.robot(staff_id)
+	model.add_child(_art)
+	Cosmetics.apply_robot(_art)
+	# A bound method (not a lambda) so the connection goes away with the robot.
+	EventBus.cosmetics_changed.connect(_on_cosmetics_changed)
 	pickup_time = float(robot_cfg.get("pickup_time", pickup_time))
 	acceleration = float(robot_cfg.get("acceleration", acceleration))
 	_apply_stats()
@@ -65,6 +67,11 @@ func _ready() -> void:
 	heat_immune = heat_immune or bool(staff_cfg.get("heat_immune", false))
 	if fly_direct:
 		collision_mask = 0  # flies over stations, counters and tables
+
+
+func _on_cosmetics_changed() -> void:
+	if is_instance_valid(_art):
+		Cosmetics.apply_robot(_art)
 
 
 ## Speed and carry from config plus robot upgrade levels.

@@ -3,6 +3,8 @@ extends MenuPanel
 ## Settings: music and SFX volume, haptics, notifications, reduced motion and
 ## a 30 fps battery saver. Values live in GameState.settings and are saved.
 
+signal credits_requested
+
 
 func _build() -> void:
 	add_section("Sound")
@@ -33,9 +35,17 @@ func _build() -> void:
 		EventBus.toast_requested.emit("Restored %d purchase%s" % [n, "" if n == 1 else "s"] if n > 0 else "Nothing new to restore"))
 	content.add_child(restore)
 	add_section("About")
-	content.add_child(make_label("%s — a cosy space diner.\nMade with Godot %s." % [
+	content.add_child(make_label("%s %s by %s — a cosy space diner.\nMade with Godot %s." % [
 		ProjectSettings.get_setting("application/config/name", "Orbit Eats"),
+		ProjectSettings.get_setting("application/config/version", ""),
+		BalanceDB.get_global("boot", {}).get("studio_name", ""),
 		Engine.get_version_info().get("string", "4")], &"MutedLabel", true))
+	var credits := Button.new()
+	credits.name = "CreditsButton"
+	credits.text = "Credits & licenses"
+	credits.custom_minimum_size = Vector2(0, 100)
+	credits.pressed.connect(func() -> void: credits_requested.emit())
+	content.add_child(credits)
 
 
 ## Privacy choices from the first-launch consent screen, changeable here.

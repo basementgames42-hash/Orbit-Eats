@@ -244,6 +244,8 @@ func _run() -> void:
 	var waiter: WaiterBot = bay.robots.get("waiter_bot")
 	var c1: Customer = Pools.acquire(CustomerSpawner.CUSTOMER_SCENE, spawner)
 	c1.start("floatling", ["fizzy_fog"] as Array[String], Vector3(0, 0, 13), Vector3(0, 0, 10.5), Vector3(0, 0, 14))
+	c1.patience_total = 999.0  # these checks are about the robots, not patience
+	c1.patience_left = 999.0
 	main.admit(c1)
 	var hovered := [false]
 	var delivered := await _wait(func() -> bool:
@@ -258,6 +260,8 @@ func _run() -> void:
 	check(drone != null and drone.fly_direct and drone.carry.capacity >= 3, "Drone-bot hired (flies, carries 3)")
 	var c2: Customer = Pools.acquire(CustomerSpawner.CUSTOMER_SCENE, spawner)
 	c2.start("floatling", ["puff_pizza"] as Array[String], dock[0], dock[1], dock[0])
+	c2.patience_total = 999.0
+	c2.patience_left = 999.0
 	east.admit(c2)
 	var drone_delivered := await _wait(func() -> bool:
 		return east.stock.any(func(it: FoodItem) -> bool: return it.product_id == "puff_pizza") or c2.order.is_empty(), 40.0)

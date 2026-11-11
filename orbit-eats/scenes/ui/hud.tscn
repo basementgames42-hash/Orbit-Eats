@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/galaxy_menu.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/franchise_menu.tscn" id="franchise_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/shop_menu.tscn" id="shop_menu"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menus/credits_menu.tscn" id="credits_menu"]
 
 [sub_resource type="StyleBoxFlat" id="panel_style"]
 bg_color = Color(0.168627, 0.176471, 0.258824, 0.78)
@@ -605,6 +606,9 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="ShopMenu" parent="." instance=ExtResource("shop_menu")]
+unique_name_in_owner = true
+
+[node name="CreditsMenu" parent="." instance=ExtResource("credits_menu")]
 unique_name_in_owner = true
 
 [node name="TitleScreen" type="Control" parent="."]

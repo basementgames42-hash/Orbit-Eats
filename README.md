@@ -7,3 +7,4 @@ restaurant chain across the galaxy. Built with Godot 4.7.
 - Design doc: `Orbit Eats – Arcade Idle Game Design.md`
 - Godot project: `orbit-eats/` (open `orbit-eats/project.godot`)
 - Building, exporting and tests: `orbit-eats/BUILDING.md`
+- Store release checklist: `orbit-eats/LAUNCH.md`; listing text and graphics in `orbit-eats/store/`

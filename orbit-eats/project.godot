@@ -11,9 +11,10 @@ config_version=5
 [application]
 
 config/name="Orbit Eats"
+config/version="0.11.0"
 run/main_scene="res://scenes/boot/boot.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://icon.svg"
+config/icon="res://assets/icon/icon.png"
 
 [autoload]
 
