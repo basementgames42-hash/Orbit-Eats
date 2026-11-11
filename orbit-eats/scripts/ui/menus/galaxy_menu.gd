@@ -6,6 +6,27 @@ extends MenuPanel
 
 
 func _build() -> void:
+	if GameState.franchise_unlocked:
+		var fc := make_card()
+		var frow := HBoxContainer.new()
+		fc.add_child(frow)
+		var fcol := VBoxContainer.new()
+		fcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fcol.add_child(make_label("Galactic Franchise", &"TitleLabel"))
+		var pending := GameState.pending_star_tokens()
+		var line := "★ %d Star Tokens" % GameState.star_tokens
+		if pending > 0:
+			line += "   ·   franchise now for +★ %d" % pending
+		fcol.add_child(make_label(line, &"MutedLabel", true))
+		frow.add_child(fcol)
+		var open := Button.new()
+		open.name = "OpenFranchise"
+		open.text = "Open"
+		open.custom_minimum_size = Vector2(200, 100)
+		open.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		open.pressed.connect(func() -> void: EventBus.franchise_menu_requested.emit())
+		frow.add_child(open)
+		content.add_child(fc)
 	for id in BalanceDB.planet_ids():
 		var info := BalanceDB.planet_info(id)
 		var card := make_card()
@@ -14,7 +35,8 @@ func _build() -> void:
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var visited := GameState.has_visited(id)
-		col.add_child(make_label(str(info.get("name", id)) if visited else "???", &"TitleLabel"))
+		var known := visited or GameState.planets_reached.has(id)
+		col.add_child(make_label(str(info.get("name", id)) if known else "???", &"TitleLabel"))
 		var status := ""
 		if id == GameState.current_planet:
 			status = "You are here"

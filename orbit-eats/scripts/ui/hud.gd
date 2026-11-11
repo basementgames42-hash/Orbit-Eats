@@ -25,6 +25,7 @@ const TOAST_TIME := 2.2
 @onready var pause_menu: PauseMenu = %PauseMenu
 @onready var recap_menu: RecapMenu = %RecapMenu
 @onready var galaxy_menu: GalaxyMenu = %GalaxyMenu
+@onready var franchise_menu: FranchiseMenu = %FranchiseMenu
 @onready var hint_bubble: Control = %HintBubble
 @onready var title_screen: Control = %TitleScreen
 @onready var tutorial_panel: Control = %TutorialPanel
@@ -222,7 +223,9 @@ func show_hint(text: String, duration: float) -> void:
 # --- Menus -----------------------------------------------------------------
 
 func _setup_menus() -> void:
-	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, galaxy_menu] as Array[MenuPanel]
+	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, galaxy_menu, franchise_menu] as Array[MenuPanel]
+	EventBus.franchise_menu_requested.connect(open_menu.bind(franchise_menu))
+	EventBus.franchise_unlocked.connect(_update_travel_buttons)
 	for m in _menus:
 		m.closed.connect(_on_menu_closed)
 	%UpgradesButton.pressed.connect(open_menu.bind(upgrades_menu))
@@ -300,7 +303,7 @@ func _setup_welcome() -> void:
 
 func _show_welcome(amount: int, seconds_away: float) -> void:
 	%Amount.text = "You earned %s while away!" % MenuPanel.money(amount)
-	var cap_h := float(BalanceDB.get_planet_value("offline", {}).get("cap_hours", 2.0))
+	var cap_h := Economy.offline_cap_hours()
 	var away_text := "Away for %s" % format_duration(seconds_away)
 	if seconds_away > cap_h * 3600.0:
 		away_text += " (earnings cap: %s)" % format_duration(cap_h * 3600.0)
@@ -337,7 +340,7 @@ func _update_travel_buttons() -> void:
 	var launch: Button = %LaunchButton
 	launch.visible = GameState.planet_complete and not next.is_empty() and not GameState.has_visited(next)
 	launch.text = "Launch to %s!" % BalanceDB.planet_info(next).get("name", next)
-	%GalaxyButton.visible = GameState.visited.size() > 1
+	%GalaxyButton.visible = GameState.visited.size() > 1 or GameState.franchise_unlocked
 
 
 func _update_rush_pill() -> void:
@@ -423,6 +426,14 @@ func _setup_debug() -> void:
 			Travel.begin(get_tree(), next)
 		else:
 			show_toast("No next planet yet"))
+	%DebugFranchise.pressed.connect(func() -> void:
+		# Test Franchise Mode without playing to the end: light the beacon
+		# flag and count 5M Credits as earned (then open the menu).
+		GameState.franchise_unlocked = true
+		GameState.lifetime_credits += 5000000
+		%DebugPanel.visible = false
+		_update_travel_buttons()
+		open_menu(franchise_menu))
 	%TestInterstitial.pressed.connect(func() -> void:
 		if not await AdsManager.show_interstitial("debug"):
 			show_toast("Interstitial blocked by the ad rules"))

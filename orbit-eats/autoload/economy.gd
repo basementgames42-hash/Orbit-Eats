@@ -97,14 +97,25 @@ func staff_boost_seconds_left() -> int:
 	return maxi(0, GameState.staff_boost_until - _now())
 
 
-## ×2 earnings while the boost is running.
+## ×2 earnings while the boost is running, times the Galactic Income
+## franchise boost.
 func income_multiplier() -> float:
-	return float(BalanceDB.get_global("ads", {}).get("boost_multiplier", 2.0)) if boost_seconds_left() > 0 else 1.0
+	var ad := float(BalanceDB.get_global("ads", {}).get("boost_multiplier", 2.0)) if boost_seconds_left() > 0 else 1.0
+	return ad * (1.0 + GameState.franchise_value("income"))
 
 
-## Robot speed multiplier while the staff boost is running.
+## Robot speed multiplier: the staff boost while it runs, times the Turbo
+## Robots franchise boost.
 func staff_speed_multiplier() -> float:
-	return float(BalanceDB.get_global("ads", {}).get("staff_boost_multiplier", 1.5)) if staff_boost_seconds_left() > 0 else 1.0
+	var ad := float(BalanceDB.get_global("ads", {}).get("staff_boost_multiplier", 1.5)) if staff_boost_seconds_left() > 0 else 1.0
+	return ad * (1.0 + GameState.franchise_value("robot_speed"))
+
+
+## A planet's offline earnings cap in hours (plus the Night Shift boost).
+func offline_cap_hours(planet_id: String = "") -> float:
+	var id := planet_id if not planet_id.is_empty() else GameState.current_planet
+	var cfg: Dictionary = BalanceDB.planet_config(id).get("offline", {})
+	return float(cfg.get("cap_hours", 2.0)) + GameState.franchise_value("offline_hours")
 
 
 func start_boost() -> void:
@@ -136,7 +147,7 @@ func offline_earnings(seconds_away: float) -> int:
 	var share := float(BalanceDB.get_global("previous_planet_share", 0.5))
 	for planet_id: String in GameState.planets:
 		var cfg: Dictionary = BalanceDB.planet_config(planet_id).get("offline", {})
-		var minutes := minf(maxf(seconds_away, 0.0) / 60.0, float(cfg.get("cap_hours", 2.0)) * 60.0)
+		var minutes := minf(maxf(seconds_away, 0.0) / 60.0, offline_cap_hours(planet_id) * 60.0)
 		var rate := float(GameState.planets[planet_id]["avg_income"]) * float(cfg.get("income_ratio", 0.3))
 		total += rate * minutes * (1.0 if planet_id == GameState.current_planet else share)
 	return floori(total)

@@ -69,6 +69,17 @@ var tutorial_done: bool = false
 var tutorial_step: String = ""         # current step, so a restart resumes it
 var consent: Dictionary = {}           # {"asked", "personalized_ads", "analytics", "version"}
 var hints_seen: Dictionary = {}        # one-time hints / practice steps already shown
+var planets_reached: Array = []        # every planet ever reached (kept through Franchise resets)
+
+## Galactic Franchise (prestige). Lighting the Galactic HQ beacon unlocks it;
+## a franchise reset restarts all planets for Star Tokens based on lifetime
+## Credits, which buy permanent boosts (global.json "franchise").
+var lifetime_credits: int = 0          # every Credit ever earned
+var star_tokens: int = 0               # unspent
+var tokens_earned_total: int = 0       # all Star Tokens ever earned
+var franchise_boosts: Dictionary = {}  # boost id -> level
+var franchise_unlocked: bool = false
+var franchise_count: int = 0
 
 
 static func _fresh_planet_state() -> Dictionary:
@@ -114,15 +125,29 @@ func reset() -> void:
 	tutorial_step = ""
 	consent = {}
 	hints_seen = {}
+	planets_reached = [current_planet]
+	lifetime_credits = 0
+	star_tokens = 0
+	tokens_earned_total = 0
+	franchise_boosts = {}
+	franchise_unlocked = false
+	franchise_count = 0
 	settings = (BalanceDB.get_global("default_settings", {}) as Dictionary).duplicate()
 	_grant_free_entries()
 
 
-## Anything that costs nothing in the planet's unlock order is owned from the start.
+## Anything that costs nothing in the planet's unlock order is owned from the
+## start, plus any robots the Head Start Crew franchise boost pre-hires.
 func _grant_free_entries() -> void:
 	for entry: Dictionary in BalanceDB.get_planet_value("unlock_order", []):
 		if int(entry.get("cost", 0)) == 0:
 			_grant(entry, false)
+	var staff_ids: Array = []
+	for s: Dictionary in BalanceDB.get_planet_value("staff", []):
+		staff_ids.append(s["id"])
+	for robot_id: String in franchise_start_robots():
+		if staff_ids.has(robot_id):
+			unlocked[robot_id] = true
 
 
 # --- Planets ---------------------------------------------------------------
@@ -142,6 +167,8 @@ func switch_planet(planet_id: String) -> void:
 	_p()
 	if not visited.has(planet_id):
 		visited.append(planet_id)
+	if not planets_reached.has(planet_id):
+		planets_reached.append(planet_id)
 	if first_visit:
 		_grant_free_entries()
 	TwistManager.reload()
@@ -190,6 +217,13 @@ func to_dict() -> Dictionary:
 		"consent": consent,
 		"hints_seen": hints_seen.keys(),
 		"settings": settings,
+		"planets_reached": planets_reached,
+		"lifetime_credits": lifetime_credits,
+		"star_tokens": star_tokens,
+		"tokens_earned_total": tokens_earned_total,
+		"franchise_boosts": franchise_boosts,
+		"franchise_unlocked": franchise_unlocked,
+		"franchise_count": franchise_count,
 	}
 
 
@@ -227,6 +261,13 @@ func from_dict(d: Dictionary) -> void:
 		BalanceDB.load_planet(cur)
 	if not visited.has(cur):
 		visited.append(cur)
+	planets_reached = []
+	for id in d.get("planets_reached", visited):
+		planets_reached.append(str(id))
+	for id in visited:
+		if not planets_reached.has(id):
+			planets_reached.append(id)
+	franchise_boosts = _int_values(d.get("franchise_boosts", {}))
 	_p()
 	_grant_free_entries()
 	credits = int(d.get("credits", credits))
@@ -260,6 +301,15 @@ func from_dict(d: Dictionary) -> void:
 	consent = c if c is Dictionary else {}
 	for h in d.get("hints_seen", []):
 		hints_seen[str(h)] = true
+	lifetime_credits = int(d.get("lifetime_credits", maxi(credits, 0)))
+	star_tokens = int(d.get("star_tokens", 0))
+	tokens_earned_total = int(d.get("tokens_earned_total", 0))
+	franchise_unlocked = bool(d.get("franchise_unlocked", false))
+	franchise_count = int(d.get("franchise_count", 0))
+	# Saves from before Franchise Mode: a lit beacon still unlocks it.
+	var lava_unlocks: Dictionary = planets.get("lava", {}).get("unlocked", {})
+	if lava_unlocks.has(str(_franchise_cfg().get("unlock", "hq_beacon"))):
+		franchise_unlocked = true
 	var saved_settings: Variant = d.get("settings", {})
 	if saved_settings is Dictionary:
 		for k in saved_settings:
@@ -286,6 +336,8 @@ func add_credits(amount: int) -> void:
 	if amount == 0:
 		return
 	credits += amount
+	if amount > 0:
+		lifetime_credits += amount
 	EventBus.credits_changed.emit(credits, amount)
 
 
@@ -308,6 +360,9 @@ func unlock_entry(entry: Dictionary) -> void:
 	if unlocked.has(entry["id"]):
 		return
 	_grant(entry, true)
+	if entry["id"] == str(_franchise_cfg().get("unlock", "hq_beacon")) and not franchise_unlocked:
+		franchise_unlocked = true
+		EventBus.franchise_unlocked.emit()
 	if entry.get("completes_planet", false):
 		planet_complete = true
 		EventBus.planet_completed.emit(BalanceDB.current_planet_id)
@@ -539,3 +594,112 @@ func mark_field_manual_viewed() -> void:
 		return
 	field_manual_new.clear()
 	EventBus.codex_viewed.emit()
+
+# --- Galactic Franchise ------------------------------------------------------
+
+func _franchise_cfg() -> Dictionary:
+	return BalanceDB.get_global("franchise", {})
+
+
+func franchise_boost_defs() -> Array:
+	return _franchise_cfg().get("boosts", [])
+
+
+func _boost_def(id: String) -> Dictionary:
+	for b: Dictionary in franchise_boost_defs():
+		if b["id"] == id:
+			return b
+	return {}
+
+
+func franchise_level(id: String) -> int:
+	return int(franchise_boosts.get(id, 0))
+
+
+func franchise_max_level(id: String) -> int:
+	return (_boost_def(id).get("costs", []) as Array).size()
+
+
+## Star Token cost of the next level of a boost, or -1 when maxed.
+func franchise_boost_cost(id: String) -> int:
+	var costs: Array = _boost_def(id).get("costs", [])
+	var level := franchise_level(id)
+	return int(costs[level]) if level < costs.size() else -1
+
+
+func buy_franchise_boost(id: String) -> bool:
+	var cost := franchise_boost_cost(id)
+	if cost < 0 or cost > star_tokens:
+		return false
+	star_tokens -= cost
+	franchise_boosts[id] = franchise_level(id) + 1
+	if _boost_def(id).get("effect") == "start_robots":
+		_grant_free_entries()  # the current planet gets its head-start robot now
+		for robot_id: String in franchise_start_robots():
+			if unlocked.has(robot_id):
+				EventBus.unlock_purchased.emit(robot_id)
+	EventBus.franchise_changed.emit()
+	EventBus.boost_changed.emit()  # robots pick up speed boosts right away
+	Analytics.log_event("franchise_boost", {"boost": id, "level": franchise_level(id)})
+	return true
+
+
+## Total bonus from every boost with this effect (e.g. "income" -> 0.2 at Lv 2).
+func franchise_value(effect: String) -> float:
+	var total := 0.0
+	for b: Dictionary in franchise_boost_defs():
+		if b.get("effect") == effect:
+			total += float(b.get("value", 0.0)) * franchise_level(b["id"])
+	return total
+
+
+## Robots the Head Start Crew boost hires on every planet from the start.
+func franchise_start_robots() -> Array:
+	var out: Array = []
+	for b: Dictionary in franchise_boost_defs():
+		if b.get("effect") == "start_robots":
+			var robots: Array = b.get("robots", [])
+			for i in mini(franchise_level(b["id"]), robots.size()):
+				out.append(robots[i])
+	return out
+
+
+## Star Tokens a franchise reset would award now: lifetime Credits set the
+## total ever earnable (square-root curve), minus what was already earned.
+func pending_star_tokens() -> int:
+	var base := maxf(float(_franchise_cfg().get("token_base_credits", 50000)), 1.0)
+	var total := floori(sqrt(float(lifetime_credits) / base))
+	return maxi(0, total - tokens_earned_total)
+
+
+func can_franchise() -> bool:
+	return franchise_unlocked and pending_star_tokens() > 0
+
+
+## Restarts every planet for Star Tokens. Kept: Codex, outfits, the Field
+## Manual, recipes, settings, tutorial/intro progress, boosts and tokens.
+func franchise_reset() -> int:
+	if not can_franchise():
+		return 0
+	var gained := pending_star_tokens()
+	star_tokens += gained
+	tokens_earned_total += gained
+	franchise_count += 1
+	var first := BalanceDB.first_planet_id()
+	credits = int(BalanceDB.get_global("starting_credits", 0))
+	planets = {}
+	current_planet = first
+	visited = [first]
+	captain_levels = {"move_speed": 0, "carry_capacity": 0, "pickup_time": 0}
+	tutorial_done = true  # a franchise owner doesn't need the Moon tutorial again
+	tutorial_step = ""
+	if BalanceDB.current_planet_id != first:
+		BalanceDB.load_planet(first)
+	_p()
+	_grant_free_entries()
+	TwistManager.reload()
+	Analytics.log_event("franchise_reset", {"tokens": gained, "count": franchise_count})
+	EventBus.planet_changed.emit(first)
+	EventBus.credits_changed.emit(credits, 0)
+	EventBus.franchise_changed.emit()
+	return gained

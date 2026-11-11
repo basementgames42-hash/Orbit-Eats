@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/recap_menu.tscn" id="8"]
 [ext_resource type="Script" path="res://scripts/ui/tutorial_hand.gd" id="9"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/galaxy_menu.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menus/franchise_menu.tscn" id="franchise_menu"]
 
 [sub_resource type="StyleBoxFlat" id="panel_style"]
 bg_color = Color(0.168627, 0.176471, 0.258824, 0.78)
@@ -579,6 +580,9 @@ unique_name_in_owner = true
 [node name="GalaxyMenu" parent="." instance=ExtResource("10")]
 unique_name_in_owner = true
 
+[node name="FranchiseMenu" parent="." instance=ExtResource("franchise_menu")]
+unique_name_in_owner = true
+
 [node name="TitleScreen" type="Control" parent="."]
 unique_name_in_owner = true
 process_mode = 3
@@ -774,6 +778,13 @@ custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "Jump to next planet"
+
+[node name="DebugFranchise" type="Button" parent="DebugPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Unlock Franchise (+5M earned)"
 
 [node name="Fade" type="ColorRect" parent="."]
 unique_name_in_owner = true

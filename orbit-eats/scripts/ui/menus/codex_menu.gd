@@ -84,7 +84,7 @@ func _build_field_manual() -> void:
 ## progress bar, species cards and the cosmetic reward for completing it.
 func _build_aliens() -> void:
 	var order: Array = [BalanceDB.current_planet_id]
-	for id in GameState.visited:
+	for id in GameState.planets_reached:
 		if not order.has(id):
 			order.append(id)
 	var shown: Dictionary = {}

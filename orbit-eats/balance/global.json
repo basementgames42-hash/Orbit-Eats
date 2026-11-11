@@ -119,5 +119,15 @@
     { "level": 1, "effect": "speed", "value": 0.2, "cost_multiplier": 1.5 },
     { "level": 2, "effect": "carry", "value": 1, "cost_multiplier": 3.0 },
     { "level": 3, "effect": "speed", "value": 0.2, "cost_multiplier": 6.0 }
-  ]
+  ],
+  "franchise": {
+    "unlock": "hq_beacon",
+    "token_base_credits": 50000,
+    "boosts": [
+      { "id": "income", "name": "Galactic Income", "effect": "income", "value": 0.1, "costs": [1, 2, 3, 5, 8, 12, 17, 23, 30, 40] },
+      { "id": "robot_speed", "name": "Turbo Robots", "effect": "robot_speed", "value": 0.1, "costs": [1, 2, 4, 7, 11] },
+      { "id": "offline_cap", "name": "Night Shift", "effect": "offline_hours", "value": 1.0, "costs": [2, 4, 7, 11] },
+      { "id": "head_start", "name": "Head Start Crew", "effect": "start_robots", "robots": ["waiter_bot", "cook_bot", "cashier_bot"], "costs": [3, 6, 10] }
+    ]
+  }
 }

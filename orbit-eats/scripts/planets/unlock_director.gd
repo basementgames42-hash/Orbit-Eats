@@ -39,7 +39,12 @@ func _ready() -> void:
 		_point_arrows())
 	EventBus.credits_changed.connect(func(_c: int, _d: int) -> void: _update_goal())
 	EventBus.debug_unlock_next_requested.connect(_debug_unlock_next)
-	EventBus.unlock_purchased.connect(func(_id: String) -> void: _refresh_side_pads())
+	EventBus.unlock_purchased.connect(func(_id: String) -> void:
+		_refresh_side_pads()
+		if _current_pad and not _current.is_empty() and GameState.is_unlocked(_current["id"]):
+			_current_pad.hide_pad()
+			_current_pad = null
+			_advance())
 	_advance.call_deferred()
 	_refresh_side_pads.call_deferred()
 	if not AudioManager.is_music_playing():

@@ -48,4 +48,7 @@ signal item_floated_away(position: Vector3)
 signal item_caught(position: Vector3)
 signal captain_bounced(position: Vector3)
 signal meteor_collected(amount: int)
+signal franchise_unlocked
+signal franchise_changed
+signal franchise_menu_requested
 @warning_ignore_restore("unused_signal")

@@ -22,8 +22,10 @@ var _label: Label
 
 
 ## Switches the save to `planet_id`, saves, and plays the travel screen.
-static func begin(tree: SceneTree, planet_id: String) -> void:
-	from_planet = GameState.current_planet
+## `from` overrides where the flight starts (a Franchise reset has already
+## moved the save back to the first planet).
+static func begin(tree: SceneTree, planet_id: String, from: String = "") -> void:
+	from_planet = from if not from.is_empty() else GameState.current_planet
 	to_planet = planet_id
 	tree.paused = false
 	GameState.switch_planet(planet_id)
@@ -95,7 +97,7 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	for i in ids.size():
 		var id := ids[i]
-		var known := GameState.has_visited(id) or id == to_planet
+		var known := GameState.planets_reached.has(id) or id == to_planet
 		var pos := _planet_pos(i, ids.size())
 		draw_circle(pos, 70, colors.get(id, Palette.CHROME) if known else Color(0.3, 0.32, 0.4))
 		var name: String = BalanceDB.planet_info(id).get("name", id) if known else "???"

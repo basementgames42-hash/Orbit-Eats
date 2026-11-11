@@ -3,7 +3,7 @@
   "display_name": "Magma Market",
   "next_planet_name": "",
   "next_planet": "",
-  "complete_goal": "Galactic HQ online! Franchise Mode is coming in a future update.",
+  "complete_goal": "Galactic HQ online! Open Franchise Mode from the Galaxy Map.",
   "intro_line": "Magma Market: the floor heats up! Glowing magma lanes cycle cool, warming and hot. Cross them while they're cool.",
   "twists": { "new": "heat_tiles", "returning": "ice_floor" },
   "heat_tiles": {
@@ -103,6 +103,6 @@
     { "id": "pack_pipes", "name": "Cooling Pipes 2–3 + Cashier-bot", "goal": "Lay Cooling Pipes 2–3", "cost": 340000, "grants": ["cooling_pipe_2", "cooling_pipe_3", "cashier_bot"] },
     { "id": "combo", "name": "Combo Station", "cost": 350000 },
     { "id": "pack_final", "name": "Tables 3–6, Busser-bot, Cooling Pipe 4", "goal": "Unlock the last pack", "cost": 500000, "grants": ["table_3", "table_4", "table_5", "table_6", "busser_bot", "cooling_pipe_4"] },
-    { "id": "hq_beacon", "name": "Galactic HQ Beacon", "goal": "Light the Galactic HQ beacon", "cost": 1000000, "toast": "Galactic HQ is online! Your diner chain spans the galaxy.", "completes_planet": true }
+    { "id": "hq_beacon", "name": "Galactic HQ Beacon", "goal": "Light the Galactic HQ beacon", "cost": 1000000, "toast": "Galactic HQ is online! Franchise Mode is open on the Galaxy Map.", "completes_planet": true }
   ]
 }

@@ -47,7 +47,7 @@ godot --headless --path . res://tests/<name>.tscn
 ```
 
 `smoke_test`, `unlock_test`, `robot_test`, `save_test`, `menu_test`,
-`twist_test`, `ads_test`, `boot_test`, `planet_test`, `gas_test`, `lava_test`. Saving and analytics files are disabled
+`twist_test`, `ads_test`, `boot_test`, `planet_test`, `gas_test`, `lava_test`, `franchise_test`. Saving and analytics files are disabled
 for anything under `res://tests/`.
 
 ## Regenerating placeholder audio
