@@ -15,6 +15,7 @@ const STATION_MODELS := {"grill": "grill", "soda": "soda_machine", "fryer": "cra
 
 static var _scenes: Dictionary = {}
 static var _palette_mat: StandardMaterial3D
+static var _variants: Dictionary = {}  # swaps key -> StandardMaterial3D
 
 
 ## The one material every Blender asset uses: the shared 256×256 palette.
@@ -25,6 +26,37 @@ static func palette_material() -> StandardMaterial3D:
 		_palette_mat.roughness = 0.8
 		_palette_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	return _palette_mat
+
+
+## The palette material with some swatches recoloured (Wardrobe outfits and
+## robot skins). `swaps`: palette swatch name (global.json "palette_names")
+## -> colour. Swatches are 32 px squares on an 8×8 grid of the 256 px texture.
+static func palette_variant(swaps: Dictionary) -> StandardMaterial3D:
+	if swaps.is_empty():
+		return palette_material()
+	var keys := swaps.keys()
+	keys.sort()
+	var key := ""
+	for k in keys:
+		key += "%s=%s;" % [k, swaps[k]]
+	if _variants.has(key):
+		return _variants[key]
+	var img := (load(PALETTE_TEXTURE) as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var names: Array = BalanceDB.get_global("palette_names", [])
+	var cell := img.get_width() / 8
+	for name in swaps:
+		var i := names.find(name)
+		if i < 0:
+			continue
+		img.fill_rect(Rect2i((i % 8) * cell, (i / 8) * cell, cell, cell), Color(str(swaps[name])))
+	img.generate_mipmaps()
+	var mat := palette_material().duplicate() as StandardMaterial3D
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	_variants[key] = mat
+	return mat
 
 
 static func has_model(asset: String, planet: String = "") -> bool:

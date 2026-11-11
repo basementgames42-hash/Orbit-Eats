@@ -59,7 +59,7 @@ func _ready() -> void:
 		_update_badges())
 	EventBus.hint_requested.connect(show_hint)
 	EventBus.cosmetic_unlocked.connect(func(_id: String, display_name: String) -> void:
-		show_toast("Codex complete! Unlocked: %s" % display_name))
+		show_toast("Codex complete! Unlocked: %s. Wear it in the Codex Wardrobe." % display_name))
 	EventBus.cash_collected.connect(_fly_coins)
 	EventBus.tutorial_instruction.connect(_show_tutorial)
 	EventBus.tutorial_finished.connect(func() -> void:
@@ -438,6 +438,12 @@ func _setup_debug() -> void:
 		%DebugPanel.visible = false
 		_update_travel_buttons()
 		open_menu(franchise_menu))
+	%DebugCosmetics.pressed.connect(func() -> void:
+		for c: Dictionary in Cosmetics.defs():
+			GameState.cosmetics[str(c["id"])] = true
+		%DebugPanel.visible = false
+		open_menu(codex_menu)
+		codex_menu.show_tab(CodexMenu.Tab.WARDROBE))
 	%DebugWeekly.pressed.connect(func() -> void:
 		WeeklyEvents.debug_week_offset += 1
 		var ev := WeeklyEvents.current()
@@ -591,7 +597,7 @@ func _setup_weekly() -> void:
 		_update_travel_buttons()
 		_update_badges())
 	WeeklyEvents.claimed.connect(func(ev: Dictionary) -> void:
-		show_toast("Unlocked: %s!" % ev.get("reward", {}).get("name", "reward"))
+		show_toast("Unlocked: %s! Wear it in the Codex Wardrobe." % ev.get("reward", {}).get("name", "reward"))
 		_update_weekly_pill()
 		_update_badges())
 	_update_weekly_pill()

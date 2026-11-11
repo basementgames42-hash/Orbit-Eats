@@ -211,6 +211,8 @@ func _run() -> void:
 	var spawner: CustomerSpawner = scene.get_node("CustomerSpawner")
 	var cust: Customer = Pools.acquire(CustomerSpawner.CUSTOMER_SCENE, spawner)
 	cust.start("emberkin", ["magma_juice"] as Array[String], Vector3(0, 0, 12), Vector3(0, 0, 8.2), Vector3(0, 0, 13))
+	cust.patience_total = 999.0  # this check is about the robot, not patience
+	cust.patience_left = 999.0
 	counter.admit(cust)
 	var juice_on_shelf := func() -> bool: return counter.stock.any(func(it: FoodItem) -> bool: return it.product_id == "magma_juice") or cust.order.is_empty()
 	check(await _wait(func() -> bool: return waiter.waiting_for_heat, 25.0), "the Waiter-bot stops at a hot lane")

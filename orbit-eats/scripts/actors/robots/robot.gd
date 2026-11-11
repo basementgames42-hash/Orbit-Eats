@@ -48,7 +48,10 @@ func _ready() -> void:
 	for s: Dictionary in BalanceDB.get_planet_value("staff", []):
 		if s["id"] == staff_id:
 			staff_cfg = s
-	model.add_child(ModelFactory.robot(staff_id))
+	var art := ModelFactory.robot(staff_id)
+	model.add_child(art)
+	Cosmetics.apply_robot(art)
+	EventBus.cosmetics_changed.connect(func() -> void: Cosmetics.apply_robot(art))
 	pickup_time = float(robot_cfg.get("pickup_time", pickup_time))
 	acceleration = float(robot_cfg.get("acceleration", acceleration))
 	_apply_stats()

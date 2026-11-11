@@ -51,4 +51,5 @@ signal meteor_collected(amount: int)
 signal franchise_unlocked
 signal franchise_changed
 signal franchise_menu_requested
+signal cosmetics_changed
 @warning_ignore_restore("unused_signal")

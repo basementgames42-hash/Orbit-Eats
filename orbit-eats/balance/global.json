@@ -142,5 +142,29 @@
       { "id": "vip_storm", "name": "VIP Storm", "planet": "gas", "modifiers": { "vip_weight": 2.0 }, "goal": { "type": "vip", "target": 12 }, "reward": { "id": "cloud_halo", "name": "Cloud Halo" } },
       { "id": "lava_rush", "name": "Lava Rush", "planet": "lava", "modifiers": { "spawn_multiplier": 0.8 }, "goal": { "type": "serve", "target": 300 }, "reward": { "id": "ember_boots", "name": "Ember Boots" } }
     ]
-  }
+  },
+  "palette_names": ["red", "cream", "chrome", "teal", "gold", "crater", "dome", "earth", "dark", "white", "black", "bun", "patty", "blorp", "zipper", "gloomer", "cash", "steel", "orange", "pink", "red_dark", "crater_dark", "glass", "cheese", "blorp_dark", "gold_dark", "skin", "visor", "snow", "ice", "ice_dark", "aurora", "cocoa", "noodle", "taco", "frost", "penguin", "lettuce", "berry", "broth", "wood", "lilac", "sunset", "storm", "storm_dark", "tomato", "wing", "floss_pink", "floss_blue", "mint", "cloud", "bolt", "magma", "lava_dark", "rock", "rock_light", "ash", "steak", "obsidian", "basalt"],
+  "cosmetic_slots": [
+    { "id": "outfit", "name": "Outfit" },
+    { "id": "hat", "name": "Hat" },
+    { "id": "extra", "name": "Extra" },
+    { "id": "tray", "name": "Tray" },
+    { "id": "robot_skin", "name": "Robot skin" }
+  ],
+  "cosmetics": [
+    {"id": "parka_captain", "name": "Parka Captain", "slot": "outfit", "source": "Complete the Frostbite Station Codex", "swaps": {"red": "#8ECAE6", "cream": "#F1FAFF", "dark": "#5FA8CF"}},
+    {"id": "astronaut_captain", "name": "Astronaut Captain", "slot": "outfit", "source": "Complete the Nimbus Station Codex", "swaps": {"red": "#F2F4F7", "cream": "#B8C4CC", "dark": "#5C677D"}},
+    {"id": "fire_chef", "name": "Fire Chef", "slot": "outfit", "source": "Complete the Magma Market Codex", "swaps": {"red": "#2B2D42", "cream": "#FF6B35", "gold": "#FFD166"}},
+    {"id": "neon_apron", "name": "Neon Apron", "slot": "outfit", "source": "Weekly event: Rush Hour", "swaps": {"red": "#FF2E88", "cream": "#3DFFA2"}},
+    {"id": "volcano_crown", "name": "Volcano Crown", "slot": "hat", "source": "Weekly event: Eruption Frenzy", "accessory": "crown"},
+    {"id": "cloud_halo", "name": "Cloud Halo", "slot": "hat", "source": "Weekly event: VIP Storm", "accessory": "halo"},
+    {"id": "storm_goggles", "name": "Storm Goggles", "slot": "hat", "source": "Weekly event: Big Spenders", "accessory": "goggles"},
+    {"id": "snowflake_scarf", "name": "Snowflake Scarf", "slot": "extra", "source": "Weekly event: Blizzard Week", "accessory": "scarf"},
+    {"id": "cocoa_badge", "name": "Cocoa Mug Badge", "slot": "extra", "source": "Weekly event: Toasty Week", "accessory": "badge"},
+    {"id": "ember_boots", "name": "Ember Boots", "slot": "extra", "source": "Weekly event: Lava Rush", "accessory": "boots"},
+    {"id": "golden_tray", "name": "Golden Tray", "slot": "tray", "source": "Weekly event: Double VIPs", "swaps": {"chrome": "#FFC93C", "steel": "#D9A21B"}},
+    {"id": "frosty_robot_skin", "name": "Frosty", "slot": "robot_skin", "source": "Complete the Frostbite Station Codex", "swaps": {"teal": "#8ECAE6", "chrome": "#F1FAFF"}},
+    {"id": "cloud_robot_skin", "name": "Cloud White", "slot": "robot_skin", "source": "Complete the Nimbus Station Codex", "swaps": {"teal": "#F7F3FF", "chrome": "#CDB4DB"}},
+    {"id": "molten_robot_skin", "name": "Molten", "slot": "robot_skin", "source": "Complete the Magma Market Codex", "swaps": {"teal": "#FF6B35", "chrome": "#3A3A44"}}
+  ]
 }

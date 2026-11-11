@@ -81,6 +81,7 @@ var franchise_boosts: Dictionary = {}  # boost id -> level
 var franchise_unlocked: bool = false
 var franchise_count: int = 0
 var weekly: Dictionary = {}            # weekly event: {"week", "progress", "claimed"}
+var equipped: Dictionary = {}          # Wardrobe: slot -> cosmetic id
 
 
 static func _fresh_planet_state() -> Dictionary:
@@ -134,6 +135,7 @@ func reset() -> void:
 	franchise_unlocked = false
 	franchise_count = 0
 	weekly = {}
+	equipped = {}
 	settings = (BalanceDB.get_global("default_settings", {}) as Dictionary).duplicate()
 	_grant_free_entries()
 
@@ -227,6 +229,7 @@ func to_dict() -> Dictionary:
 		"franchise_unlocked": franchise_unlocked,
 		"franchise_count": franchise_count,
 		"weekly": weekly,
+		"equipped": equipped,
 	}
 
 
@@ -311,6 +314,11 @@ func from_dict(d: Dictionary) -> void:
 	franchise_count = int(d.get("franchise_count", 0))
 	var wk: Variant = d.get("weekly", {})
 	weekly = wk if wk is Dictionary else {}
+	equipped = {}
+	var eq: Variant = d.get("equipped", {})
+	if eq is Dictionary:
+		for k in eq:
+			equipped[str(k)] = str(eq[k])
 	# Saves from before Franchise Mode: a lit beacon still unlocks it.
 	var lava_unlocks: Dictionary = planets.get("lava", {}).get("unlocked", {})
 	if lava_unlocks.has(str(_franchise_cfg().get("unlock", "hq_beacon"))):

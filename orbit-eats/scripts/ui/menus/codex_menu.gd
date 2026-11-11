@@ -1,14 +1,16 @@
 class_name CodexMenu
 extends MenuPanel
-## The Alien Codex, with two tabs:
+## The Alien Codex, with three tabs:
 ##  Aliens        – one card per species on this planet. Served species show a
 ##                  turning 3D portrait, their trait and lore; the rest are
 ##                  black silhouettes.
 ##  Field Manual  – every twist the player has met, with its card and
 ##                  animation; unmet twists stay hidden.
+##  Wardrobe      – outfits, hats, extras, trays and robot skins earned from
+##                  Codex rewards and Weekly Events, with a 3D preview.
 ## Viewing a tab clears its part of the "new card" badge.
 
-enum Tab { ALIENS, FIELD_MANUAL }
+enum Tab { ALIENS, FIELD_MANUAL, WARDROBE }
 
 var tab: Tab = Tab.ALIENS
 
@@ -35,6 +37,8 @@ func _build() -> void:
 	_build_tabs()
 	if tab == Tab.FIELD_MANUAL:
 		_build_field_manual()
+	elif tab == Tab.WARDROBE:
+		_build_wardrobe()
 	else:
 		_build_aliens()
 
@@ -42,16 +46,20 @@ func _build() -> void:
 func _build_tabs() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
-	for t: Tab in [Tab.ALIENS, Tab.FIELD_MANUAL]:
+	for t: Tab in [Tab.ALIENS, Tab.FIELD_MANUAL, Tab.WARDROBE]:
 		var b := Button.new()
 		b.name = "Tab%d" % t
-		b.text = "Aliens" if t == Tab.ALIENS else "Field Manual"
+		b.text = ["Aliens", "Field Manual", "Wardrobe"][t]
 		b.toggle_mode = true
 		b.theme_type_variation = &"ToggleButton"
 		b.button_pressed = tab == t
 		b.custom_minimum_size = Vector2(0, 90)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var has_new := not GameState.codex_new.is_empty() if t == Tab.ALIENS else not GameState.field_manual_new.is_empty()
+		var has_new := false
+		if t == Tab.ALIENS:
+			has_new = not GameState.codex_new.is_empty()
+		elif t == Tab.FIELD_MANUAL:
+			has_new = not GameState.field_manual_new.is_empty()
 		if has_new and tab != t:
 			b.text += " •"
 		b.pressed.connect(show_tab.bind(t))
@@ -197,3 +205,96 @@ func _silhouette(node: Node) -> void:
 		_silhouette_mat.albedo_color = Palette.DARK
 	for mi in node.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = _silhouette_mat
+
+
+# --- Wardrobe ------------------------------------------------------------------
+
+func _build_wardrobe() -> void:
+	content.add_child(_wardrobe_preview())
+	var owned := 0
+	for c: Dictionary in Cosmetics.defs():
+		if Cosmetics.owned(c["id"]):
+			owned += 1
+	content.add_child(make_label("%d / %d collected. Earn more from Codex rewards and Weekly Events." % [owned, Cosmetics.defs().size()], &"MutedLabel", true))
+	for slot: Dictionary in Cosmetics.slots():
+		var slot_id: String = slot["id"]
+		add_section(str(slot.get("name", slot_id)))
+		_wardrobe_row(slot_id, "", "Default", "The standard look.")
+		for c: Dictionary in Cosmetics.in_slot(slot_id):
+			_wardrobe_row(slot_id, c["id"], str(c.get("name", c["id"])), str(c.get("source", "")))
+
+
+func _wardrobe_row(slot: String, id: String, title_text: String, detail: String) -> void:
+	var have := id.is_empty() or Cosmetics.owned(id)
+	var wearing := Cosmetics.equipped(slot) == id
+	var card := make_card()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	card.add_child(row)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(make_label(title_text if have else "%s  (locked)" % title_text, &"TitleLabel", true))
+	col.add_child(make_label(detail, &"MutedLabel", true))
+	row.add_child(col)
+	var btn := Button.new()
+	btn.name = "Wear_%s_%s" % [slot, id if not id.is_empty() else "default"]
+	btn.custom_minimum_size = Vector2(220, 100)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.text = "Wearing" if wearing else ("Wear" if have else "Locked")
+	btn.disabled = wearing or not have
+	btn.pressed.connect(func() -> void:
+		if Cosmetics.equip(slot, id):
+			EventBus.sfx_requested.emit("pickup")
+			refresh())
+	row.add_child(btn)
+	content.add_child(card)
+
+
+## A turning 3D preview of the captain (and a robot) in the equipped look.
+func _wardrobe_preview() -> Control:
+	var holder := SubViewportContainer.new()
+	holder.name = "WardrobePreview"
+	holder.stretch = true
+	holder.custom_minimum_size = Vector2(0, 420)
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	vp.size = Vector2i(860, 420)
+	vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	holder.add_child(vp)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_CLEAR_COLOR
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.85, 0.88, 1.0)
+	env.environment.ambient_light_energy = 0.6
+	vp.add_child(env)
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-35, 150, 0)
+	vp.add_child(light)
+
+	var captain := Node3D.new()
+	captain.name = "PreviewCaptain"
+	var art := ModelFactory.glb("captain")
+	if art:
+		captain.add_child(art)
+		Cosmetics.apply_captain(captain, art.find_child("captain_head", true, false))
+	captain.position = Vector3(-0.55, 0, 0)
+	vp.add_child(captain)
+	var robot := ModelFactory.robot("waiter_bot")
+	robot.name = "PreviewRobot"
+	Cosmetics.apply_robot(robot)
+	robot.position = Vector3(0.75, 0, 0.2)
+	robot.scale = Vector3.ONE * 0.9
+	vp.add_child(robot)
+	for n: Node3D in [captain, robot]:
+		var tw := n.create_tween().set_loops()
+		tw.tween_property(n, "rotation:y", TAU, 7.0).from(0.0)
+
+	var cam := Camera3D.new()
+	cam.fov = 38.0
+	var eye := Vector3(0.1, 1.3, -3.4)
+	cam.transform = Transform3D(Basis.looking_at(Vector3(0.1, 0.75, 0) - eye), eye)
+	vp.add_child(cam)
+	return holder
