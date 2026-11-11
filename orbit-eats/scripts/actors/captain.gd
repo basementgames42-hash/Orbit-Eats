@@ -32,6 +32,7 @@ var _jump_to: Vector3
 var _jump_t: float = 0.0
 var _jump_time: float = 1.2
 var _jump_height: float = 2.0
+var _pad_jump: bool = true
 
 
 func _ready() -> void:
@@ -85,16 +86,19 @@ func _read_input() -> Vector2:
 
 
 ## Float across a gap to `to` in `duration` seconds (Jump Pads).
-func start_jump(to: Vector3, duration: float, height: float) -> void:
+func start_jump(to: Vector3, duration: float, height: float, is_pad_jump: bool = true) -> void:
 	if jumping:
 		return
 	jumping = true
+	_pad_jump = is_pad_jump
 	_jump_from = global_position
 	_jump_to = Vector3(to.x, _jump_from.y, to.z)
 	_jump_t = 0.0
 	_jump_time = maxf(duration, 0.1)
 	_jump_height = height
 	velocity = Vector3.ZERO
+	if not is_pad_jump:
+		return  # a bounce (hot tiles): keep facing the way we were going
 	var dir := _jump_to - _jump_from
 	model.rotation.y = atan2(-dir.x, -dir.z)
 	EventBus.captain_jumped.emit(_jump_from, _jump_to)
@@ -106,15 +110,18 @@ func _jump_step(delta: float) -> void:
 	var t := _jump_t
 	global_position = _jump_from.lerp(_jump_to, t) + Vector3.UP * (4.0 * _jump_height * t * (1.0 - t))
 	# Low gravity: the tray's stack drifts apart and wobbles while floating.
-	carry.float_amount = sin(t * PI)
+	if _pad_jump:
+		carry.float_amount = sin(t * PI)
+		model.rotation.x = lerpf(-0.25, 0.2, t)
 	carry.sway = 0.6
-	model.rotation.x = lerpf(-0.25, 0.2, t)
 	model.position.y = 0.0
 	if _jump_t >= 1.0:
 		jumping = false
 		carry.float_amount = 0.0
 		model.rotation.x = 0.0
 		velocity = Vector3.ZERO
+		if not _pad_jump:
+			return
 		EventBus.captain_landed.emit(global_position)
 		EventBus.sfx_requested.emit("thud")
 		EventBus.camera_shake.emit(0.08)

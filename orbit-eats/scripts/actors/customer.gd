@@ -62,7 +62,7 @@ func start(p_species_id: String, p_order: Array[String], spawn_pos: Vector3, p_e
 	patience_total = float(species.get("patience", 40.0))
 	patience_left = patience_total
 	time_at_front = 0.0
-	walk_speed = float(BalanceDB.get_global("customer_walk_speed", 2.2))
+	walk_speed = float(species.get("walk_speed", BalanceDB.get_global("customer_walk_speed", 2.2)))
 	entry_pos = p_entry
 	exit_pos = p_exit
 	global_position = spawn_pos

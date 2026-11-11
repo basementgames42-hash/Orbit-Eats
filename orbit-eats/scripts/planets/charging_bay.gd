@@ -10,6 +10,7 @@ const ROBOT_SCENES := {
 	"busser_bot": preload("res://scenes/actors/robots/busser_bot.tscn"),
 	"plow_bot": preload("res://scenes/actors/robots/plow_bot.tscn"),
 	"drone_bot": preload("res://scenes/actors/robots/drone_bot.tscn"),
+	"golem_bot": preload("res://scenes/actors/robots/golem_bot.tscn"),
 }
 
 @export var slot_offsets: Array[Vector3] = [

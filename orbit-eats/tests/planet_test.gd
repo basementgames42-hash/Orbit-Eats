@@ -231,7 +231,7 @@ func _run() -> void:
 	var g := ""
 	for l in hud.galaxy_menu.find_children("*", "Label", true, false):
 		g += (l as Label).text + "\n"
-	check(g.contains("You are here") and g.contains("Coming in a future update"), "Galaxy Map marks the current planet and locks future ones")
+	check(g.contains("You are here") and g.contains("Fuel the rocket to fly here"), "Galaxy Map marks the current planet and locks unvisited ones")
 	await _shot("galaxy_map")
 	hud.galaxy_menu.close()
 	await _frames(2)

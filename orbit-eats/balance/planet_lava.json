@@ -1,0 +1,108 @@
+{
+  "planet_id": "lava",
+  "display_name": "Magma Market",
+  "next_planet_name": "",
+  "next_planet": "",
+  "complete_goal": "Galactic HQ online! Franchise Mode is coming in a future update.",
+  "intro_line": "Magma Market: the floor heats up! Glowing magma lanes cycle cool, warming and hot. Cross them while they're cool.",
+  "twists": { "new": "heat_tiles", "returning": "ice_floor" },
+  "heat_tiles": {
+    "cool_time": 6.0,
+    "warming_time": 2.0,
+    "hot_time": 3.0,
+    "wave_step": 0.35,
+    "bounce_distance": 1.0,
+    "boots_unlock": "heat_shield_boots",
+    "boots_speed_multiplier": 0.5,
+    "warning_hint": "Wait for it to cool, or run fast!",
+    "bounce_hint": "Ouch! Cooling Pipes keep a lane cool. Look for the glowing pad.",
+    "slowmo_scale": 0.35,
+    "slowmo_seconds": 0.8,
+    "lanes": [
+      { "id": "lane_1", "pipe": "cooling_pipe_1", "phase": 0.0, "cells": [[2, 0], [2, 1], [2, 2], [2, 3], [2, 4], [2, 5], [2, 6], [2, 7]] },
+      { "id": "lane_2", "pipe": "cooling_pipe_2", "phase": 5.5, "cells": [[7, 0], [7, 1], [7, 2], [7, 3], [7, 4], [7, 5], [7, 6], [7, 7]] },
+      { "id": "lane_3", "pipe": "cooling_pipe_3", "phase": 2.5, "cells": [[3, 3], [4, 3], [5, 3], [6, 3]] },
+      { "id": "lane_4", "pipe": "cooling_pipe_4", "phase": 8.0, "cells": [[8, 5], [9, 5]] }
+    ]
+  },
+  "ice_floor": {
+    "name": "Ice Patches",
+    "rule": "A few frozen patches by the cooling vents: you slide. Snow Mats stop it.",
+    "acceleration_multiplier": 0.3,
+    "slide_distance": 1.5,
+    "drop_carry_threshold": 6,
+    "drop_chance_per_second": 0.05,
+    "shard_lifetime": 60.0,
+    "drop_hint": "Oops! Snow Mats cover the ice patches. Look for the glowing pad."
+  },
+  "ice_cells": [[1, 4], [8, 4], [3, 4], [6, 4]],
+  "snow_mats": [
+    { "id": "snow_mat_1", "cells": [[3, 4]] },
+    { "id": "snow_mat_2", "cells": [[6, 4]] }
+  ],
+  "plow_lane": [],
+  "rush": {
+    "name": "Eruption",
+    "banner": "Eruption! Double tips, grab the meteors!",
+    "interval": [480, 600],
+    "duration": 45,
+    "spawn_multiplier": 0.35,
+    "tip_multiplier": 2.0,
+    "tile_speed_multiplier": 1.3,
+    "music_pitch": 1.06,
+    "meteors": { "interval": [2.5, 5.0], "lifetime": 10.0, "min_value": 1500, "income_seconds": 12.0, "pickup_radius": 1.1 }
+  },
+  "spawn_interval": { "start": 4.0, "end": 1.5 },
+  "offline": { "income_ratio": 0.3, "cap_hours": 4.0 },
+  "products": [
+    { "id": "ember_steak", "name": "Ember Steak", "price": 320 },
+    { "id": "magma_juice", "name": "Magma Juice", "price": 200 },
+    { "id": "volcano_pie", "name": "Volcano Pie", "price": 380 },
+    { "id": "ash_ribs", "name": "Ash Ribs", "price": 420 },
+    { "id": "eruption_feast", "name": "Eruption Feast", "price": 1200, "combo": ["ember_steak", "volcano_pie"] }
+  ],
+  "stations": [
+    { "id": "lava_grill", "name": "Lava Grill", "model": "lava_grill", "product": "ember_steak", "time": 4.0, "unlock_cost": 0, "upgrade_base_cost": 6400, "capacity": 6 },
+    { "id": "press", "name": "Obsidian Press", "model": "obsidian_press", "product": "magma_juice", "time": 2.0, "unlock_cost": 10000, "capacity": 6 },
+    { "id": "fire_oven", "name": "Fire Oven", "model": "fire_oven", "product": "volcano_pie", "time": 5.0, "unlock_cost": 75000, "capacity": 6 },
+    { "id": "smokehouse", "name": "Smokehouse", "model": "smokehouse", "product": "ash_ribs", "time": 5.0, "unlock_cost": 150000, "capacity": 6 },
+    { "id": "combo", "name": "Combo Station", "model": "combo_station", "product": "eruption_feast", "time": 2.0, "unlock_cost": 350000, "capacity": 6, "inputs": ["ember_steak", "volcano_pie"], "input_capacity": 6 }
+  ],
+  "station_upgrades_after": "press",
+  "customers": [
+    { "id": "emberkin", "name": "Emberkin", "weight": 4, "trait": "A local regular. Orders 1–2 items.", "lore": "Emberkin are small rocks with big opinions about steak. They glow brighter when they're happy, which is why the lights flicker at lunchtime.", "items": [1, 2], "orders": "any", "patience": 35, "tip": [0.0, 0.1], "unlock_after": null },
+    { "id": "rockjaw", "name": "Rockjaw", "weight": 2, "trait": "Slow and very patient, but only comes in when there's a seat.", "lore": "A Rockjaw once waited three centuries for a table and called it 'a lovely afternoon'. Please don't rush it. You can't, anyway.", "items": [3, 3], "orders": "any", "patience": 45, "tip": [0.1, 0.2], "needs_seat": true, "walk_speed": 1.3, "unlock_after": "fire_oven" },
+    { "id": "flarefly", "name": "Flarefly", "weight": 2.5, "trait": "Very impatient. Tips 100% if served in under 6 s.", "lore": "Flareflies live fast, eat faster and tip like there's no tomorrow, because for a Flarefly there usually isn't.", "items": [1, 1], "orders": "any", "patience": 12, "tip": [1.0, 1.0], "fast_serve_time": 6.0, "unlock_after": "smokehouse" },
+    { "id": "volcano_lord", "name": "Volcano Lord", "weight": 0.5, "trait": "VIP. Orders a combo plus 2 items. Ad: ×3 tip.", "lore": "The Volcano Lord owns the volcano, the market and, technically, the floor you're standing on. Tips in still-warm gold.", "items": [3, 3], "orders": "combo_plus", "patience": 30, "tip": [0.0, 0.0], "ad_tip_multiplier": 3.0, "unlock_after": "combo" }
+  ],
+  "codex_rewards": [
+    { "id": "fire_chef", "name": "Fire Chef outfit" },
+    { "id": "molten_robot_skin", "name": "Molten robot skin" }
+  ],
+  "seating": { "bonus": 0.2, "eat_time": 6.0 },
+  "staff": [
+    { "id": "cook_bot", "name": "Cook-bot", "hire_cost": 32000, "station": "lava_grill", "boost": 2.0, "low_pile_fraction": 0.5 },
+    { "id": "waiter_bot", "name": "Waiter-bot", "hire_cost": 51200, "speed": 3.0, "carry": 2 },
+    { "id": "cashier_bot", "name": "Cashier-bot", "hire_cost": 96000 },
+    { "id": "busser_bot", "name": "Busser-bot", "hire_cost": 160000, "speed": 3.0 },
+    { "id": "golem_bot", "name": "Golem-bot", "hire_cost": 200000, "speed": 2.0, "carry": 6, "heat_immune": true }
+  ],
+  "side_unlocks": [
+    { "id": "cook_bot", "name": "Cook-bot", "cost": 32000, "after": "waiter_bot", "toast": "Cook-bot hired!" }
+  ],
+  "unlock_order": [
+    { "id": "lava_grill", "name": "Lava Grill", "cost": 0, "grants": ["lava_grill", "counter"] },
+    { "id": "press", "name": "Obsidian Press", "cost": 10000 },
+    { "id": "waiter_bot", "name": "Waiter-bot", "cost": 51200, "goal": "Hire a Waiter-bot", "toast": "Waiter-bot hired! It waits for hot lanes to cool." },
+    { "id": "cooling_pipe_1", "name": "Cooling Pipe 1", "cost": 120000, "goal": "Lay Cooling Pipe 1", "toast": "Cooling Pipe laid! That lane stays cool." },
+    { "id": "oven_pack", "name": "Fire Oven + Tables 1–2", "goal": "Unlock the Fire Oven", "cost": 75000, "grants": ["fire_oven", "table_1", "table_2"] },
+    { "id": "snow_mats", "name": "Snow Mats (2)", "goal": "Lay the Snow Mats", "cost": 120000, "grants": ["snow_mat_1", "snow_mat_2"], "toast": "Snow Mats laid on the ice patches!" },
+    { "id": "smokehouse", "name": "Smokehouse", "cost": 150000 },
+    { "id": "golem_bot", "name": "Golem-bot", "cost": 200000, "goal": "Hire a Golem-bot", "toast": "Golem-bot hired! It stomps straight over hot tiles." },
+    { "id": "heat_shield_boots", "name": "Heat Shield Boots", "goal": "Buy Heat Shield Boots", "cost": 250000, "toast": "Heat Shield Boots on! Hot tiles only slow you down now." },
+    { "id": "pack_pipes", "name": "Cooling Pipes 2–3 + Cashier-bot", "goal": "Lay Cooling Pipes 2–3", "cost": 340000, "grants": ["cooling_pipe_2", "cooling_pipe_3", "cashier_bot"] },
+    { "id": "combo", "name": "Combo Station", "cost": 350000 },
+    { "id": "pack_final", "name": "Tables 3–6, Busser-bot, Cooling Pipe 4", "goal": "Unlock the last pack", "cost": 500000, "grants": ["table_3", "table_4", "table_5", "table_6", "busser_bot", "cooling_pipe_4"] },
+    { "id": "hq_beacon", "name": "Galactic HQ Beacon", "goal": "Light the Galactic HQ beacon", "cost": 1000000, "toast": "Galactic HQ is online! Your diner chain spans the galaxy.", "completes_planet": true }
+  ]
+}

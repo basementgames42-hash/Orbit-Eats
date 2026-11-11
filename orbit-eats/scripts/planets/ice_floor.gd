@@ -9,6 +9,8 @@ extends Node3D
 @export var size_tiles: Vector2i = Vector2i(10, 8)
 @export var tile_size: float = 2.0
 @export var top_height: float = 0.11
+## Tile under everything that isn't ice (snow on Frostbite, basalt on Magma Market).
+@export var base_tile: String = "snow_tile"
 
 var _ice: Dictionary = {}       # Vector2i -> true
 var _covered: Dictionary = {}   # Vector2i -> true (snow mat)
@@ -70,7 +72,7 @@ func plow_lane() -> Array[Vector2i]:
 
 
 func _build_tiles() -> void:
-	var meshes := {"ice": _mesh_of("ice_tile"), "snow": _mesh_of("snow_tile")}
+	var meshes := {"ice": _mesh_of("ice_tile"), "snow": _mesh_of(base_tile)}
 	var lists := {"ice": [], "snow": []}
 	for x in size_tiles.x:
 		for z in size_tiles.y:

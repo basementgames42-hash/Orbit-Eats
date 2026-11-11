@@ -12,6 +12,7 @@ const MODULES := {
 	"hot_food": preload("res://scripts/twists/hot_food.gd"),
 	"ice_floor": preload("res://scripts/twists/ice_floor.gd"),
 	"low_gravity": preload("res://scripts/twists/low_gravity.gd"),
+	"heat_tiles": preload("res://scripts/twists/heat_tiles.gd"),
 }
 
 var modules: Dictionary = {}  # twist_id -> TwistModule

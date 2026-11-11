@@ -27,9 +27,13 @@ var robot_cfg: Dictionary = {}
 var fly_direct: bool = false
 ## Which robot of a multi-robot hire this is (Nimbus has 3 Cashier-bots).
 var instance_index: int = 0
+## Golem-bots stomp straight over hot magma tiles; other robots wait.
+var heat_immune: bool = false
+var waiting_for_heat: bool = false
 
 var _moving: bool = false
 var _deck: SkyDeck
+var _heat: HeatFloor
 var _hover: float = 0.0  # extra height while flying over a gap
 var _move_frames: int = 0  # physics frames since go_to (path isn't ready on frame 0)
 var _target: Vector3
@@ -54,6 +58,8 @@ func _ready() -> void:
 	EventBus.boost_changed.connect(_apply_stats)
 	_think_timer = randf() * 0.3
 	_deck = get_tree().get_first_node_in_group("sky_deck") as SkyDeck
+	_heat = get_tree().get_first_node_in_group("heat_floor") as HeatFloor
+	heat_immune = heat_immune or bool(staff_cfg.get("heat_immune", false))
 	if fly_direct:
 		collision_mask = 0  # flies over stations, counters and tables
 
@@ -128,6 +134,10 @@ func _physics_process(delta: float) -> void:
 			dir.y = 0.0
 			if dir.length() > 0.01:
 				desired = dir.normalized() * speed
+	waiting_for_heat = false
+	if desired != Vector3.ZERO and _heat != null and not heat_immune and _heat.blocks(global_position, desired):
+		desired = Vector3.ZERO  # wait for the magma ahead to cool
+		waiting_for_heat = true
 	var horizontal := Vector3(velocity.x, 0, velocity.z).move_toward(desired, acceleration * delta)
 	velocity = Vector3(horizontal.x, 0.0, horizontal.z)
 	move_and_slide()

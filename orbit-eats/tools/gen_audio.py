@@ -112,6 +112,9 @@ ICE = {"bpm": 68, "chords": [("F3", "A3", "C4", "E4"), ("D3", "F3", "A3", "C4"),
 # Nimbus Station: dreamy, airy synth pads over light drums.
 GAS = {"bpm": 72, "chords": [("D3", "F#3", "A3", "E4"), ("B2", "D3", "F#3", "A3"), ("G2", "B2", "D3", "F#3"), ("A2", "C#3", "E3", "B3")],
        "roots": ["D2", "B1", "G1", "A1"], "chimes": 4, "scale": ["D6", "E6", "F#6", "A6", "B6"], "seed": 11, "drums": 0.45, "pad": 0.09}
+# Magma Market: punchy, drum-heavy minor groove.
+LAVA = {"bpm": 90, "chords": [("A3", "C4", "E4", "G4"), ("F3", "A3", "C4", "E4"), ("D3", "F3", "A3", "C4"), ("E3", "G#3", "B3", "D4")],
+        "roots": ["A1", "F1", "D1", "E1"], "chimes": 2, "scale": ["A5", "C6", "D6", "E6", "G6"], "seed": 23, "drums": 1.7}
 
 
 def music(name="moon", p=MOON):
@@ -179,3 +182,4 @@ if __name__ == "__main__":
     music("moon", MOON)
     music("ice", ICE)
     music("gas", GAS)
+    music("lava", LAVA)

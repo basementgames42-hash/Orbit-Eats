@@ -52,6 +52,7 @@ func _ready() -> void:
 
 func _connect_events() -> void:
 	EventBus.sfx_requested.connect(func(n: String) -> void: play(n))
+	EventBus.rush_changed.connect(_on_rush_changed)
 	EventBus.coin_landed.connect(play_coin)
 	EventBus.item_picked_up.connect(func(_item: Node3D, carrier: Node) -> void:
 		if not carrier.get("is_robot"):
@@ -122,7 +123,14 @@ func coin_streak() -> int:
 	return _coin_streak
 
 
+## Rush events can nudge the music tempo (Magma Market's Eruption).
+func _on_rush_changed(active: bool) -> void:
+	var pitch := float(BalanceDB.get_planet_value("rush", {}).get("music_pitch", 1.0)) if active else 1.0
+	create_tween().tween_property(_music, "pitch_scale", pitch, 1.5)
+
+
 func play_music(planet_id: String) -> void:
+	_music.pitch_scale = 1.0
 	var path := MUSIC_DIR + planet_id + "_loop.wav"
 	if not ResourceLoader.exists(path):
 		_music.stop()

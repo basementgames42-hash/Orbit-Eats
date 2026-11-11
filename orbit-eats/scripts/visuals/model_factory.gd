@@ -258,6 +258,15 @@ static func robot(variant: String) -> Node3D:
 		return model
 	var root := Node3D.new()
 	root.name = variant
+	if variant == "golem_bot":
+		# Chunky stacked stone blocks with the teal screen face.
+		root.add_child(_box(Vector3(0.5, 0.35, 0.4), Color("#5C5C66"), Vector3(0, 0.18, 0)))
+		root.add_child(_box(Vector3(0.75, 0.5, 0.55), Color("#6B6B75"), Vector3(0, 0.6, 0)))
+		root.add_child(_box(Vector3(0.5, 0.4, 0.45), Color("#5C5C66"), Vector3(0, 1.05, 0)))
+		root.add_child(_box(Vector3(0.36, 0.22, 0.04), Palette.ROBOT_TEAL, Vector3(0, 1.07, -0.24), 1.2))
+		root.add_child(_box(Vector3(0.2, 0.45, 0.2), Color("#5C5C66"), Vector3(-0.5, 0.6, 0)))
+		root.add_child(_box(Vector3(0.2, 0.45, 0.2), Color("#5C5C66"), Vector3(0.5, 0.6, 0)))
+		return root
 	root.add_child(_cyl(0.3, 0.1, Palette.DARK, Vector3(0, 0.12, 0), 0.22))
 	var body := CapsuleMesh.new()
 	body.radius = 0.28

@@ -87,12 +87,20 @@ func _pick_species_and_order() -> Dictionary:
 		var gate: Variant = sp.get("unlock_after")
 		if gate != null and not GameState.is_unlocked(str(gate)):
 			continue
+		if sp.get("needs_seat", false) and not _seat_free():
+			continue
 		if not _build_order(sp).is_empty():
 			candidates.append(sp)
 	if candidates.is_empty():
 		return {}
 	var sp := _weighted_pick(candidates)
 	return {"species": sp["id"], "order": _build_order(sp)}
+
+
+## True if the main counter's dining room has a free seat right now.
+func _seat_free() -> bool:
+	var dining := counter.get_node_or_null(counter.dining_path) as Dining
+	return dining != null and not dining.find_free_seat().is_empty()
 
 
 func _weighted_pick(options: Array[Dictionary]) -> Dictionary:
