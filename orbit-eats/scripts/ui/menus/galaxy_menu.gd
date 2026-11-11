@@ -27,6 +27,7 @@ func _build() -> void:
 		open.pressed.connect(func() -> void: EventBus.franchise_menu_requested.emit())
 		frow.add_child(open)
 		content.add_child(fc)
+	_add_weekly_card()
 	for id in BalanceDB.planet_ids():
 		var info := BalanceDB.planet_info(id)
 		var card := make_card()
@@ -60,3 +61,47 @@ func _build() -> void:
 				Travel.begin(get_tree(), id))
 			row.add_child(go)
 		content.add_child(card)
+
+
+## This week's event: planet, modifier, goal progress, reward and time left.
+func _add_weekly_card() -> void:
+	var ev := WeeklyEvents.current()
+	if ev.is_empty():
+		return
+	var planet := str(ev.get("planet", ""))
+	var card := make_card()
+	card.name = "WeeklyCard"
+	var row := HBoxContainer.new()
+	card.add_child(row)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(make_label("Weekly Event: %s" % ev.get("name", ""), &"TitleLabel", true))
+	col.add_child(make_label("On %s. %s." % [BalanceDB.planet_info(planet).get("name", planet), WeeklyEvents.modifier_text(ev)], &"", true))
+	var status := "%s:  %s" % [WeeklyEvents.goal_text(ev), WeeklyEvents.progress_text()]
+	if WeeklyEvents.is_claimed():
+		status = "Done! %s claimed." % ev.get("reward", {}).get("name", "Reward")
+	col.add_child(make_label(status, &"MutedLabel", true))
+	var reward := "Reward: %s (this week only)" % ev.get("reward", {}).get("name", "")
+	col.add_child(make_label("%s   ·   Ends in %s" % [reward, HUD.format_duration(WeeklyEvents.seconds_left())], &"MutedLabel", true))
+	row.add_child(col)
+	var btn := Button.new()
+	btn.custom_minimum_size = Vector2(200, 100)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if WeeklyEvents.can_claim():
+		btn.name = "ClaimWeekly"
+		btn.text = "Claim"
+		btn.pressed.connect(func() -> void:
+			if WeeklyEvents.claim():
+				EventBus.sfx_requested.emit("unlock")
+				refresh())
+		row.add_child(btn)
+	elif not WeeklyEvents.is_complete() and GameState.has_visited(planet) and planet != GameState.current_planet:
+		btn.name = "FlyWeekly"
+		btn.text = "Fly"
+		btn.pressed.connect(func() -> void:
+			close()
+			Travel.begin(get_tree(), planet))
+		row.add_child(btn)
+	elif not GameState.has_visited(planet):
+		col.add_child(make_label("Reach %s to join." % BalanceDB.planet_info(planet).get("name", planet), &"MutedLabel", true))
+	content.add_child(card)

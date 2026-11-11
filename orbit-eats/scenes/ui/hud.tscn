@@ -786,6 +786,13 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "Unlock Franchise (+5M earned)"
 
+[node name="DebugWeekly" type="Button" parent="DebugPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Next weekly event"
+
 [node name="Fade" type="ColorRect" parent="."]
 unique_name_in_owner = true
 process_mode = 3

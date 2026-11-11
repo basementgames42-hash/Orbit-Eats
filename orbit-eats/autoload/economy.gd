@@ -56,7 +56,8 @@ func customer_payment(species: Dictionary, served: Array, time_waited: float) ->
 		tip = maxf(tip, float(species["warm_tip"])) if all_warm else tip
 	if rush_active:
 		tip *= float(BalanceDB.get_planet_value("rush", {}).get("tip_multiplier", 1.0))
-	return maxi(1, roundi(base * (1.0 + tip) * income_multiplier()))
+	var weekly := float(WeeklyEvents.modifier("pay_multiplier", 1.0))
+	return maxi(1, roundi(base * (1.0 + tip) * income_multiplier() * weekly))
 
 
 ## Payment for a customer who eats at a table (seated bonus on top).

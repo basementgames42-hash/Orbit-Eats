@@ -7,7 +7,7 @@ extends TwistModule
 
 
 func warmth_time() -> float:
-	return float(cfg.get("warmth_time", 30.0))
+	return float(cfg.get("warmth_time", 30.0)) * float(WeeklyEvents.modifier("warmth_multiplier", 1.0))
 
 
 func is_hot(product_id: String) -> bool:

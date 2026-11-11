@@ -129,5 +129,18 @@
       { "id": "offline_cap", "name": "Night Shift", "effect": "offline_hours", "value": 1.0, "costs": [2, 4, 7, 11] },
       { "id": "head_start", "name": "Head Start Crew", "effect": "start_robots", "robots": ["waiter_bot", "cook_bot", "cashier_bot"], "costs": [3, 6, 10] }
     ]
+  },
+  "weekly_events": {
+    "week_start_offset_days": 3,
+    "events": [
+      { "id": "double_vips", "name": "Double VIPs", "planet": "moon", "modifiers": { "vip_weight": 2.0 }, "goal": { "type": "vip", "target": 15 }, "reward": { "id": "golden_tray", "name": "Golden Tray" } },
+      { "id": "blizzard_week", "name": "Blizzard Week", "planet": "ice", "modifiers": { "rush_interval": 180 }, "goal": { "type": "serve", "target": 150 }, "reward": { "id": "snowflake_scarf", "name": "Snowflake Scarf" } },
+      { "id": "big_spenders", "name": "Big Spenders", "planet": "gas", "modifiers": { "pay_multiplier": 1.25 }, "goal": { "type": "earn", "target": 800000 }, "reward": { "id": "storm_goggles", "name": "Storm Goggles" } },
+      { "id": "eruption_frenzy", "name": "Eruption Frenzy", "planet": "lava", "modifiers": { "rush_interval": 180 }, "goal": { "type": "meteors", "target": 25 }, "reward": { "id": "volcano_crown", "name": "Volcano Crown" } },
+      { "id": "rush_hour", "name": "Rush Hour", "planet": "moon", "modifiers": { "spawn_multiplier": 0.7 }, "goal": { "type": "serve", "target": 250 }, "reward": { "id": "neon_apron", "name": "Neon Apron" } },
+      { "id": "toasty_week", "name": "Toasty Week", "planet": "ice", "modifiers": { "warmth_multiplier": 1.5 }, "goal": { "type": "toasty", "target": 60 }, "reward": { "id": "cocoa_badge", "name": "Cocoa Mug Badge" } },
+      { "id": "vip_storm", "name": "VIP Storm", "planet": "gas", "modifiers": { "vip_weight": 2.0 }, "goal": { "type": "vip", "target": 12 }, "reward": { "id": "cloud_halo", "name": "Cloud Halo" } },
+      { "id": "lava_rush", "name": "Lava Rush", "planet": "lava", "modifiers": { "spawn_multiplier": 0.8 }, "goal": { "type": "serve", "target": 300 }, "reward": { "id": "ember_boots", "name": "Ember Boots" } }
+    ]
   }
 }

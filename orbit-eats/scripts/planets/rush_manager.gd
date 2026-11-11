@@ -26,6 +26,9 @@ func _ready() -> void:
 func _schedule() -> void:
 	var iv: Array = _cfg.get("interval", [480, 600])
 	_until_next = randf_range(float(iv[0]), float(iv[1]))
+	var weekly: Variant = WeeklyEvents.modifier("rush_interval", null)
+	if weekly != null:
+		_until_next = float(weekly)  # weekly event: rushes come on a fixed timer
 
 
 func start_rush() -> void:

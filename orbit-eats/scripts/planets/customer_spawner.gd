@@ -27,7 +27,7 @@ func current_interval() -> float:
 	var interval := lerpf(float(cfg["start"]), float(cfg["end"]), GameState.planet_progress())
 	if Economy.rush_active:
 		interval *= float(BalanceDB.get_planet_value("rush", {}).get("spawn_multiplier", 1.0))
-	return interval
+	return interval * float(WeeklyEvents.modifier("spawn_multiplier", 1.0))
 
 
 func _process(delta: float) -> void:
@@ -103,13 +103,21 @@ func _seat_free() -> bool:
 	return dining != null and not dining.find_free_seat().is_empty()
 
 
+## Spawn weight, including the weekly event's VIP boost.
+func _weight(sp: Dictionary) -> float:
+	var w := float(sp.get("weight", 1.0))
+	if sp.has("ad_tip_multiplier"):
+		w *= float(WeeklyEvents.modifier("vip_weight", 1.0))
+	return w
+
+
 func _weighted_pick(options: Array[Dictionary]) -> Dictionary:
 	var total := 0.0
 	for o in options:
-		total += float(o.get("weight", 1.0))
+		total += _weight(o)
 	var roll := randf() * total
 	for o in options:
-		roll -= float(o.get("weight", 1.0))
+		roll -= _weight(o)
 		if roll <= 0.0:
 			return o
 	return options.back()

@@ -94,6 +94,7 @@ func _ready() -> void:
 	_setup_debug()
 	_setup_welcome()
 	joystick.blockers = [%BottomBar, %Gear, %Help, %BoostButton, %VipOffer, %LaunchButton, debug_button, debug_panel] as Array[Control]
+	_setup_weekly()
 	_update_travel_buttons()
 	_update_ad_buttons()
 	_update_badges()
@@ -285,6 +286,9 @@ func _back_pressed() -> void:
 func _update_badges() -> void:
 	%CodexButton.get_node("Badge").visible = not GameState.codex_new.is_empty() or not GameState.field_manual_new.is_empty()
 	%UpgradesButton.get_node("Badge").visible = GameState.any_upgrade_affordable()
+	var gb := %GalaxyButton.get_node_or_null("Badge")
+	if gb:
+		gb.visible = WeeklyEvents.can_claim()
 
 
 # --- Welcome back ----------------------------------------------------------
@@ -340,7 +344,7 @@ func _update_travel_buttons() -> void:
 	var launch: Button = %LaunchButton
 	launch.visible = GameState.planet_complete and not next.is_empty() and not GameState.has_visited(next)
 	launch.text = "Launch to %s!" % BalanceDB.planet_info(next).get("name", next)
-	%GalaxyButton.visible = GameState.visited.size() > 1 or GameState.franchise_unlocked
+	%GalaxyButton.visible = GameState.visited.size() > 1 or GameState.franchise_unlocked or WeeklyEvents.can_claim()
 
 
 func _update_rush_pill() -> void:
@@ -434,6 +438,13 @@ func _setup_debug() -> void:
 		%DebugPanel.visible = false
 		_update_travel_buttons()
 		open_menu(franchise_menu))
+	%DebugWeekly.pressed.connect(func() -> void:
+		WeeklyEvents.debug_week_offset += 1
+		var ev := WeeklyEvents.current()
+		show_toast("Weekly event: %s on %s" % [ev.get("name", ""), BalanceDB.planet_info(str(ev.get("planet", ""))).get("name", "")])
+		_update_weekly_pill()
+		_update_travel_buttons()
+		_update_badges())
 	%TestInterstitial.pressed.connect(func() -> void:
 		if not await AdsManager.show_interstitial("debug"):
 			show_toast("Interstitial blocked by the ad rules"))
@@ -539,3 +550,69 @@ static func format_number(n: int) -> String:
 		out = "," + s.substr(s.length() - 3) + out
 		s = s.substr(0, s.length() - 3)
 	return ("-" if n < 0 else "") + s + out
+
+
+# --- Weekly events -------------------------------------------------------------
+
+var _weekly_pill: PanelContainer
+var _weekly_label: Label
+
+
+func _setup_weekly() -> void:
+	# Galaxy button badge (a copy of the Codex one) for a claimable reward.
+	var badge := %CodexButton.get_node("Badge").duplicate() as Control
+	badge.visible = false
+	%GalaxyButton.add_child(badge)
+	# Small teal pill while on the event planet.
+	_weekly_pill = PanelContainer.new()
+	_weekly_pill.name = "WeeklyPill"
+	_weekly_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.180392, 0.768627, 0.713726, 0.92)
+	sb.set_corner_radius_all(24)
+	sb.content_margin_left = 20
+	sb.content_margin_right = 20
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	_weekly_pill.add_theme_stylebox_override("panel", sb)
+	# Left side, under the goal bar (clear of the rush pill above it).
+	_weekly_pill.position = Vector2(32, 356)
+	_weekly_label = Label.new()
+	_weekly_label.add_theme_font_size_override("font_size", 26)
+	_weekly_label.add_theme_color_override("font_color", Color.WHITE)
+	_weekly_pill.add_child(_weekly_label)
+	add_child(_weekly_pill)
+	move_child(_weekly_pill, %RushPill.get_index())
+	WeeklyEvents.progress_changed.connect(func(_p: int, _t: int) -> void: _update_weekly_pill())
+	WeeklyEvents.completed.connect(func(ev: Dictionary) -> void:
+		show_toast("Weekly event complete! Claim your %s on the Galaxy Map." % ev.get("reward", {}).get("name", "reward"))
+		EventBus.sfx_requested.emit("unlock")
+		_update_weekly_pill()
+		_update_travel_buttons()
+		_update_badges())
+	WeeklyEvents.claimed.connect(func(ev: Dictionary) -> void:
+		show_toast("Unlocked: %s!" % ev.get("reward", {}).get("name", "reward"))
+		_update_weekly_pill()
+		_update_badges())
+	_update_weekly_pill()
+	if WeeklyEvents.should_announce():
+		var ev := WeeklyEvents.current()
+		_announce_weekly.call_deferred("Weekly event: %s! %s." % [ev.get("name", ""), WeeklyEvents.goal_text(ev)])
+
+
+func _announce_weekly(text: String) -> void:
+	await get_tree().create_timer(1.5).timeout
+	show_toast(text)
+
+
+func _update_weekly_pill() -> void:
+	if _weekly_pill == null:
+		return
+	var ev := WeeklyEvents.current()
+	_weekly_pill.visible = WeeklyEvents.is_active_here() and not WeeklyEvents.is_claimed()
+	if not _weekly_pill.visible:
+		return
+	if WeeklyEvents.is_complete():
+		_weekly_label.text = "%s: done! Claim on the Galaxy Map" % ev.get("name", "")
+	else:
+		_weekly_label.text = "%s  %s" % [ev.get("name", ""), WeeklyEvents.progress_text()]
