@@ -83,6 +83,7 @@ var franchise_count: int = 0
 var weekly: Dictionary = {}            # weekly event: {"week", "progress", "claimed"}
 var equipped: Dictionary = {}          # Wardrobe: slot -> cosmetic id
 var purchases: Dictionary = {}         # in-app purchases owned: product id -> true
+var daily: Dictionary = {}             # Daily quests, login track and Mystery Crate (see Daily)
 
 
 static func _fresh_planet_state() -> Dictionary:
@@ -138,6 +139,7 @@ func reset() -> void:
 	weekly = {}
 	equipped = {}
 	purchases = {}
+	daily = {}
 	settings = (BalanceDB.get_global("default_settings", {}) as Dictionary).duplicate()
 	_grant_free_entries()
 
@@ -233,6 +235,7 @@ func to_dict() -> Dictionary:
 		"weekly": weekly,
 		"equipped": equipped,
 		"purchases": purchases.keys(),
+		"daily": daily,
 	}
 
 
@@ -317,6 +320,8 @@ func from_dict(d: Dictionary) -> void:
 	franchise_count = int(d.get("franchise_count", 0))
 	var wk: Variant = d.get("weekly", {})
 	weekly = wk if wk is Dictionary else {}
+	var dl: Variant = d.get("daily", {})
+	daily = dl if dl is Dictionary else {}
 	purchases = {}
 	for id in d.get("purchases", []):
 		purchases[str(id)] = true

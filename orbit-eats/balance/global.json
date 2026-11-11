@@ -184,5 +184,35 @@
       { "id": "retro_pack", "name": "Retro Diner Pack", "type": "non_consumable", "price": "$0.99", "description": "Classic diner style for your captain.", "grants": { "cosmetics": ["retro_diner", "bow_tie", "neon_tray"] } },
       { "id": "galaxy_pack", "name": "Galaxy Pack", "type": "non_consumable", "price": "$0.99", "description": "Out-of-this-world style for captain and crew.", "grants": { "cosmetics": ["galaxy_chef", "planet_hat", "galaxy_robot_skin"] } }
     ]
+  },
+  "daily": {
+    "quests_per_day": 3,
+    "min_reward_base": 100,
+    "min_reward_growth": 4.0,
+    "quests": [
+      { "type": "serve", "text": "Serve %d customers", "targets": [25, 40, 60], "reward_minutes": 4 },
+      { "type": "serve_species", "text": "Serve %d %s", "targets": [8, 12, 18], "reward_minutes": 5 },
+      { "type": "earn", "text": "Earn %s from orders", "income_minutes": [8, 12, 16], "min_target": 500, "reward_minutes": 4 },
+      { "type": "vip", "text": "Serve %d VIPs", "targets": [2, 3, 4], "reward_minutes": 6, "needs": "vip" },
+      { "type": "toasty", "text": "Serve %d Toasty orders", "targets": [8, 12, 16], "reward_minutes": 5, "needs": "hot_food" },
+      { "type": "upgrade", "text": "Buy %d upgrades", "targets": [2, 3, 4], "reward_minutes": 5 },
+      { "type": "rush", "text": "Finish %d rush events", "targets": [1, 1, 2], "reward_minutes": 8, "needs": "rush" }
+    ],
+    "login_track": [
+      { "type": "credits", "minutes": 5 },
+      { "type": "credits", "minutes": 10 },
+      { "type": "boost" },
+      { "type": "credits", "minutes": 15 },
+      { "type": "staff_boost" },
+      { "type": "credits", "minutes": 30 },
+      { "type": "star_token", "amount": 1, "crate": 1 }
+    ],
+    "crate": [
+      { "type": "credits", "minutes": 10, "weight": 5 },
+      { "type": "credits", "minutes": 30, "weight": 2 },
+      { "type": "boost", "weight": 2 },
+      { "type": "staff_boost", "weight": 2 },
+      { "type": "star_token", "amount": 1, "weight": 0.5 }
+    ]
   }
 }

@@ -31,6 +31,7 @@ Analytics="*res://autoload/analytics.gd"
 AdsManager="*res://autoload/ads_manager.gd"
 IAPManager="*res://autoload/iap_manager.gd"
 WeeklyEvents="*res://autoload/weekly_events.gd"
+Daily="*res://autoload/daily.gd"
 
 [display]
 

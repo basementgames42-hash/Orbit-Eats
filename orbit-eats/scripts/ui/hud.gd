@@ -28,6 +28,7 @@ const TOAST_TIME := 2.2
 @onready var franchise_menu: FranchiseMenu = %FranchiseMenu
 @onready var shop_menu: ShopMenu = %ShopMenu
 @onready var credits_menu: CreditsMenu = %CreditsMenu
+@onready var quests_menu: QuestsMenu = %QuestsMenu
 @onready var hint_bubble: Control = %HintBubble
 @onready var title_screen: Control = %TitleScreen
 @onready var tutorial_panel: Control = %TutorialPanel
@@ -158,6 +159,24 @@ func _show_recaps() -> void:
 		SaveManager.last_away_seconds = 0.0
 		recap_menu.show_mode(RecapMenu.Mode.REFRESHER)
 		open_menu(recap_menu)
+	else:
+		_maybe_show_login()
+
+
+var _login_shown: bool = false
+
+
+## Launch flow, last step: the daily login reward popup, once per day. Only
+## after the tutorial, and not when saving is off (tests, --no-save), so
+## automated runs aren't interrupted.
+func _maybe_show_login(force: bool = false) -> void:
+	if _login_shown or any_menu_open() or not GameState.tutorial_done or not Daily.login_available():
+		return
+	if not SaveManager.enabled and not force:
+		return
+	_login_shown = true
+	quests_menu.prepare_popup()
+	open_menu(quests_menu)
 
 
 ## Coins burst from where the cash was collected and fly into the HUD coin
@@ -226,7 +245,10 @@ func show_hint(text: String, duration: float) -> void:
 # --- Menus -----------------------------------------------------------------
 
 func _setup_menus() -> void:
-	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, galaxy_menu, franchise_menu, shop_menu, credits_menu] as Array[MenuPanel]
+	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, galaxy_menu, franchise_menu, shop_menu, credits_menu, quests_menu] as Array[MenuPanel]
+	%QuestsButton.pressed.connect(open_menu.bind(quests_menu))
+	Daily.changed.connect(_update_badges)
+	recap_menu.closed.connect(_maybe_show_login)
 	settings_menu.credits_requested.connect(open_menu.bind(credits_menu))
 	%ShopButton.pressed.connect(open_menu.bind(shop_menu))
 	EventBus.franchise_menu_requested.connect(open_menu.bind(franchise_menu))
@@ -291,6 +313,7 @@ func _update_badges() -> void:
 	%CodexButton.get_node("Badge").visible = not GameState.codex_new.is_empty() or not GameState.field_manual_new.is_empty()
 	%UpgradesButton.get_node("Badge").visible = GameState.any_upgrade_affordable()
 	%ShopButton.get_node("Badge").visible = not GameState.hints_seen.has("shop_opened")
+	%QuestsButton.get_node("Badge").visible = Daily.has_claimable()
 	var gb := %GalaxyButton.get_node_or_null("Badge")
 	if gb:
 		gb.visible = WeeklyEvents.can_claim()
@@ -449,6 +472,10 @@ func _setup_debug() -> void:
 		%DebugPanel.visible = false
 		open_menu(codex_menu)
 		codex_menu.show_tab(CodexMenu.Tab.WARDROBE))
+	%DebugNextDay.pressed.connect(func() -> void:
+		Daily.debug_day_offset += 1
+		show_toast("It's tomorrow: new quests and a login reward")
+		_update_badges())
 	%DebugWeekly.pressed.connect(func() -> void:
 		WeeklyEvents.debug_week_offset += 1
 		var ev := WeeklyEvents.current()

@@ -234,9 +234,13 @@ func _run() -> void:
 		"the Storm Baron orders a combo plus extras (%s)" % str(baron_order))
 
 	# --- Robots cross the gaps ---
-	for c in main.queue + main.waiting:
-		main._remove(c)
-		c.leave(true)
+	# Only the test's own customers from here on, so robots aren't pulled
+	# away by random arrivals.
+	spawner.set_process(false)
+	for counter: Counter in [main, west, east]:
+		for c in counter.queue + counter.waiting:
+			counter._remove(c)
+			c.leave(true)
 	var vapour: Station = scene.get_node("Stations/VapourTap")
 	GameState.unlock_entry({"id": "waiter_bot", "cost": 12800})
 	await _frames(3)

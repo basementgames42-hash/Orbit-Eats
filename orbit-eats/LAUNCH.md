@@ -13,6 +13,7 @@ doc's Store Launch Checklist plus the technical steps it implies.
 - [x] Credits & licenses screen (Settings → Credits & licenses) with Godot's MIT license and its third-party notices.
 - [x] Store listing text, feature graphic and five 1080 × 1920 screenshots in `store/`.
 - [x] Remove Forced Ads, Restore Purchases, consent screen and privacy toggles.
+- [x] Daily Quests, the 7-day login track (daily popup at launch) and the daily Mystery Crate.
 
 ## Needs you before a store release
 
@@ -30,5 +31,5 @@ doc's Store Launch Checklist plus the technical steps it implies.
 ## Later
 
 - iOS: needs a Mac (Xcode), an Apple Developer account (US$99/year), StoreKit and the iOS AdMob setup, plus App Store screenshots at Apple's sizes.
-- Not built yet from the design doc: Daily Quests and the 7-day login track (the doc's bottom bar includes Quests), local notifications ("Your diner is full of cash!"), language selection, and cloud save.
+- Not built yet from the design doc: local notifications ("Your diner is full of cash!", "Your daily reward is ready"), language selection, and cloud save.
 - Known gap: the web build takes about 10 s to load a planet behind the travel screen.
