@@ -18,12 +18,33 @@ browser's storage for that address.
 ### Publishing to the public play page
 
 The playable build lives at https://a-k983.github.io/orbit-eats-play/ (public
-repo `a-k983/orbit-eats-play`; this source repo stays private). `../build/web`
+repo `a-k983/orbit-eats-play`; this source repo stays private, with a public
+mirror on the Basement Games account, see below). `../build/web`
 is a clone of that repo. To export and publish in one go:
 
 ```
 python tools/publish_web.py "What changed"
 ```
+
+### Mirroring to the Basement Games GitHub
+
+A public copy lives on the shared Basement Games account:
+https://github.com/basementgames42-hash/Orbit-Eats (source on branch `Alon`,
+web build on `gh-pages`, playable at
+https://basementgames42-hash.github.io/Orbit-Eats/). After committing (and
+publishing the web build), update it with:
+
+```
+python tools/publish_basement.py
+```
+
+It copies new `main` commits onto the local `Alon` branch (same files and
+messages, author emails swapped for a GitHub no-reply address), pushes it, and
+pushes `../build/web` to `gh-pages`. It signs in with the
+`basementgames42-hash` login stored in the GitHub CLI, so `a-k983` stays the
+active account. The last synced commit is kept in `refs/basement/synced`; to
+set the mirror up on another PC, fetch `Alon` into a local branch and point
+that ref at the matching `main` commit.
 
 ## Android (debug APK)
 
