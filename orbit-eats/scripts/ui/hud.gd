@@ -76,6 +76,9 @@ func _ready() -> void:
 		%LaunchButton.visible = false
 		joystick.reset()
 		EventBus.launch_requested.emit())
+	EventBus.cinematic_changed.connect(_set_cinematic)
+	EventBus.cinematic_caption.connect(show_caption)
+	_fade_in_on_arrival.call_deferred()
 	EventBus.planet_completed.connect(func(_id: String) -> void: _update_travel_buttons())
 	EventBus.rush_changed.connect(func(_on: bool) -> void: _update_rush_pill())
 	EventBus.fade_out_requested.connect(func() -> void:
@@ -440,9 +443,92 @@ func _collect_offline(multiplier: int) -> void:
 func _update_travel_buttons() -> void:
 	var next := Rocket.next_planet()
 	var launch: Button = %LaunchButton
-	launch.visible = GameState.planet_complete and not next.is_empty() and not GameState.has_visited(next)
-	launch.text = "Launch to %s!" % BalanceDB.planet_info(next).get("name", next)
+	var was_visible := launch.visible
+	launch.visible = GameState.planet_complete and not next.is_empty() and not GameState.has_visited(next) and not _cinematic
+	launch.text = "Launch to %s  ▶" % BalanceDB.planet_info(next).get("name", next)
+	if launch.visible and not was_visible:
+		_pulse_launch_button()
 	%GalaxyButton.visible = GameState.visited.size() > 1 or GameState.franchise_unlocked or WeeklyEvents.can_claim()
+
+
+var _launch_pulse: Tween
+
+
+## The Launch button pops in, then breathes gently until pressed.
+func _pulse_launch_button() -> void:
+	var launch: Button = %LaunchButton
+	if _launch_pulse:
+		_launch_pulse.kill()
+	launch.pivot_offset = launch.size * 0.5
+	launch.scale = Vector2.ONE * 0.6
+	_launch_pulse = launch.create_tween()
+	_launch_pulse.tween_property(launch, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_launch_pulse.tween_callback(func() -> void:
+		_launch_pulse = launch.create_tween().set_loops()
+		_launch_pulse.tween_property(launch, "scale", Vector2.ONE * 1.05, 0.6).set_trans(Tween.TRANS_SINE)
+		_launch_pulse.tween_property(launch, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_SINE))
+
+
+# --- Cutscenes ---------------------------------------------------------------
+
+var _cinematic: bool = false
+var _caption: Label
+
+
+## During a cutscene every HUD element fades away (and stops taking input);
+## the fade-to-black overlay keeps working.
+func _set_cinematic(on: bool) -> void:
+	_cinematic = on
+	joystick.reset()
+	for c in get_children():
+		if c is Control and c != %Fade and c != _caption:
+			var ctl := c as Control
+			if on:
+				ctl.set_meta("mouse_filter", ctl.mouse_filter)
+				ctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			else:
+				ctl.mouse_filter = ctl.get_meta("mouse_filter", ctl.mouse_filter)
+			ctl.create_tween().tween_property(ctl, "modulate:a", 0.0 if on else 1.0, 0.3)
+	if on and _launch_pulse:
+		_launch_pulse.kill()
+
+
+## A big centred caption ("3", "2", "1", "LIFT-OFF!") that pops in and fades.
+func show_caption(text: String) -> void:
+	if _caption == null:
+		_caption = Label.new()
+		_caption.name = "Caption"
+		_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_caption.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_caption.offset_bottom = -500
+		_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_caption.add_theme_color_override("font_color", Palette.CREAM)
+		_caption.add_theme_color_override("font_outline_color", Palette.DINER_RED)
+		_caption.add_theme_constant_override("outline_size", 34)
+		add_child(_caption)
+		move_child(_caption, %Fade.get_index())
+	_caption.text = text
+	_caption.add_theme_font_size_override("font_size", 120 if text.length() > 3 else 220)
+	_caption.pivot_offset = _caption.size * Vector2(0.5, 0.5)
+	_caption.scale = Vector2.ONE * 1.8
+	_caption.modulate.a = 1.0
+	var tw := _caption.create_tween()
+	tw.tween_property(_caption, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.12)
+	tw.tween_property(_caption, "modulate:a", 0.0, 0.2)
+
+
+## Coming in from the travel screen: fade up from black.
+func _fade_in_on_arrival() -> void:
+	if not Travel.arriving:
+		return
+	Travel.arriving = false
+	%Fade.visible = true
+	%Fade.modulate.a = 1.0
+	var tw := create_tween()
+	tw.tween_property(%Fade, "modulate:a", 0.0, 0.5).set_delay(0.1)
+	tw.tween_callback(func() -> void: %Fade.visible = false)
 
 
 func _update_rush_pill() -> void:

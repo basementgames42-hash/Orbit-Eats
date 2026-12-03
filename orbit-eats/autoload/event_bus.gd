@@ -5,6 +5,9 @@ extends Node
 @warning_ignore_start("unused_signal")
 signal credits_changed(credits: int, delta: int)
 signal gems_changed(gems: int, delta: int)
+## Cutscenes: hide/show the HUD, and big centred captions ("3", "LIFT-OFF!").
+signal cinematic_changed(active: bool)
+signal cinematic_caption(text: String)
 ## A one-time teaching hint (shown once ever per key, queued by the HUD).
 signal onboarding_hint(key: String, text: String)
 signal unlock_purchased(unlock_id: String)
