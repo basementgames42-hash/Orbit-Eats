@@ -126,7 +126,7 @@
     "studio_name": "Basement Games",
     "privacy_policy_url": "https://a-k983.github.io/orbit-eats-play/privacy.html",
     "splash_seconds": 2.0,
-    "min_loading_seconds": 0.8,
+    "min_loading_seconds": 1.0,
     "tip_seconds": 2.5,
     "tips": [
       "VIP aliens tip triple!",
@@ -134,7 +134,12 @@
       "Robots keep working while you're away.",
       "Seated customers pay 20% more.",
       "Zippers tip big if you're quick.",
-      "Gloomers only order combos, but pay double."
+      "Gloomers only order combos, but pay double.",
+      "Stand on a station's blue pad to level it up. Keep standing to buy more levels!",
+      "Station levels 10, 25, 50, 75 and 100 give big bonuses.",
+      "Boost time stacks: watch a video or spend Star Gems for up to 4 hours of ×2.",
+      "Captain Gear is kept forever, even through a Franchise reset.",
+      "Duplicate gear levels your items up."
     ]
   },
   "tutorial": {

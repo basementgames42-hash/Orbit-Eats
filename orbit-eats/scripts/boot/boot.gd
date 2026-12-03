@@ -59,6 +59,7 @@ func _cfg() -> Dictionary:
 
 func _build_splash() -> void:
 	_splash = _centered_box()
+	_splash.offset_bottom = -SKY_BOTTOM_MARGIN
 	var studio := _label(str(_cfg().get("studio_name", "")), 72, Palette.CREAM)
 	studio.name = "Studio"
 	_splash.add_child(studio)
@@ -141,30 +142,63 @@ func _choose_consent(personalized_ads: bool, share_stats: bool) -> void:
 
 # --- Loading ------------------------------------------------------------------
 
+## Boot text stays in the sky: this much of the bottom of the screen is the
+## Moon and the diner dome (see BootBackground).
+const SKY_BOTTOM_MARGIN := 760.0
+
+
+## The big ORBIT EATS title (also used by tools/make_boot_splash.gd so the
+## engine's splash image matches this screen).
+static func make_title() -> Label:
+	var title := Label.new()
+	title.text = "ORBIT EATS"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 120)
+	title.add_theme_color_override("font_color", Palette.CREAM)
+	title.add_theme_constant_override("outline_size", 30)
+	title.add_theme_color_override("font_outline_color", Palette.DINER_RED)
+	return title
+
+
 func _build_loading() -> void:
 	_loading = _centered_box()
 	_loading.visible = false
-	_loading.offset_top = 300
-	var title := _label("ORBIT EATS", 110, Palette.CREAM)
-	title.add_theme_constant_override("outline_size", 28)
-	title.add_theme_color_override("font_outline_color", Palette.DINER_RED)
-	_loading.add_child(title)
+	_loading.offset_bottom = -SKY_BOTTOM_MARGIN
+	_loading.add_theme_constant_override("separation", 36)
+	_loading.add_child(make_title())
 	_bar = ProgressBar.new()
-	_bar.custom_minimum_size = Vector2(700, 28)
+	_bar.name = "LoadingBar"
+	_bar.custom_minimum_size = Vector2(700, 34)
 	_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_bar.max_value = 1.0
 	_bar.show_percentage = false
 	_loading.add_child(_bar)
+	# The tip sits on a soft dark pill so it reads over the stars.
+	var pill := PanelContainer.new()
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.05, 0.12, 0.55)
+	sb.set_corner_radius_all(30)
+	sb.content_margin_left = 36
+	sb.content_margin_right = 36
+	sb.content_margin_top = 18
+	sb.content_margin_bottom = 18
+	pill.add_theme_stylebox_override("panel", sb)
 	_tip = _label("", 38, Palette.CREAM)
+	_tip.name = "Tip"
 	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tip.custom_minimum_size = Vector2(800, 120)
-	_loading.add_child(_tip)
+	_tip.custom_minimum_size = Vector2(760, 0)
+	pill.add_child(_tip)
+	_loading.add_child(pill)
 
 
 func _show_loading() -> void:
 	phase = Phase.LOADING
 	_loading.visible = true
+	_loading.modulate.a = 0.0
+	create_tween().tween_property(_loading, "modulate:a", 1.0, 0.25)
 	_load_time = 0.0
+	_bar.value = 0.0
 	var tips: Array = _cfg().get("tips", [])
 	_tip_index = randi() % maxi(1, tips.size())
 	_show_tip()
@@ -173,6 +207,9 @@ func _show_loading() -> void:
 func _show_tip() -> void:
 	var tips: Array = _cfg().get("tips", [])
 	_tip.text = "Tip: " + str(tips[_tip_index % tips.size()]) if not tips.is_empty() else ""
+	# Each new tip fades in.
+	_tip.modulate.a = 0.0
+	_tip.create_tween().tween_property(_tip, "modulate:a", 1.0, 0.3)
 
 
 func _process(delta: float) -> void:
@@ -184,30 +221,37 @@ func _process(delta: float) -> void:
 		_tip_timer = 0.0
 		_tip_index += 1
 		_show_tip()
-	if _loaded != null:
-		_bar.value = 1.0
-		if _load_time >= float(_cfg().get("min_loading_seconds", 0.8)):
-			_enter_game()
-		return
-	var progress := []
-	var status := ResourceLoader.load_threaded_get_status(planet_path, progress)
-	match status:
-		ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			_bar.value = float(progress[0]) if not progress.is_empty() else 0.0
-		ResourceLoader.THREAD_LOAD_LOADED:
-			_loaded = ResourceLoader.load_threaded_get(planet_path)
-		ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			push_error("Boot: failed to load %s" % planet_path)
-			_loaded = load(planet_path)
-			_enter_game()
+	# The bar shows real loading progress, but fills smoothly and never
+	# faster than min_loading_seconds, so it doesn't just snap to full.
+	var target := 1.0
+	if _loaded == null:
+		var progress := []
+		var status := ResourceLoader.load_threaded_get_status(planet_path, progress)
+		match status:
+			ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				target = float(progress[0]) if not progress.is_empty() else 0.0
+			ResourceLoader.THREAD_LOAD_LOADED:
+				_loaded = ResourceLoader.load_threaded_get(planet_path)
+			ResourceLoader.THREAD_LOAD_FAILED, ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				push_error("Boot: failed to load %s" % planet_path)
+				_loaded = load(planet_path)
+	var min_secs := maxf(float(_cfg().get("min_loading_seconds", 1.0)), 0.01)
+	target = minf(target, _load_time / min_secs)
+	_bar.value = move_toward(_bar.value, target, delta * 2.5)
+	if _loaded != null and _bar.value >= 0.999:
+		_enter_game()
 
 
 func _enter_game() -> void:
 	phase = Phase.DONE
 	Analytics.log_event("boot_complete", {"seconds": snappedf(Time.get_ticks_msec() / 1000.0, 0.1)})
 	finished.emit(_loaded)
-	if change_scene:
-		get_tree().change_scene_to_packed(_loaded)
+	if not change_scene:
+		return
+	# A short fade of the title and bar, then into the diner.
+	var tw := create_tween()
+	tw.tween_property(_loading, "modulate:a", 0.0, 0.2)
+	tw.tween_callback(func() -> void: get_tree().change_scene_to_packed(_loaded))
 
 
 # --- Helpers --------------------------------------------------------------------
