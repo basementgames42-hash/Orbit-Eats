@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/credits_menu.tscn" id="credits_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/quests_menu.tscn" id="quests_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/boost_menu.tscn" id="boost_menu"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menus/gear_menu.tscn" id="gear_menu"]
 
 [sub_resource type="StyleBoxFlat" id="panel_style"]
 bg_color = Color(0.168627, 0.176471, 0.258824, 0.78)
@@ -637,6 +638,9 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="BoostMenu" parent="." instance=ExtResource("boost_menu")]
+unique_name_in_owner = true
+
+[node name="GearMenu" parent="." instance=ExtResource("gear_menu")]
 unique_name_in_owner = true
 
 [node name="TitleScreen" type="Control" parent="."]

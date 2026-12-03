@@ -90,6 +90,8 @@ func reward_text(r: Dictionary) -> String:
 			t = "Robot speed boost"
 		"gems":
 			return "%d Star Gems" % int(r.get("amount", 0))
+		"gear_crate":
+			t = "a Gear Crate"
 		"star_token":
 			t = "★ %d Star Token" % int(r.get("amount", 1))
 			if int(r.get("crate", 0)) > 0:
@@ -113,6 +115,8 @@ func reward_short(r: Dictionary) -> String:
 			t = "Robot boost"
 		"gems":
 			return "%d gems" % int(r.get("amount", 0))
+		"gear_crate":
+			t = "Gear crate"
 		"star_token":
 			t = "★%d" % int(r.get("amount", 1))
 			if int(r.get("crate", 0)) > 0:
@@ -134,6 +138,9 @@ func grant(r: Dictionary) -> String:
 			Economy.start_staff_boost()
 		"gems":
 			GameState.add_gems(int(r.get("amount", 0)))
+		"gear_crate":
+			var got := Gear.open_crate("gear_crate")
+			text = "a Gear Crate: %s%s" % [Gear.item(got["item"]).get("name", ""), " (new!)" if got["new"] else ""]
 		"star_token":
 			GameState.star_tokens += int(r.get("amount", 1))
 			state()["crate_bonus"] = int(state().get("crate_bonus", 0)) + int(r.get("crate", 0))

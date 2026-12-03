@@ -15,6 +15,8 @@ const BUY_MODES := [1, 10, -1]
 
 var _buy_mode: int = 1
 
+signal gear_requested
+
 
 func _ready() -> void:
 	super()
@@ -24,6 +26,7 @@ func _ready() -> void:
 
 
 func _build() -> void:
+	_build_gear_card()
 	add_section("Captain")
 	var max_level := GameState.captain_max_level()
 	for s: Dictionary in CAPTAIN_STATS:
@@ -59,6 +62,35 @@ func _build() -> void:
 			detail = "Next: " + (EFFECT_TEXT.get(next["effect"], "%d") as String) % shown
 		_add_row("%s   Lv %d/%d" % [staff.get("name", id), level, levels.size()], detail,
 			GameState.robot_upgrade_cost(id), GameState.buy_robot_upgrade.bind(id))
+
+
+## Captain Gear summary with a button to the Gear screen.
+func _build_gear_card() -> void:
+	var card := make_card()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	card.add_child(row)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(make_label("Captain Gear", &"TitleLabel", true))
+	var worn: Array[String] = []
+	for s: Dictionary in Gear.slots():
+		var id := Gear.equipped(s["id"])
+		if not id.is_empty():
+			worn.append(Gear.effect_text(id, Gear.level(id)))
+	var detail := ", ".join(worn) if not worn.is_empty() else "Open Gear Crates with Star Gems for permanent bonuses."
+	if Gear.any_level_up():
+		detail += "\nAn item can level up!"
+	col.add_child(make_label(detail, &"MutedLabel", true))
+	row.add_child(col)
+	var btn := Button.new()
+	btn.name = "OpenGear"
+	btn.text = "Gear"
+	btn.custom_minimum_size = Vector2(220, 110)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.pressed.connect(func() -> void: gear_requested.emit())
+	row.add_child(btn)
+	content.add_child(card)
 
 
 ## Station levels: the same levels the pads beside each station sell, with

@@ -5,6 +5,8 @@ extends Node
 @warning_ignore_start("unused_signal")
 signal credits_changed(credits: int, delta: int)
 signal gems_changed(gems: int, delta: int)
+## A one-time teaching hint (shown once ever per key, queued by the HUD).
+signal onboarding_hint(key: String, text: String)
 signal unlock_purchased(unlock_id: String)
 signal station_upgraded(station_id: String, level: int)
 signal robot_upgraded(staff_id: String, level: int)

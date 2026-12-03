@@ -41,6 +41,7 @@
     { "id": "combo", "name": "Combo Station", "model": "combo_station", "product": "blizzard_bowl", "time": 2.0, "unlock_cost": 20000, "capacity": 6, "inputs": ["snow_ramen", "lava_cocoa"], "input_capacity": 6 }
   ],
   "station_upgrades_after": "freezer",
+  "station_level_cost_multiplier": 0.09,
   "customers": [
     { "id": "blorp", "name": "Blorp", "weight": 4, "trait": "Patient. Small tips.", "lore": "Blorps are 98% jelly and 2% optimism. They will wait for a burger until the heat death of the universe, then tip you a shiny pebble.", "items": [1, 1], "orders": "single", "patience": 40, "tip": [0.0, 0.1], "unlock_after": null },
     { "id": "shiverling", "name": "Shiverling", "weight": 3, "trait": "Only orders hot food. Tips 50% if it's still warm.", "lore": "Shiverlings have never once been warm. They travel in blankets, dream of soup, and will hug any mug you put in front of them.", "items": [1, 1], "orders": "hot", "patience": 35, "tip": [0.0, 0.0], "warm_tip": 0.5, "unlock_after": null },

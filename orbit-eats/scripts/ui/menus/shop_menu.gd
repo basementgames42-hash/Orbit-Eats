@@ -23,7 +23,7 @@ func _build() -> void:
 		add_section("No forced ads")
 		_product_card(ads)
 	add_section("Star Gems")
-	content.add_child(make_label("You have %d Star Gems. Spend them to stretch your ×2 earnings boost." % GameState.gems, &"MutedLabel", true))
+	content.add_child(make_label("You have %d Star Gems. Spend them on ×2 boost time and Gear Crates." % GameState.gems, &"MutedLabel", true))
 	for p: Dictionary in IAPManager.products():
 		if IAPManager.is_consumable(p["id"]):
 			_product_card(p)

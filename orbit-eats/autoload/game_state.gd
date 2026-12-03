@@ -9,6 +9,8 @@ extends Node
 
 var credits: int = 0
 var gems: int = 0                       # Star Gems: premium currency, never reset
+var gear: Dictionary = {}               # Captain Gear: item id -> {"level", "copies"} (never reset)
+var gear_equipped: Dictionary = {}      # gear slot -> item id
 var current_planet: String = "moon"
 var visited: Array = []                 # planet ids in the order first reached
 var planets: Dictionary = {}            # planet_id -> per-planet state
@@ -106,6 +108,8 @@ func _ready() -> void:
 func reset() -> void:
 	credits = int(BalanceDB.get_global("starting_credits", 0))
 	gems = int(BalanceDB.get_global("gems", {}).get("starting", 0))
+	gear = {}
+	gear_equipped = {}
 	planets = {}
 	current_planet = BalanceDB.first_planet_id()
 	visited = [current_planet]
@@ -208,6 +212,8 @@ func to_dict() -> Dictionary:
 		"planets": planet_data,
 		"credits": credits,
 		"gems": gems,
+		"gear": gear,
+		"gear_equipped": gear_equipped,
 		"discovered_recipes": discovered_recipes.keys(),
 		"captain_levels": captain_levels,
 		"codex_seen": codex_seen.keys(),
@@ -291,6 +297,18 @@ func from_dict(d: Dictionary) -> void:
 	_grant_free_entries()
 	credits = int(d.get("credits", credits))
 	gems = int(d.get("gems", gems))
+	gear = {}
+	var g: Variant = d.get("gear", {})
+	if g is Dictionary:
+		for id in g:
+			if g[id] is Dictionary:
+				gear[str(id)] = {"level": int(g[id].get("level", 1)), "copies": int(g[id].get("copies", 0))}
+	gear_equipped = {}
+	var ge: Variant = d.get("gear_equipped", {})
+	if ge is Dictionary:
+		for slot in ge:
+			if gear.has(str(ge[slot])):
+				gear_equipped[str(slot)] = str(ge[slot])
 	for id in d.get("discovered_recipes", []):
 		discovered_recipes[str(id)] = true
 	captain_levels.merge(_int_values(d.get("captain_levels", {})), true)
@@ -521,7 +539,9 @@ func station_milestone_at(level: int) -> Dictionary:
 ## Price of going from `level` to `level + 1` (before any partial pad payment).
 func station_level_cost(station_id: String, level: int) -> int:
 	var cfg := BalanceDB.get_station(station_id)
-	var base := float(cfg.get("upgrade_base_cost", cfg.get("unlock_cost", 0)))
+	# Each planet scales its level prices (tuned with tools/pacing_sim.gd).
+	var base := float(cfg.get("upgrade_base_cost", cfg.get("unlock_cost", 0))) \
+		* float(BalanceDB.get_planet_value("station_level_cost_multiplier", 1.0))
 	var growth := float(_station_levels_cfg().get("cost_growth", 1.08))
 	return discounted(maxi(1, roundi(base * pow(growth, level - 1))))
 
@@ -587,7 +607,7 @@ func station_time_multiplier(station_id: String) -> float:
 	for m: Dictionary in station_milestones():
 		if int(m["level"]) <= station_level(station_id) and m["effect"] == "time":
 			mod += float(m["value"])
-	return maxf(0.1, 1.0 + mod) / (1.0 + franchise_value("cook_speed"))
+	return maxf(0.1, 1.0 + mod) / ((1.0 + franchise_value("cook_speed")) * (1.0 + Gear.bonus("cook_speed")))
 
 
 ## Pile capacity after "capacity" milestones (they set a new size).
@@ -695,8 +715,11 @@ func buy_robot_upgrade(staff_id: String) -> bool:
 	return true
 
 
-## True if any captain or robot upgrade is affordable right now (HUD badge).
+## True if any captain or robot upgrade is affordable right now, or a gear
+## item can level up (HUD badge).
 func any_upgrade_affordable() -> bool:
+	if Gear.any_level_up():
+		return true
 	for stat: String in captain_levels:
 		var c := captain_upgrade_cost(stat)
 		if c >= 0 and c <= credits:

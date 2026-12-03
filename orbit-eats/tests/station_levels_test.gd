@@ -30,8 +30,10 @@ func _ready() -> void:
 func _run() -> void:
 	# --- Pure maths ---
 	check(GameState.station_level("grill") == 1, "stations start at Lv 1")
-	check(GameState.station_level_cost("grill", 1) == 100, "Lv 1 -> 2 costs the base upgrade cost")
-	check(GameState.station_level_cost("grill", 2) == 108, "costs grow by cost_growth per level")
+	var mult := float(BalanceDB.get_planet_value("station_level_cost_multiplier", 1.0))
+	var ppl := float(BalanceDB.get_global("station_levels", {}).get("price_per_level", 0.1))
+	check(GameState.station_level_cost("grill", 1) == maxi(1, roundi(100 * mult)), "Lv 1 -> 2 costs the base cost × the planet's multiplier")
+	check(GameState.station_level_cost("combo", 10) == roundi(4000 * mult * pow(1.08, 9)), "costs grow by cost_growth per level")
 	check(is_equal_approx(GameState.product_price_multiplier("space_burger"), 1.0), "Lv 1 price ×1")
 
 	GameState.station_levels["grill"] = 4
@@ -41,7 +43,7 @@ func _run() -> void:
 	GameState.station_levels["grill"] = 10
 	check(GameState.station_capacity("grill", 6) == 10, "Lv 10 milestone: pile of 10")
 	GameState.station_levels["grill"] = 25
-	check(is_equal_approx(GameState.product_price_multiplier("space_burger"), (1.0 + 0.06 * 24) * 2.0),
+	check(is_equal_approx(GameState.product_price_multiplier("space_burger"), (1.0 + ppl * 24) * 2.0),
 		"Lv 25: per-level price plus the ×2 milestone")
 	check(int(GameState.next_station_milestone("grill")["level"]) == 40, "next milestone after 25 is 40")
 	GameState.station_levels["grill"] = GameState.station_max_level()

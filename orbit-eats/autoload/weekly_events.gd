@@ -16,10 +16,16 @@ const WEEK := 604800
 
 ## Debug menu: skip ahead to later weeks' events (not saved).
 var debug_week_offset: int = 0
+## No event runs while true. Automated tests (except weekly_test) set it, so
+## their payments and spawns don't change with the real calendar week.
+var suppressed: bool = false
 var _announced_week: int = -1
 
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_args():
+		if arg.begins_with("res://tests/") and not arg.contains("weekly_test"):
+			suppressed = true
 	EventBus.customer_served.connect(_on_customer_served)
 	EventBus.twist_success.connect(func(id: String) -> void:
 		if id == "hot_food":
@@ -49,7 +55,7 @@ func seconds_left() -> int:
 ## This week's event definition (empty if none are configured).
 func current() -> Dictionary:
 	var events: Array = _cfg().get("events", [])
-	if events.is_empty():
+	if events.is_empty() or suppressed:
 		return {}
 	return events[posmod(week_index(), events.size())]
 

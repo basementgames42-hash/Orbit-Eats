@@ -30,6 +30,7 @@ const TOAST_TIME := 2.2
 @onready var credits_menu: CreditsMenu = %CreditsMenu
 @onready var quests_menu: QuestsMenu = %QuestsMenu
 @onready var boost_menu: BoostMenu = %BoostMenu
+@onready var gear_menu: GearMenu = %GearMenu
 @onready var hint_bubble: Control = %HintBubble
 @onready var title_screen: Control = %TitleScreen
 @onready var tutorial_panel: Control = %TutorialPanel
@@ -85,9 +86,12 @@ func _ready() -> void:
 	AdsManager.rewarded_ready_changed.connect(func(_ok: bool) -> void: _update_ad_buttons())
 	EventBus.boost_changed.connect(_update_ad_buttons)
 	%BoostButton.pressed.connect(func() -> void: open_menu(boost_menu))
-	EventBus.gems_changed.connect(func(_g: int, _d: int) -> void:
+	EventBus.gems_changed.connect(func(_g: int, d: int) -> void:
 		_update_gems()
-		_update_ad_buttons())
+		_update_ad_buttons()
+		if d > 0:
+			_onboard("gems", "Star Gems! Spend them on ×2 boost time or Gear Crates (Upgrades → Gear)."))
+	EventBus.onboarding_hint.connect(_onboard)
 	%VipOffer.pressed.connect(_watch_vip)
 	for sig: Signal in [EventBus.codex_viewed, EventBus.unlock_purchased,
 			EventBus.captain_upgraded, EventBus.robot_upgraded]:
@@ -236,6 +240,41 @@ func _pulse_coin_icon() -> void:
 	create_tween().tween_property(coin_icon, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## One-time teaching hints, queued so they never cover each other, the
+## tutorial or a menu. Each key shows once ever (GameState.hints_seen).
+const ONBOARD_SECONDS := 4.5
+var _onboard_queue: Array[String] = []
+var _onboard_busy: bool = false
+## Onboarding hints stay off when saving is off (tests), unless a test
+## turns this on, so they don't land in the middle of other hint checks.
+var onboarding_in_tests: bool = false
+
+
+func _onboard(key: String, text: String) -> void:
+	var seen_key := "onboard_" + key
+	if GameState.hints_seen.has(seen_key) or not GameState.tutorial_done:
+		return
+	if not SaveManager.enabled and not onboarding_in_tests:
+		return
+	GameState.hints_seen[seen_key] = true
+	_onboard_queue.append(text)
+	if not _onboard_busy:
+		_next_onboard()
+
+
+func _next_onboard() -> void:
+	if _onboard_queue.is_empty():
+		_onboard_busy = false
+		return
+	_onboard_busy = true
+	# Wait until play is running and no other hint is up.
+	while get_tree().paused or hint_bubble.visible:
+		await get_tree().create_timer(0.5, true).timeout
+	show_hint(_onboard_queue.pop_front(), ONBOARD_SECONDS)
+	await get_tree().create_timer(ONBOARD_SECONDS + 0.8, true).timeout
+	_next_onboard()
+
+
 func show_hint(text: String, duration: float) -> void:
 	%HintLabel.text = text
 	hint_bubble.visible = true
@@ -254,7 +293,9 @@ func show_hint(text: String, duration: float) -> void:
 # --- Menus -----------------------------------------------------------------
 
 func _setup_menus() -> void:
-	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, galaxy_menu, franchise_menu, shop_menu, credits_menu, quests_menu, boost_menu] as Array[MenuPanel]
+	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, galaxy_menu, franchise_menu, shop_menu, credits_menu, quests_menu, boost_menu, gear_menu] as Array[MenuPanel]
+	upgrades_menu.gear_requested.connect(open_menu.bind(gear_menu))
+	Gear.changed.connect(_update_badges)
 	%QuestsButton.pressed.connect(open_menu.bind(quests_menu))
 	Daily.changed.connect(_update_badges)
 	recap_menu.closed.connect(_maybe_show_login)
@@ -424,6 +465,8 @@ func _update_ad_buttons() -> void:
 	var boost: Button = %BoostButton
 	boost.visible = ready or left > 0 or _gems_can_boost()
 	boost.disabled = false
+	if boost.visible:
+		_onboard("boost", "Tap ×2 Boost to double your earnings. Watch a video or spend Star Gems, and the time stacks!")
 	boost.text = ("×2\n%s" % format_clock(left)) if left > 0 else "×2\nBoost"
 	_set_boost_pulse(boost.visible and left <= 0)
 	%WatchAd.visible = ready
@@ -699,7 +742,33 @@ static func format_duration(seconds: float) -> String:
 	return "%dm" % m
 
 
+const SHORT_FROM := 100000
+const SHORT_UNITS := ["", "K", "M", "B", "T", "Qa", "Qi"]
+
+
+## Numbers for display: "12,345" below 100,000, then short with three
+## significant digits ("123K", "1.23M", "45.6B").
 static func format_number(n: int) -> String:
+	if absi(n) < SHORT_FROM:
+		return format_full(n)
+	var v := absf(float(n))
+	var unit := 0
+	while v >= 1000.0 and unit < SHORT_UNITS.size() - 1:
+		v /= 1000.0
+		unit += 1
+	# Round down so "999.9K" never shows as "1000K".
+	var text: String
+	if v >= 100.0:
+		text = str(floori(v))
+	elif v >= 10.0:
+		text = ("%.1f" % (floorf(v * 10.0) / 10.0)).rstrip("0").rstrip(".")
+	else:
+		text = ("%.2f" % (floorf(v * 100.0) / 100.0)).rstrip("0").rstrip(".")
+	return ("-" if n < 0 else "") + text + SHORT_UNITS[unit]
+
+
+## Always the full number with thousands separators.
+static func format_full(n: int) -> String:
 	var s := str(absi(n))
 	var out := ""
 	while s.length() > 3:

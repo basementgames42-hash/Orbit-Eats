@@ -60,6 +60,7 @@
     { "id": "combo", "name": "Combo Station", "model": "combo_station", "product": "storm_platter", "time": 2.0, "unlock_cost": 80000, "capacity": 6, "inputs": ["puff_pizza", "comet_wings"], "input_capacity": 6 }
   ],
   "station_upgrades_after": "vapour",
+  "station_level_cost_multiplier": 0.16,
   "customers": [
     { "id": "floatling", "name": "Floatling", "weight": 4, "trait": "Drifts between platforms, so it may order from any counter.", "lore": "Floatlings are mostly jelly, partly glass and entirely calm. They go wherever the breeze takes them, which is usually towards pizza.", "items": [1, 2], "orders": "any", "patience": 35, "tip": [0.0, 0.1], "any_counter": true, "floats": true, "unlock_after": null },
     { "id": "shiverling", "name": "Shiverling", "weight": 2.5, "trait": "Only orders hot food. Tips 50% if it's still warm.", "lore": "This Shiverling took a holiday somewhere warmer. It is now cold at a much higher altitude, and somehow still wearing the blanket.", "items": [1, 1], "orders": "hot", "patience": 30, "tip": [0.0, 0.0], "warm_tip": 0.5, "unlock_after": null },

@@ -6,6 +6,40 @@
     "per_star_token": 5,
     "quest_bonus": 5
   },
+  "gear": {
+    "slots": [
+      { "id": "tool", "name": "Tool" },
+      { "id": "outfit", "name": "Outfit" },
+      { "id": "gadget", "name": "Gadget" }
+    ],
+    "rarities": [
+      { "id": "common", "name": "Common", "color": "#B8C4CC" },
+      { "id": "rare", "name": "Rare", "color": "#4EA8DE" },
+      { "id": "epic", "name": "Epic", "color": "#9B5DE5" },
+      { "id": "legendary", "name": "Legendary", "color": "#FFC93C" }
+    ],
+    "max_level": 10,
+    "level_growth": 0.25,
+    "copies_to_level": [1, 2, 3, 4, 5, 6, 8, 10, 12],
+    "items": [
+      { "id": "rusty_spatula", "name": "Rusty Spatula", "slot": "tool", "rarity": "common", "effect": "cook_speed", "value": 0.05 },
+      { "id": "chrome_ladle", "name": "Chrome Ladle", "slot": "tool", "rarity": "rare", "effect": "tips", "value": 0.1 },
+      { "id": "plasma_whisk", "name": "Plasma Whisk", "slot": "tool", "rarity": "epic", "effect": "cook_speed", "value": 0.15 },
+      { "id": "golden_spatula", "name": "Golden Spatula", "slot": "tool", "rarity": "legendary", "effect": "income", "value": 0.25 },
+      { "id": "comfy_sneakers", "name": "Comfy Sneakers", "slot": "outfit", "rarity": "common", "effect": "move_speed", "value": 0.05 },
+      { "id": "pocket_apron", "name": "Pocket Apron", "slot": "outfit", "rarity": "rare", "effect": "carry", "value": 1 },
+      { "id": "jet_boots", "name": "Jet Boots", "slot": "outfit", "rarity": "epic", "effect": "move_speed", "value": 0.15 },
+      { "id": "star_chef_coat", "name": "Star Chef Coat", "slot": "outfit", "rarity": "legendary", "effect": "income", "value": 0.2 },
+      { "id": "pocket_abacus", "name": "Pocket Abacus", "slot": "gadget", "rarity": "common", "effect": "offline", "value": 0.1 },
+      { "id": "robo_remote", "name": "Robo Remote", "slot": "gadget", "rarity": "rare", "effect": "robot_speed", "value": 0.1 },
+      { "id": "vip_pager", "name": "VIP Pager", "slot": "gadget", "rarity": "epic", "effect": "vip_chance", "value": 0.4 },
+      { "id": "time_crystal", "name": "Time Crystal", "slot": "gadget", "rarity": "legendary", "effect": "offline", "value": 0.5 }
+    ],
+    "crates": [
+      { "id": "gear_crate", "name": "Gear Crate", "gems": 30, "odds": { "common": 70, "rare": 25, "epic": 4.5, "legendary": 0.5 } },
+      { "id": "super_crate", "name": "Super Crate", "gems": 90, "odds": { "rare": 75, "epic": 21, "legendary": 4 } }
+    ]
+  },
   "planets": [
     { "id": "moon", "name": "Moon Base Diner", "available": true },
     { "id": "ice", "name": "Frostbite Station", "available": true },
@@ -116,7 +150,7 @@
   "station_levels": {
     "max_level": 100,
     "cost_growth": 1.08,
-    "price_per_level": 0.06,
+    "price_per_level": 0.1,
     "milestones": [
       { "level": 5, "effect": "time", "value": -0.25, "label": "Faster" },
       { "level": 10, "effect": "capacity", "value": 10, "label": "Bigger pile" },
@@ -242,6 +276,7 @@
       { "type": "staff_boost", "weight": 2 },
       { "type": "gems", "amount": 5, "weight": 3 },
       { "type": "gems", "amount": 20, "weight": 0.7 },
+      { "type": "gear_crate", "weight": 1.0 },
       { "type": "star_token", "amount": 1, "weight": 0.5 }
     ]
   }

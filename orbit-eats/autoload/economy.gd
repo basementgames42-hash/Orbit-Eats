@@ -56,6 +56,7 @@ func customer_payment(species: Dictionary, served: Array, time_waited: float) ->
 		tip = maxf(tip, float(species["warm_tip"])) if all_warm else tip
 	if rush_active:
 		tip *= float(BalanceDB.get_planet_value("rush", {}).get("tip_multiplier", 1.0))
+	tip *= 1.0 + Gear.bonus("tips")
 	var weekly := float(WeeklyEvents.modifier("pay_multiplier", 1.0))
 	return maxi(1, roundi(base * (1.0 + tip) * income_multiplier() * weekly))
 
@@ -102,14 +103,14 @@ func staff_boost_seconds_left() -> int:
 ## franchise boost.
 func income_multiplier() -> float:
 	var ad := float(BalanceDB.get_global("ads", {}).get("boost_multiplier", 2.0)) if boost_seconds_left() > 0 else 1.0
-	return ad * (1.0 + GameState.franchise_value("income"))
+	return ad * (1.0 + GameState.franchise_value("income")) * (1.0 + Gear.bonus("income"))
 
 
 ## Robot speed multiplier: the staff boost while it runs, times the Turbo
 ## Robots franchise boost.
 func staff_speed_multiplier() -> float:
 	var ad := float(BalanceDB.get_global("ads", {}).get("staff_boost_multiplier", 1.5)) if staff_boost_seconds_left() > 0 else 1.0
-	return ad * (1.0 + GameState.franchise_value("robot_speed"))
+	return ad * (1.0 + GameState.franchise_value("robot_speed")) * (1.0 + Gear.bonus("robot_speed"))
 
 
 ## A planet's offline earnings cap in hours (plus the Night Shift boost).
@@ -192,7 +193,7 @@ func offline_earnings(seconds_away: float) -> int:
 		var rate := float(GameState.planets[planet_id]["avg_income"]) * float(cfg.get("income_ratio", 0.3))
 		var paid_min := minutes + minf(boosted_min, minutes) * extra
 		total += rate * paid_min * (1.0 if planet_id == GameState.current_planet else share)
-	return floori(total)
+	return floori(total * (1.0 + Gear.bonus("offline")))
 
 
 ## How much of the time away a ×2 boost was running (boost_until is a

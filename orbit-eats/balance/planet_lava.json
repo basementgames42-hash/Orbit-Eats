@@ -69,6 +69,7 @@
     { "id": "combo", "name": "Combo Station", "model": "combo_station", "product": "eruption_feast", "time": 2.0, "unlock_cost": 350000, "capacity": 6, "inputs": ["ember_steak", "volcano_pie"], "input_capacity": 6 }
   ],
   "station_upgrades_after": "press",
+  "station_level_cost_multiplier": 0.43,
   "customers": [
     { "id": "emberkin", "name": "Emberkin", "weight": 4, "trait": "A local regular. Orders 1–2 items.", "lore": "Emberkin are small rocks with big opinions about steak. They glow brighter when they're happy, which is why the lights flicker at lunchtime.", "items": [1, 2], "orders": "any", "patience": 35, "tip": [0.0, 0.1], "unlock_after": null },
     { "id": "rockjaw", "name": "Rockjaw", "weight": 2, "trait": "Slow and very patient, but only comes in when there's a seat.", "lore": "A Rockjaw once waited three centuries for a table and called it 'a lovely afternoon'. Please don't rush it. You can't, anyway.", "items": [3, 3], "orders": "any", "patience": 45, "tip": [0.1, 0.2], "needs_seat": true, "walk_speed": 1.3, "unlock_after": "fire_oven" },

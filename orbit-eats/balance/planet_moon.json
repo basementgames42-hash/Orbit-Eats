@@ -21,6 +21,7 @@
     { "id": "combo", "name": "Combo Station", "product": "moon_meal", "time": 2.0, "unlock_cost": 4000, "capacity": 6, "inputs": ["space_burger", "moon_fries"], "input_capacity": 6 }
   ],
   "station_upgrades_after": "soda",
+  "station_level_cost_multiplier": 0.04,
   "customers": [
     { "id": "blorp", "trait": "Patient. Small tips.", "lore": "Blorps are 98% jelly and 2% optimism. They will wait for a burger until the heat death of the universe, then tip you a shiny pebble.", "weight": 5, "name": "Blorp", "items": [1, 1], "orders": "single", "patience": 40, "tip": [0.0, 0.1], "unlock_after": null },
     { "id": "zipper", "trait": "Impatient. Big tip if served in under 8 s.", "lore": "Zippers run on static electricity and spite. Keep one waiting and it will vibrate clean out of its sneakers.", "weight": 3, "name": "Zipper", "items": [1, 2], "orders": "any", "patience": 15, "tip": [0.5, 0.5], "fast_serve_time": 8.0, "unlock_after": "soda" },

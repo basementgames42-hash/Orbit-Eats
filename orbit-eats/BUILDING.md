@@ -46,6 +46,18 @@ active account. The last synced commit is kept in `refs/basement/synced`; to
 set the mirror up on another PC, fetch `Alon` into a local branch and point
 that ref at the matching `main` commit.
 
+## Pacing simulator
+
+```
+godot --headless --path . -s res://tools/pacing_sim.gd -- --no-save [--payback=600] [--fit]
+```
+
+Models each planet's economy (arrivals, cooking and delivery limits, prices,
+tips, seating, rushes, hot food) and reports how long a smart player takes
+per unlock, with and without station levels, against the design targets.
+`--fit` searches each planet's `station_level_cost_multiplier`. Use it after
+changing prices, costs, spawn rates or station levels.
+
 ## Android (debug APK)
 
 ```
@@ -68,7 +80,7 @@ godot --headless --path . res://tests/<name>.tscn
 ```
 
 `smoke_test`, `unlock_test`, `robot_test`, `save_test`, `menu_test`,
-`twist_test`, `ads_test`, `boot_test`, `planet_test`, `gas_test`, `lava_test`, `franchise_test`, `weekly_test`, `wardrobe_test`, `shop_test`, `daily_test`. Saving and analytics files are disabled
+`twist_test`, `ads_test`, `boot_test`, `planet_test`, `gas_test`, `lava_test`, `franchise_test`, `weekly_test`, `wardrobe_test`, `shop_test`, `daily_test`, `station_levels_test`, `gems_boost_test`, `gear_test`. Saving and analytics files are disabled
 for anything under `res://tests/`.
 
 ## Regenerating placeholder audio

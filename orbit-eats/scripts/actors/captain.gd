@@ -41,6 +41,7 @@ func _ready() -> void:
 	_use_art_model()
 	EventBus.joystick_input.connect(func(v: Vector2) -> void: _joystick = v)
 	EventBus.captain_upgraded.connect(func(_s: String, _l: int) -> void: _apply_stats())
+	Gear.changed.connect(_apply_stats)
 	# Movement twists (ice floors, low gravity...) adjust the captain's velocity.
 	for m: TwistModule in TwistManager.modules.values():
 		if m.has_method("modify_velocity"):
@@ -72,9 +73,10 @@ func _on_cosmetics_changed() -> void:
 
 func _apply_stats() -> void:
 	var cfg: Dictionary = BalanceDB.get_global("captain", {})
-	move_speed = GameState.captain_stat("move_speed")
+	# Captain Gear adds on top of upgrades (Jet Boots, Pocket Apron...).
+	move_speed = GameState.captain_stat("move_speed") * (1.0 + Gear.bonus("move_speed"))
 	pickup_time = GameState.captain_stat("pickup_time")
-	carry.capacity = roundi(GameState.captain_stat("carry_capacity"))
+	carry.capacity = roundi(GameState.captain_stat("carry_capacity") + Gear.bonus("carry"))
 	acceleration = float(cfg.get("acceleration", acceleration))
 	turn_speed = float(cfg.get("turn_speed", turn_speed))
 

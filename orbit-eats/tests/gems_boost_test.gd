@@ -92,10 +92,12 @@ func _run() -> void:
 	GameState.reset()
 	_skip_first_launch()
 	GameState.star_tokens = 100
-	check(GameState.station_level_cost("grill", 1) == 100, "full price before Bulk Deals")
+	var full_level := GameState.station_level_cost("combo", 20)
+	check(GameState.discounted(1000) == 1000, "full price before Bulk Deals")
 	GameState.buy_franchise_boost("bulk_deals")
 	GameState.buy_franchise_boost("bulk_deals")
-	check(GameState.discounted(1000) == 900 and GameState.station_level_cost("grill", 1) == 90, "Bulk Deals Lv 2: 10% off")
+	check(GameState.discounted(1000) == 900 and GameState.station_level_cost("combo", 20) == roundi(full_level * 0.9),
+		"Bulk Deals Lv 2: 10% off unlocks and station levels")
 	GameState.buy_franchise_boost("hot_kitchens")
 	check(is_equal_approx(GameState.station_time_multiplier("grill"), 1.0 / 1.1), "Hot Kitchens Lv 1: cooks 10% faster")
 	GameState.buy_franchise_boost("vip_lounge")

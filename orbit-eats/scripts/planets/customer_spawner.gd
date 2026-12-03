@@ -107,7 +107,7 @@ func _seat_free() -> bool:
 func _weight(sp: Dictionary) -> float:
 	var w := float(sp.get("weight", 1.0))
 	if sp.has("ad_tip_multiplier"):
-		w *= float(WeeklyEvents.modifier("vip_weight", 1.0)) * (1.0 + GameState.franchise_value("vip_chance"))
+		w *= float(WeeklyEvents.modifier("vip_weight", 1.0)) * (1.0 + GameState.franchise_value("vip_chance")) * (1.0 + Gear.bonus("vip_chance"))
 	return w
 
 

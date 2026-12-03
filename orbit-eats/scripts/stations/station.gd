@@ -60,6 +60,7 @@ func _ready() -> void:
 	EventBus.franchise_changed.connect(func() -> void:  # Hot Kitchens / Bulk Deals
 		_apply_level()
 		_refresh_upgrade_pad())
+	Gear.changed.connect(_apply_level)  # cooking-speed gear
 	_build_level_badge()
 	_apply_level()
 	_set_active(GameState.is_unlocked(station_id))
@@ -226,6 +227,8 @@ func _refresh_upgrade_pad() -> void:
 	upgrade_pad.setup(GameState.station_level_cost(station_id, level), _pad_title(level + 1))
 	if not upgrade_pad.visible:
 		upgrade_pad.show_pad()
+		EventBus.onboarding_hint.emit("station_levels",
+			"Stand on the blue pad by a station to level it up. Keep standing to buy more levels!")
 
 
 ## The pad is fully paid: add a level. A captain still standing on it keeps
