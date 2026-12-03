@@ -14,10 +14,9 @@ config/name="Orbit Eats"
 config/version="0.11.0"
 run/main_scene="res://scenes/boot/boot.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://assets/icon/icon_512.png"
 boot_splash/bg_color=Color(0.0784314, 0.0862745, 0.168627, 1)
-boot_splash/stretch_mode=1
 boot_splash/image="res://assets/icon/boot_splash.png"
+config/icon="res://assets/icon/icon_512.png"
 
 [autoload]
 
@@ -59,6 +58,4 @@ pointing/emulate_touch_from_mouse=true
 
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="mobile"
-renderer/rendering_method.mobile="mobile"
-renderer/rendering_method.web="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
