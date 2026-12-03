@@ -76,19 +76,25 @@ func _run() -> void:
 	check(not Analytics.events_named("session_start").is_empty(), "session_start logged")
 	check(not Analytics.events_named("planet_reached").is_empty(), "planet_reached logged on first visit")
 
-	# --- Boost (×2 earnings for 2 minutes) ---
+	# --- Boost (×2 earnings, +3 minutes per ad) ---
 	await _wait_ready()
 	check(AdsManager.is_rewarded_ready() and boost.visible, "boost button shows once an ad is loaded")
 	var base := Economy.customer_payment({"tip": [0, 0]}, [{"product": "cosmic_soda"}], 0.0)
 	boost.pressed.emit()
 	await _frames(2)
+	check(hud.boost_menu.is_open(), "the boost button opens the Boost menu")
+	(hud.boost_menu.find_child("WatchAd", true, false) as Button).pressed.emit()
+	await _frames(2)
 	check(mock.is_showing() and get_tree().paused, "watching an ad covers the screen and pauses")
 	await _shot("mock_ad")
 	await _seconds(mock.ad_seconds + 0.3)
+	hud.boost_menu.close()
+	await _frames(2)
 	check(not mock.is_showing() and not get_tree().paused, "ad closes and the game resumes")
 	check(is_equal_approx(Economy.income_multiplier(), 2.0), "boost doubles earnings")
+	check(Economy.boost_seconds_left() > 170 and Economy.boost_seconds_left() <= 180, "one ad gives 3 minutes")
 	check(Economy.customer_payment({"tip": [0, 0]}, [{"product": "cosmic_soda"}], 0.0) == base * 2, "payments are doubled while boosted")
-	check(boost.disabled and boost.text.contains(":"), "boost button shows a countdown (%s)" % boost.text.replace("\n", " "))
+	check(boost.text.contains(":"), "boost button shows a countdown (%s)" % boost.text.replace("\n", " "))
 	check(GameState.to_dict()["boost_until"] > 0, "boost end time is saved")
 	var ad_events := Analytics.events_named("ad_watched")
 	check(not ad_events.is_empty() and ad_events.back()["params"]["placement"] == "boost", "ad_watched logged with its placement")
@@ -110,7 +116,14 @@ func _run() -> void:
 	# --- No fill hides ad buttons ---
 	mock.fill = false
 	await _frames(2)
-	check(not boost.visible, "no ad loaded: boost button hidden")
+	check(boost.visible, "no ad loaded but gems to spend: boost button stays")
+	var gems_kept := GameState.gems
+	GameState.gems = 0
+	EventBus.gems_changed.emit(0, -gems_kept)
+	await _frames(2)
+	check(not boost.visible, "no ad loaded and no gems: boost button hidden")
+	GameState.gems = gems_kept
+	EventBus.gems_changed.emit(gems_kept, gems_kept)
 	SaveManager.pending_offline = 100
 	hud._show_welcome(100, 3600)
 	await _frames(2)

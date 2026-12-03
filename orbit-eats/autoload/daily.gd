@@ -80,19 +80,46 @@ func credits_for(minutes: float) -> int:
 
 
 func reward_text(r: Dictionary) -> String:
+	var t := ""
 	match str(r.get("type", "")):
 		"credits":
-			return MenuPanel.money(credits_for(float(r.get("minutes", 5))))
+			t = MenuPanel.money(credits_for(float(r.get("minutes", 5))))
 		"boost":
-			return "×2 earnings boost"
+			t = "×2 earnings boost"
 		"staff_boost":
-			return "Robot speed boost"
+			t = "Robot speed boost"
+		"gems":
+			return "%d Star Gems" % int(r.get("amount", 0))
 		"star_token":
-			var t := "★ %d Star Token" % int(r.get("amount", 1))
+			t = "★ %d Star Token" % int(r.get("amount", 1))
 			if int(r.get("crate", 0)) > 0:
 				t += " + Mystery Crate roll"
-			return t
-	return ""
+	# Any reward can carry bonus gems on top.
+	if int(r.get("gems", 0)) > 0:
+		t += " + %d Star Gems" % int(r["gems"])
+	return t
+
+
+## A few words for the small login-track cells ("₡200", "×2 boost",
+## "★1 + crate + 20 gems").
+func reward_short(r: Dictionary) -> String:
+	var t := ""
+	match str(r.get("type", "")):
+		"credits":
+			t = MenuPanel.money(credits_for(float(r.get("minutes", 5))))
+		"boost":
+			t = "×2 boost"
+		"staff_boost":
+			t = "Robot boost"
+		"gems":
+			return "%d gems" % int(r.get("amount", 0))
+		"star_token":
+			t = "★%d" % int(r.get("amount", 1))
+			if int(r.get("crate", 0)) > 0:
+				t += " + crate"
+	if int(r.get("gems", 0)) > 0:
+		t += " + %d gems" % int(r["gems"])
+	return t
 
 
 ## Applies a reward and returns what was given, for a toast.
@@ -105,9 +132,13 @@ func grant(r: Dictionary) -> String:
 			Economy.start_boost()
 		"staff_boost":
 			Economy.start_staff_boost()
+		"gems":
+			GameState.add_gems(int(r.get("amount", 0)))
 		"star_token":
 			GameState.star_tokens += int(r.get("amount", 1))
 			state()["crate_bonus"] = int(state().get("crate_bonus", 0)) + int(r.get("crate", 0))
+	if str(r.get("type", "")) != "gems":
+		GameState.add_gems(int(r.get("gems", 0)))
 	return text
 
 
@@ -197,12 +228,13 @@ func all_quests_claimed() -> bool:
 	return not qs.is_empty() and qs.all(func(q: Dictionary) -> bool: return q.get("claimed", false))
 
 
-## Finishing all three quests earns a Mystery Crate roll.
+## Finishing all three quests earns a Mystery Crate roll and a few Star Gems.
 func claim_bonus() -> bool:
 	if not all_quests_claimed() or state().get("bonus_claimed", false):
 		return false
 	state()["bonus_claimed"] = true
 	state()["crate_bonus"] = int(state().get("crate_bonus", 0)) + 1
+	GameState.add_gems(int(BalanceDB.get_global("gems", {}).get("quest_bonus", 0)))
 	changed.emit()
 	return true
 

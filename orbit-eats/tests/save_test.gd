@@ -68,7 +68,7 @@ func _run() -> void:
 	SaveManager.pending_offline = 0
 	check(SaveManager.load_game(), "load_game() succeeds")
 	check(_normalised() == before, "every saved field round-trips")
-	check(GameState.is_unlocked("table_2") and GameState.station_tier("grill") == 1 \
+	check(GameState.is_unlocked("table_2") and GameState.station_level("grill") == 2 \
 		and GameState.robot_level("waiter_bot") == 1 and GameState.pad_paid.get("waiter_bot") == 300,
 		"unlocks, tiers, robot levels and partial pad payments restored")
 	check(SaveManager.pending_offline == 0, "no offline payout right after saving")

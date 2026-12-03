@@ -33,6 +33,7 @@ var _cfg: Dictionary
 var _cook: Node3D = null
 var _cook_boost: float = 1.0
 var _cook_low_fraction: float = 0.5
+var _level_badge: Label3D
 
 
 func _ready() -> void:
@@ -50,11 +51,17 @@ func _ready() -> void:
 	visual_root.add_child(ModelFactory.station(station_id))
 	zone.carrier_tick.connect(_on_carrier_tick)
 	input_zone.carrier_tick.connect(_on_input_tick)
-	upgrade_pad.pad_id = "upgrade_" + station_id
+	upgrade_pad.pad_id = GameState.station_pad_id(station_id)
 	upgrade_pad.position.x = absf(upgrade_pad.position.x) * upgrade_pad_side
+	upgrade_pad.drain_time = float(BalanceDB.get_global("unlock_pad", {}).get("upgrade_drain_time", -1.0))
 	upgrade_pad.purchased.connect(_on_upgrade_purchased)
 	EventBus.unlock_purchased.connect(_on_unlock_purchased)
-	_apply_tier()
+	EventBus.station_upgraded.connect(_on_station_upgraded)
+	EventBus.franchise_changed.connect(func() -> void:  # Hot Kitchens / Bulk Deals
+		_apply_level()
+		_refresh_upgrade_pad())
+	_build_level_badge()
+	_apply_level()
 	_set_active(GameState.is_unlocked(station_id))
 
 
@@ -68,7 +75,7 @@ func _on_unlock_purchased(unlock_id: String) -> void:
 
 func _set_active(active: bool) -> void:
 	_active = active
-	for n: Node3D in [visual_root, pile_root, progress_bar, input_root]:
+	for n: Node3D in [visual_root, pile_root, progress_bar, input_root, _level_badge]:
 		n.visible = active
 	locked_tile.visible = not active
 	zone.visible = active
@@ -178,46 +185,71 @@ func has_cook() -> bool:
 	return _cook != null
 
 
-# --- Upgrades --------------------------------------------------------------
+# --- Levels ----------------------------------------------------------------
 
-func _tiers() -> Array:
-	return BalanceDB.get_global("station_upgrade_tiers", [])
+func _apply_level() -> void:
+	production_time = base_time * GameState.station_time_multiplier(station_id)
+	capacity = GameState.station_capacity(station_id, int(_cfg["capacity"]))
+	_level_badge.text = "Lv %d" % GameState.station_level(station_id)
 
 
-func _apply_tier() -> void:
-	var tier := GameState.station_tier(station_id)
-	production_time = base_time
-	capacity = int(_cfg["capacity"])
-	var time_mod := 0.0
-	for t: Dictionary in _tiers():
-		if int(t["tier"]) > tier:
-			continue
-		match t["effect"]:
-			"time":
-				time_mod += float(t["value"])
-			"capacity":
-				capacity = maxi(capacity, int(t["value"]))
-	production_time = base_time * maxf(0.1, 1.0 + time_mod)
+## A small "Lv N" tag floating above the progress bar.
+func _build_level_badge() -> void:
+	_level_badge = Label3D.new()
+	_level_badge.name = "LevelBadge"
+	_level_badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_level_badge.no_depth_test = true
+	_level_badge.pixel_size = 0.004
+	_level_badge.font_size = 72
+	_level_badge.outline_size = 16
+	_level_badge.outline_modulate = Palette.DARK
+	_level_badge.modulate = Palette.CREAM
+	_level_badge.position = progress_bar.position + Vector3.UP * 0.3
+	add_child(_level_badge)
+
+
+## Pad title: the level it buys, plus the milestone bonus if that level has one.
+func _pad_title(next_level: int) -> String:
+	var m := GameState.station_milestone_at(next_level)
+	if m.is_empty():
+		return "Lv %d" % next_level
+	return "Lv %d: %s" % [next_level, m.get("label", "")]
 
 
 func _refresh_upgrade_pad() -> void:
-	var tier := GameState.station_tier(station_id)
+	var level := GameState.station_level(station_id)
 	var gate: String = BalanceDB.get_planet_value("station_upgrades_after", "")
 	var gated := not gate.is_empty() and not GameState.is_unlocked(gate)
-	if not _active or gated or tier >= _tiers().size():
+	if not _active or gated or level >= GameState.station_max_level():
 		upgrade_pad.hide_pad()
 		return
-	var next: Dictionary = _tiers()[tier]
-	var base_cost := int(_cfg.get("upgrade_base_cost", _cfg.get("unlock_cost", 0)))
-	upgrade_pad.setup(roundi(base_cost * float(next["cost_multiplier"])), str(next.get("label", "Upgrade")))
+	upgrade_pad.setup(GameState.station_level_cost(station_id, level), _pad_title(level + 1))
 	if not upgrade_pad.visible:
 		upgrade_pad.show_pad()
 
 
+## The pad is fully paid: add a level. A captain still standing on it keeps
+## paying into the next level straight away.
 func _on_upgrade_purchased(_pad: UnlockPad) -> void:
 	GameState.upgrade_station(station_id)
-	_apply_tier()
-	var tier := GameState.station_tier(station_id)
-	EventBus.toast_requested.emit("%s upgraded: %s" % [_cfg.get("name", station_id), _tiers()[tier - 1].get("label", "")])
-	upgrade_pad.hide_pad()
-	get_tree().create_timer(0.4).timeout.connect(_refresh_upgrade_pad)
+
+
+## Fires for pad and menu purchases alike.
+func _on_station_upgraded(id: String, level: int) -> void:
+	if id != station_id:
+		return
+	_apply_level()
+	_refresh_upgrade_pad()
+	var badge_tw := _level_badge.create_tween()
+	_level_badge.scale = Vector3.ONE * 1.6
+	badge_tw.tween_property(_level_badge, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var m := GameState.station_milestone_at(level)
+	if m.is_empty():
+		return
+	# Milestone: a bigger celebration.
+	EventBus.toast_requested.emit("%s Lv %d: %s!" % [_cfg.get("name", station_id), level, m.get("label", "")])
+	EventBus.sfx_requested.emit("unlock")
+	Juice.dust_puff(get_parent(), global_position, 1.0)
+	visual_root.scale = Vector3(1.25, 0.7, 1.25)
+	visual_root.create_tween().tween_property(visual_root, "scale", Vector3.ONE, 0.5) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

@@ -39,6 +39,10 @@ func _ready() -> void:
 		_point_arrows())
 	EventBus.credits_changed.connect(func(_c: int, _d: int) -> void: _update_goal())
 	EventBus.debug_unlock_next_requested.connect(_debug_unlock_next)
+	EventBus.franchise_changed.connect(func() -> void:  # Bulk Deals changes prices
+		if _current_pad and not _current.is_empty():
+			_current_pad.setup(GameState.discounted(int(_current["cost"])), str(_current.get("name", _current["id"])))
+			_update_goal())
 	EventBus.unlock_purchased.connect(func(_id: String) -> void:
 		_refresh_side_pads()
 		if _current_pad and not _current.is_empty() and GameState.is_unlocked(_current["id"]):
@@ -62,7 +66,7 @@ func _refresh_side_pads() -> void:
 			if pad.visible:
 				pad.hide_pad()
 		elif not pad.visible:
-			pad.setup(int(entry["cost"]), str(entry.get("name", id)))
+			pad.setup(GameState.discounted(int(entry["cost"])), str(entry.get("name", id)))
 			pad.show_pad()
 
 
@@ -80,7 +84,7 @@ func _advance() -> void:
 		_advance()
 		return
 	_current_pad = pad
-	pad.setup(int(_current["cost"]), str(_current.get("name", _current["id"])))
+	pad.setup(GameState.discounted(int(_current["cost"])), str(_current.get("name", _current["id"])))
 	pad.show_pad()
 	_point_arrows()
 	_update_goal()
@@ -120,7 +124,7 @@ func _update_goal() -> void:
 				done_text = "Rocket fueled! Next stop: %s" % BalanceDB.get_planet_value("next_planet_name", "the stars")
 			EventBus.goal_changed.emit(done_text, -1.0)
 		return
-	var cost := int(_current["cost"])
+	var cost := GameState.discounted(int(_current["cost"]))
 	var paid := _current_pad.paid() if _current_pad else 0
 	var symbol: String = BalanceDB.get_global("currency_symbol", "")
 	var text: String = _current.get("goal", "Unlock the %s" % _current.get("name", _current["id"]))

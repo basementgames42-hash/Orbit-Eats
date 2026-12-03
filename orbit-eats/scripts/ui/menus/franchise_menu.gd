@@ -74,6 +74,21 @@ func _boost_detail(b: Dictionary, level: int) -> String:
 			return "+%d%% robot speed" % roundi(float(b["value"]) * 100.0 * level)
 		"offline_hours":
 			return "+%d h offline earnings cap" % roundi(float(b["value"]) * level)
+		"cook_speed":
+			return "+%d%% cooking speed" % roundi(float(b["value"]) * 100.0 * level)
+		"cost_discount":
+			return "%d%% off unlocks, hires and station levels" % roundi(float(b["value"]) * 100.0 * level)
+		"vip_chance":
+			return "+%d%% more VIP customers" % roundi(float(b["value"]) * 100.0 * level)
+		"start_credits":
+			if level == 0:
+				return "Planets start with no Credits"
+			var first := 0
+			for entry: Dictionary in BalanceDB.get_planet_value("unlock_order", []):
+				if int(entry.get("cost", 0)) > 0:
+					first = int(entry["cost"])
+					break
+			return "Each planet starts with Credits (%s here)" % money(roundi(first * float(b["value"]) * level))
 		"start_robots":
 			if level == 0:
 				return "No robots hired at the start"

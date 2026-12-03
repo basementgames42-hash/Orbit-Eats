@@ -10,6 +10,10 @@ const CAPTAIN_STATS := [
 ]
 
 const EFFECT_TEXT := {"speed": "+%d%% speed", "carry": "+%d carry"}
+## Station buy amounts: levels per press (-1 = as many as you can afford).
+const BUY_MODES := [1, 10, -1]
+
+var _buy_mode: int = 1
 
 
 func _ready() -> void:
@@ -32,6 +36,8 @@ func _build() -> void:
 		_add_row("%s   Lv %d/%d" % [s["name"], level, max_level], detail,
 			GameState.captain_upgrade_cost(stat), GameState.buy_captain_upgrade.bind(stat))
 
+	_build_stations()
+
 	var hired: Array[Dictionary] = []
 	for staff: Dictionary in BalanceDB.get_planet_value("staff", []):
 		if GameState.is_unlocked(staff["id"]):
@@ -53,6 +59,56 @@ func _build() -> void:
 			detail = "Next: " + (EFFECT_TEXT.get(next["effect"], "%d") as String) % shown
 		_add_row("%s   Lv %d/%d" % [staff.get("name", id), level, levels.size()], detail,
 			GameState.robot_upgrade_cost(id), GameState.buy_robot_upgrade.bind(id))
+
+
+## Station levels: the same levels the pads beside each station sell, with
+## a ×1 / ×10 / Max buy amount.
+func _build_stations() -> void:
+	var active: Array[Dictionary] = []
+	var gate: String = BalanceDB.get_planet_value("station_upgrades_after", "")
+	if gate.is_empty() or GameState.is_unlocked(gate):
+		for st: Dictionary in BalanceDB.get_planet_value("stations", []):
+			if GameState.is_unlocked(st["id"]):
+				active.append(st)
+	if active.is_empty():
+		return
+	add_section("Stations")
+	var modes := HBoxContainer.new()
+	modes.name = "BuyModes"
+	modes.add_theme_constant_override("separation", 12)
+	modes.alignment = BoxContainer.ALIGNMENT_END
+	for mode: int in BUY_MODES:
+		var b := Button.new()
+		b.name = "Buy%s" % ("Max" if mode < 0 else str(mode))
+		b.text = "Max" if mode < 0 else "×%d" % mode
+		b.toggle_mode = true
+		b.button_pressed = mode == _buy_mode
+		b.custom_minimum_size = Vector2(140, 80)
+		b.pressed.connect(func() -> void:
+			_buy_mode = mode
+			refresh())
+		modes.add_child(b)
+	content.add_child(modes)
+
+	var max_level := GameState.station_max_level()
+	for st in active:
+		var id: String = st["id"]
+		var level := GameState.station_level(id)
+		var detail := "Price ×%s" % _short(GameState.station_price_multiplier(id))
+		var next := GameState.next_station_milestone(id)
+		if not next.is_empty():
+			detail += "   ·   Lv %d: %s" % [int(next["level"]), next.get("label", "")]
+		var count := GameState.station_affordable_levels(id) if _buy_mode < 0 else _buy_mode
+		var quote := GameState.station_upgrade_quote(id, count)
+		var n := int(quote["levels"])
+		var cost := int(quote["cost"]) if n > 0 else -1
+		_add_row("%s   Lv %d/%d" % [st.get("name", id), level, max_level], detail, cost,
+			func() -> bool: return GameState.buy_station_levels(id, n) > 0,
+			("+%d  " % n) if n > 1 else "")
+
+
+static func _short(x: float) -> String:
+	return ("%.2f" % x).rstrip("0").rstrip(".")
 
 
 ## Rewarded ad: all robots move faster for a while. Hidden when no ad is loaded.
@@ -95,7 +151,7 @@ func _fmt(s: Dictionary, value: float) -> String:
 	return (s["fmt"] as String) % value
 
 
-func _add_row(title_text: String, detail: String, cost: int, buy: Callable) -> void:
+func _add_row(title_text: String, detail: String, cost: int, buy: Callable, prefix: String = "") -> void:
 	var card := make_card()
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
@@ -109,7 +165,7 @@ func _add_row(title_text: String, detail: String, cost: int, buy: Callable) -> v
 	btn.custom_minimum_size = Vector2(260, 110)
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	btn.set_meta("cost", cost)
-	btn.text = "MAX" if cost < 0 else money(cost)
+	btn.text = "MAX" if cost < 0 else prefix + money(cost)
 	btn.pressed.connect(func() -> void:
 		if buy.call():
 			EventBus.toast_requested.emit("Upgraded!")

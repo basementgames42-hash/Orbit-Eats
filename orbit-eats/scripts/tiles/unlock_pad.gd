@@ -17,6 +17,9 @@ const SHADER := preload("res://assets/shaders/unlock_pad.gdshader")
 
 var cost: int = 0
 var title: String = ""
+## Seconds to drain a full price; below 0 uses unlock_pad.drain_time.
+## Station upgrade pads drain faster so standing on one chains levels.
+var drain_time: float = -1.0
 
 var _zone: Area3D
 var _label: Label3D
@@ -135,7 +138,8 @@ func _physics_process(delta: float) -> void:
 		return
 	# Drain the full price in about drain_time seconds, with a minimum rate so
 	# cheap pads don't feel sluggish.
-	var rate := maxf(float(cost) / float(cfg.get("drain_time", 1.5)), float(cfg.get("min_drain_per_second", 60)))
+	var seconds := drain_time if drain_time > 0.0 else float(cfg.get("drain_time", 1.5))
+	var rate := maxf(float(cost) / seconds, float(cfg.get("min_drain_per_second", 60)))
 	_drain_accum += rate * delta
 	var amount := mini(mini(int(_drain_accum), remaining()), GameState.credits)
 	if amount <= 0:

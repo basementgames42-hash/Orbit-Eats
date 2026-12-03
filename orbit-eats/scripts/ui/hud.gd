@@ -29,6 +29,7 @@ const TOAST_TIME := 2.2
 @onready var shop_menu: ShopMenu = %ShopMenu
 @onready var credits_menu: CreditsMenu = %CreditsMenu
 @onready var quests_menu: QuestsMenu = %QuestsMenu
+@onready var boost_menu: BoostMenu = %BoostMenu
 @onready var hint_bubble: Control = %HintBubble
 @onready var title_screen: Control = %TitleScreen
 @onready var tutorial_panel: Control = %TutorialPanel
@@ -83,7 +84,10 @@ func _ready() -> void:
 	EventBus.customer_served.connect(_maybe_offer_vip)
 	AdsManager.rewarded_ready_changed.connect(func(_ok: bool) -> void: _update_ad_buttons())
 	EventBus.boost_changed.connect(_update_ad_buttons)
-	%BoostButton.pressed.connect(_watch_boost)
+	%BoostButton.pressed.connect(func() -> void: open_menu(boost_menu))
+	EventBus.gems_changed.connect(func(_g: int, _d: int) -> void:
+		_update_gems()
+		_update_ad_buttons())
 	%VipOffer.pressed.connect(_watch_vip)
 	for sig: Signal in [EventBus.codex_viewed, EventBus.unlock_purchased,
 			EventBus.captain_upgraded, EventBus.robot_upgraded]:
@@ -92,6 +96,7 @@ func _ready() -> void:
 	_target_credits = GameState.credits
 	_shown_credits = float(_target_credits)
 	_update_credits_text()
+	_setup_gems()
 
 	_setup_menus()
 	_setup_debug()
@@ -186,9 +191,13 @@ func _fly_coins(amount: int, world_pos: Vector3) -> void:
 	if cam == null or amount <= 0:
 		return
 	var start := cam.unproject_position(world_pos + Vector3.UP * 0.8)
-	var target := coin_icon.get_global_rect().get_center()
 	var bill := maxi(1, int(BalanceDB.get_global("cash", {}).get("bill_value", 5)))
-	var count := clampi(ceili(float(amount) / bill), 3, MAX_FLYING_COINS)
+	_fly_coins_from(start, clampi(ceili(float(amount) / bill), 3, MAX_FLYING_COINS))
+
+
+## `count` coins burst from a screen point and fly into the coin icon.
+func _fly_coins_from(start: Vector2, count: int) -> void:
+	var target := coin_icon.get_global_rect().get_center()
 	for i in count:
 		var coin := _get_coin()
 		var from := start + Vector2(randf_range(-60, 60), randf_range(-60, 60))
@@ -245,7 +254,7 @@ func show_hint(text: String, duration: float) -> void:
 # --- Menus -----------------------------------------------------------------
 
 func _setup_menus() -> void:
-	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, galaxy_menu, franchise_menu, shop_menu, credits_menu, quests_menu] as Array[MenuPanel]
+	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, galaxy_menu, franchise_menu, shop_menu, credits_menu, quests_menu, boost_menu] as Array[MenuPanel]
 	%QuestsButton.pressed.connect(open_menu.bind(quests_menu))
 	Daily.changed.connect(_update_badges)
 	recap_menu.closed.connect(_maybe_show_login)
@@ -310,13 +319,22 @@ func _back_pressed() -> void:
 
 
 func _update_badges() -> void:
-	%CodexButton.get_node("Badge").visible = not GameState.codex_new.is_empty() or not GameState.field_manual_new.is_empty()
-	%UpgradesButton.get_node("Badge").visible = GameState.any_upgrade_affordable()
-	%ShopButton.get_node("Badge").visible = not GameState.hints_seen.has("shop_opened")
-	%QuestsButton.get_node("Badge").visible = Daily.has_claimable()
+	_set_badge(%CodexButton.get_node("Badge"), not GameState.codex_new.is_empty() or not GameState.field_manual_new.is_empty())
+	_set_badge(%UpgradesButton.get_node("Badge"), GameState.any_upgrade_affordable())
+	_set_badge(%ShopButton.get_node("Badge"), not GameState.hints_seen.has("shop_opened"))
+	_set_badge(%QuestsButton.get_node("Badge"), Daily.has_claimable())
 	var gb := %GalaxyButton.get_node_or_null("Badge")
 	if gb:
-		gb.visible = WeeklyEvents.can_claim()
+		_set_badge(gb, WeeklyEvents.can_claim())
+
+
+## Shows or hides a red dot; a dot that just appeared pops in.
+func _set_badge(badge: Control, on: bool) -> void:
+	if on and not badge.visible:
+		badge.pivot_offset = badge.size * 0.5
+		badge.scale = Vector2.ZERO
+		badge.create_tween().tween_property(badge, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	badge.visible = on
 
 
 # --- Welcome back ----------------------------------------------------------
@@ -334,11 +352,19 @@ func _setup_welcome() -> void:
 
 
 func _show_welcome(amount: int, seconds_away: float) -> void:
-	%Amount.text = "You earned %s while away!" % MenuPanel.money(amount)
+	# The amount counts up from zero.
+	var amount_label: Label = %Amount
+	amount_label.text = "You earned %s while away!" % MenuPanel.money(0)
+	create_tween().tween_method(func(v: float) -> void:
+		amount_label.text = "You earned %s while away!" % MenuPanel.money(roundi(v)),
+		0.0, float(amount), 0.8).set_delay(0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	var cap_h := Economy.offline_cap_hours()
 	var away_text := "Away for %s" % format_duration(seconds_away)
 	if seconds_away > cap_h * 3600.0:
 		away_text += " (earnings cap: %s)" % format_duration(cap_h * 3600.0)
+	var boosted := SaveManager.pending_offline_boosted
+	if boosted >= 60.0:
+		away_text += "\nYour ×2 boost doubled %s of it!" % format_duration(boosted)
 	%Away.text = away_text
 	%WatchAd.text = "Watch ad: ×%d" % int(BalanceDB.get_global("ads", {}).get("offline_multiplier", 3))
 	_update_ad_buttons()
@@ -355,11 +381,14 @@ func _show_welcome(amount: int, seconds_away: float) -> void:
 
 
 func _collect_offline(multiplier: int) -> void:
+	var from: Vector2 = (%Amount as Control).get_global_rect().get_center()
 	welcome_popup.visible = false
 	get_tree().paused = false
 	var amount := SaveManager.collect_offline(multiplier)
 	if amount > 0:
 		show_toast("+" + MenuPanel.money(amount))
+		_fly_coins_from(from, MAX_FLYING_COINS)
+		EventBus.sfx_requested.emit("unlock")
 	_show_recaps()
 
 
@@ -386,24 +415,104 @@ func _update_rush_pill() -> void:
 
 # --- Rewarded ads ------------------------------------------------------------
 
-## Ad buttons are hidden whenever no rewarded ad is loaded (doc rule).
+## Ad buttons are hidden whenever no rewarded ad is loaded (doc rule). The
+## boost button also shows while a boost runs or gems could buy one; it
+## opens the Boost menu (watch an ad or spend gems to stack time).
 func _update_ad_buttons() -> void:
 	var ready := AdsManager.is_rewarded_ready()
 	var left := Economy.boost_seconds_left()
 	var boost: Button = %BoostButton
-	boost.visible = ready or left > 0
-	boost.disabled = left > 0
-	boost.text = ("×2\n%d:%02d" % [left / 60, left % 60]) if left > 0 else "×2\nBoost"
+	boost.visible = ready or left > 0 or _gems_can_boost()
+	boost.disabled = false
+	boost.text = ("×2\n%s" % format_clock(left)) if left > 0 else "×2\nBoost"
+	_set_boost_pulse(boost.visible and left <= 0)
 	%WatchAd.visible = ready
 	if not ready and %VipOffer.visible and not AdsManager.is_showing():
 		%VipOffer.visible = false
 
 
-func _watch_boost() -> void:
-	if await AdsManager.show_rewarded("boost"):
-		Economy.start_boost()
-		show_toast("Earnings ×2 for %d minutes!" % ceili(Economy.boost_seconds_left() / 60.0))
-	_update_ad_buttons()
+var _boost_pulse: Tween
+
+
+## While a boost is on offer but not running, the button gives a gentle
+## "tap me" wiggle every few seconds.
+func _set_boost_pulse(on: bool) -> void:
+	var boost: Button = %BoostButton
+	if on == (_boost_pulse != null):
+		return
+	if _boost_pulse:
+		_boost_pulse.kill()
+		_boost_pulse = null
+		boost.scale = Vector2.ONE
+		boost.rotation = 0.0
+	if on:
+		boost.pivot_offset = boost.size * 0.5
+		_boost_pulse = boost.create_tween().set_loops()
+		_boost_pulse.tween_interval(3.0)
+		_boost_pulse.tween_property(boost, "scale", Vector2.ONE * 1.1, 0.15).set_trans(Tween.TRANS_SINE)
+		_boost_pulse.parallel().tween_property(boost, "rotation", 0.08, 0.15)
+		_boost_pulse.tween_property(boost, "rotation", -0.08, 0.15)
+		_boost_pulse.tween_property(boost, "rotation", 0.0, 0.15)
+		_boost_pulse.parallel().tween_property(boost, "scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_SINE)
+
+
+func _gems_can_boost() -> bool:
+	for opt: Dictionary in Economy.boost_gem_options():
+		if GameState.gems >= int(opt["gems"]):
+			return true
+	return false
+
+
+## 2:59 under an hour, 1:02:03 above.
+static func format_clock(seconds: int) -> String:
+	if seconds >= 3600:
+		return "%d:%02d:%02d" % [seconds / 3600, (seconds / 60) % 60, seconds % 60]
+	return "%d:%02d" % [seconds / 60, seconds % 60]
+
+
+# --- Star Gems ---------------------------------------------------------------
+
+const GEM_COLOR := Color(0.454902, 0.866667, 0.94902, 1)
+var _gems_label: Label
+
+
+## A teal diamond and the gem count, beside the credits.
+func _setup_gems() -> void:
+	var box: HBoxContainer = credits_label.get_parent()
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(6, 0)
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(spacer)
+	var icon := Control.new()
+	icon.name = "GemIcon"
+	icon.custom_minimum_size = Vector2(40, 48)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.draw.connect(func() -> void:
+		var s := icon.size
+		icon.draw_colored_polygon(PackedVector2Array([Vector2(s.x * 0.5, 0), Vector2(s.x, s.y * 0.4),
+			Vector2(s.x * 0.5, s.y), Vector2(0, s.y * 0.4)]), GEM_COLOR)
+		icon.draw_colored_polygon(PackedVector2Array([Vector2(s.x * 0.5, 0), Vector2(s.x * 0.78, s.y * 0.4),
+			Vector2(s.x * 0.22, s.y * 0.4)]), Color(1, 1, 1, 0.55)))
+	box.add_child(icon)
+	_gems_label = Label.new()
+	_gems_label.name = "GemsLabel"
+	_gems_label.add_theme_font_size_override("font_size", 42)
+	_gems_label.add_theme_color_override("font_color", GEM_COLOR)
+	_gems_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	box.add_child(_gems_label)
+	_update_gems()
+
+
+func _update_gems() -> void:
+	if _gems_label == null:
+		return
+	var changed := _gems_label.text != format_number(GameState.gems) and not _gems_label.text.is_empty()
+	_gems_label.text = format_number(GameState.gems)
+	if changed:
+		_gems_label.pivot_offset = _gems_label.size * 0.5
+		_gems_label.scale = Vector2.ONE * 1.35
+		_gems_label.create_tween().tween_property(_gems_label, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Species with "ad_tip_multiplier" (the VIP) offer a rewarded ad to
@@ -541,6 +650,15 @@ func _on_credits_changed(credits: int, delta: int) -> void:
 
 
 func _on_goal_changed(text: String, progress: float) -> void:
+	# Long goals use a smaller font so they stay on one line.
+	var font := 36 if text.length() <= 30 else (31 if text.length() <= 36 else 27)
+	goal_label.add_theme_font_size_override("font_size", font)
+	if goal_label.text != text and not goal_label.text.is_empty():
+		# New goal: a little pop so the player notices it changed.
+		var goal: Control = goal_label.get_parent().get_parent()
+		goal.pivot_offset = goal.size * 0.5
+		goal.scale = Vector2.ONE * 1.08
+		goal.create_tween().tween_property(goal, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	goal_label.text = text
 	goal_bar.visible = progress >= 0.0
 	goal_bar.value = clampf(progress, 0.0, 1.0)
@@ -577,7 +695,7 @@ static func format_duration(seconds: float) -> String:
 	if h >= 24:
 		return "%dd %dh" % [h / 24, h % 24]
 	if h > 0:
-		return "%dh %dm" % [h, m]
+		return "%dh" % h if m == 0 else "%dh %dm" % [h, m]
 	return "%dm" % m
 
 
@@ -613,8 +731,8 @@ func _setup_weekly() -> void:
 	sb.content_margin_top = 8
 	sb.content_margin_bottom = 8
 	_weekly_pill.add_theme_stylebox_override("panel", sb)
-	# Left side, under the goal bar (clear of the rush pill above it).
-	_weekly_pill.position = Vector2(32, 356)
+	# Left side, just under the goal bar and above the toast row.
+	_weekly_pill.position = Vector2(32, 312)
 	_weekly_label = Label.new()
 	_weekly_label.add_theme_font_size_override("font_size", 26)
 	_weekly_label.add_theme_color_override("font_color", Color.WHITE)

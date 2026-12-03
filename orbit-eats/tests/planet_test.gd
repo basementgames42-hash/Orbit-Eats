@@ -76,7 +76,7 @@ func _run() -> void:
 	# --- Old single-planet saves migrate into the Moon slot ---
 	GameState.from_dict({"planet_id": "moon", "credits": 777, "unlocked": ["grill", "counter", "soda"],
 		"station_tiers": {"grill": 2}, "planet_complete": false, "avg_income_per_min": 12.0})
-	check(GameState.current_planet == "moon" and GameState.is_unlocked("soda") and GameState.station_tier("grill") == 2
+	check(GameState.current_planet == "moon" and GameState.is_unlocked("soda") and GameState.station_level("grill") == 10
 		and GameState.credits == 777 and is_equal_approx(GameState.avg_income_per_min, 12.0), "version 1 save migrates into planets.moon")
 	GameState.reset()
 	_skip_first_launch()

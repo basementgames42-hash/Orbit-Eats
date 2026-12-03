@@ -8,6 +8,7 @@ extends Node
 ## settings are shared across planets.
 
 var credits: int = 0
+var gems: int = 0                       # Star Gems: premium currency, never reset
 var current_planet: String = "moon"
 var visited: Array = []                 # planet ids in the order first reached
 var planets: Dictionary = {}            # planet_id -> per-planet state
@@ -22,11 +23,11 @@ var pad_paid: Dictionary:               # pad id -> credits already paid into it
 		return _p()["pad_paid"]
 	set(value):
 		_p()["pad_paid"] = value
-var station_tiers: Dictionary:          # station_id -> upgrade tier (0..3)
+var station_levels: Dictionary:         # station_id -> level (1..max_level; missing = 1)
 	get:
-		return _p()["station_tiers"]
+		return _p()["station_levels"]
 	set(value):
-		_p()["station_tiers"] = value
+		_p()["station_levels"] = value
 var robot_levels: Dictionary:           # staff_id -> upgrade level (0..3)
 	get:
 		return _p()["robot_levels"]
@@ -87,7 +88,7 @@ var daily: Dictionary = {}             # Daily quests, login track and Mystery C
 
 
 static func _fresh_planet_state() -> Dictionary:
-	return {"unlocked": {}, "pad_paid": {}, "station_tiers": {}, "robot_levels": {},
+	return {"unlocked": {}, "pad_paid": {}, "station_levels": {}, "robot_levels": {},
 		"cash_piles": {}, "complete": false, "avg_income": 0.0}
 
 
@@ -104,6 +105,7 @@ func _ready() -> void:
 ## Back to a fresh install (used on first launch and by the debug menu).
 func reset() -> void:
 	credits = int(BalanceDB.get_global("starting_credits", 0))
+	gems = int(BalanceDB.get_global("gems", {}).get("starting", 0))
 	planets = {}
 	current_planet = BalanceDB.first_planet_id()
 	visited = [current_planet]
@@ -179,6 +181,7 @@ func switch_planet(planet_id: String) -> void:
 		planets_reached.append(planet_id)
 	if first_visit:
 		_grant_free_entries()
+		_grant_seed_money()
 	TwistManager.reload()
 	EventBus.planet_changed.emit(planet_id)
 
@@ -193,7 +196,7 @@ func to_dict() -> Dictionary:
 		planet_data[id] = {
 			"unlocked": (ps["unlocked"] as Dictionary).keys(),
 			"pad_paid": ps["pad_paid"],
-			"station_tiers": ps["station_tiers"],
+			"station_levels": ps["station_levels"],
 			"robot_levels": ps["robot_levels"],
 			"cash_piles": ps["cash_piles"],
 			"complete": ps["complete"],
@@ -204,6 +207,7 @@ func to_dict() -> Dictionary:
 		"visited": visited,
 		"planets": planet_data,
 		"credits": credits,
+		"gems": gems,
 		"discovered_recipes": discovered_recipes.keys(),
 		"captain_levels": captain_levels,
 		"codex_seen": codex_seen.keys(),
@@ -258,7 +262,10 @@ func from_dict(d: Dictionary) -> void:
 		for u in src.get("unlocked", []):
 			ps["unlocked"][str(u)] = true
 		ps["pad_paid"] = _int_values(src.get("pad_paid", {}))
-		ps["station_tiers"] = _int_values(src.get("station_tiers", {}))
+		if src.has("station_levels"):
+			ps["station_levels"] = _int_values(src.get("station_levels", {}))
+		else:
+			ps["station_levels"] = _levels_from_tiers(_int_values(src.get("station_tiers", {})))
 		ps["robot_levels"] = _int_values(src.get("robot_levels", {}))
 		ps["cash_piles"] = _int_values(src.get("cash_piles", {}))
 		ps["complete"] = bool(src.get("complete", false))
@@ -283,6 +290,7 @@ func from_dict(d: Dictionary) -> void:
 	_p()
 	_grant_free_entries()
 	credits = int(d.get("credits", credits))
+	gems = int(d.get("gems", gems))
 	for id in d.get("discovered_recipes", []):
 		discovered_recipes[str(id)] = true
 	captain_levels.merge(_int_values(d.get("captain_levels", {})), true)
@@ -346,6 +354,18 @@ func from_dict(d: Dictionary) -> void:
 	EventBus.credits_changed.emit(credits, 0)
 
 
+## Saves from before station levels stored a tier (0..3); each tier maps to
+## the level whose milestone gives the same kind of bonus.
+func _levels_from_tiers(tiers: Dictionary) -> Dictionary:
+	var map: Array = _station_levels_cfg().get("legacy_tier_levels", [1, 5, 10, 25])
+	var out := {}
+	for id: String in tiers:
+		var tier := clampi(tiers[id], 0, map.size() - 1)
+		if int(map[tier]) > 1:
+			out[id] = int(map[tier])
+	return out
+
+
 static func _int_values(src: Variant) -> Dictionary:
 	var out: Dictionary = {}
 	if src is Dictionary:
@@ -371,6 +391,32 @@ func try_spend(amount: int) -> bool:
 	credits -= amount
 	EventBus.credits_changed.emit(credits, -amount)
 	return true
+
+
+# --- Star Gems -------------------------------------------------------------
+
+func add_gems(amount: int) -> void:
+	if amount <= 0:
+		return
+	gems += amount
+	EventBus.gems_changed.emit(gems, amount)
+
+
+func try_spend_gems(amount: int) -> bool:
+	if amount > gems or amount < 0:
+		return false
+	gems -= amount
+	EventBus.gems_changed.emit(gems, -amount)
+	return true
+
+
+## A price after the Bulk Deals franchise discount (unlocks, hires and
+## station levels).
+func discounted(cost: int) -> int:
+	if cost <= 0:
+		return cost
+	var off := clampf(franchise_value("cost_discount"), 0.0, 0.9)
+	return maxi(1, roundi(cost * (1.0 - off)))
 
 
 # --- Unlocks ---------------------------------------------------------------
@@ -435,26 +481,141 @@ func available_products() -> Array[String]:
 	return out
 
 
-func station_tier(station_id: String) -> int:
-	return int(station_tiers.get(station_id, 0))
+## Station levels (global.json "station_levels"): every station starts at
+## Lv 1 and levels up to max_level. Each level adds price_per_level of the
+## base sell price; milestone levels add a big one-off effect (faster
+## cooking, a bigger pile, or a price multiplier).
+func _station_levels_cfg() -> Dictionary:
+	return BalanceDB.get_global("station_levels", {})
 
 
+func station_level(station_id: String) -> int:
+	return maxi(1, int(station_levels.get(station_id, 1)))
+
+
+func station_max_level() -> int:
+	return maxi(1, int(_station_levels_cfg().get("max_level", 100)))
+
+
+func station_milestones() -> Array:
+	return _station_levels_cfg().get("milestones", [])
+
+
+## The next milestone above the station's level, or {} when none is left.
+func next_station_milestone(station_id: String) -> Dictionary:
+	var level := station_level(station_id)
+	for m: Dictionary in station_milestones():
+		if int(m["level"]) > level:
+			return m
+	return {}
+
+
+## The milestone exactly at `level`, or {}.
+func station_milestone_at(level: int) -> Dictionary:
+	for m: Dictionary in station_milestones():
+		if int(m["level"]) == level:
+			return m
+	return {}
+
+
+## Price of going from `level` to `level + 1` (before any partial pad payment).
+func station_level_cost(station_id: String, level: int) -> int:
+	var cfg := BalanceDB.get_station(station_id)
+	var base := float(cfg.get("upgrade_base_cost", cfg.get("unlock_cost", 0)))
+	var growth := float(_station_levels_cfg().get("cost_growth", 1.08))
+	return discounted(maxi(1, roundi(base * pow(growth, level - 1))))
+
+
+func station_pad_id(station_id: String) -> String:
+	return "upgrade_" + station_id
+
+
+## Total price of the next `count` levels, minus what's already been paid
+## into the station's upgrade pad. Stops at max level. Returns
+## {"levels": how many, "cost": total}.
+func station_upgrade_quote(station_id: String, count: int) -> Dictionary:
+	var level := station_level(station_id)
+	var n := mini(count, station_max_level() - level)
+	var cost := 0
+	for i in n:
+		cost += station_level_cost(station_id, level + i)
+	if n > 0:
+		cost = maxi(0, cost - int(pad_paid.get(station_pad_id(station_id), 0)))
+	return {"levels": maxi(n, 0), "cost": cost}
+
+
+## How many levels the player can afford right now (at least 1 if any are
+## left, so the menu can show the next price), capped at max level.
+func station_affordable_levels(station_id: String) -> int:
+	var level := station_level(station_id)
+	var left := station_max_level() - level
+	if left <= 0:
+		return 0
+	var budget := credits + int(pad_paid.get(station_pad_id(station_id), 0))
+	var n := 0
+	while n < left:
+		var c := station_level_cost(station_id, level + n)
+		if c > budget:
+			break
+		budget -= c
+		n += 1
+	return maxi(n, 1)
+
+
+## Buys up to `count` levels from the menu. Returns how many were bought.
+func buy_station_levels(station_id: String, count: int) -> int:
+	var quote := station_upgrade_quote(station_id, count)
+	if int(quote["levels"]) <= 0 or not try_spend(int(quote["cost"])):
+		return 0
+	pad_paid.erase(station_pad_id(station_id))
+	for i in int(quote["levels"]):
+		upgrade_station(station_id)
+	return int(quote["levels"])
+
+
+## Adds one level (the pad or the menu has already been paid).
 func upgrade_station(station_id: String) -> void:
-	station_tiers[station_id] = station_tier(station_id) + 1
-	EventBus.station_upgraded.emit(station_id, station_tiers[station_id])
+	if station_level(station_id) >= station_max_level():
+		return
+	station_levels[station_id] = station_level(station_id) + 1
+	EventBus.station_upgraded.emit(station_id, station_levels[station_id])
 
 
-## Sell-price multiplier from the "price" tier of the station that makes it.
-func product_price_multiplier(product_id: String) -> float:
-	var mult := 1.0
-	for station: Dictionary in BalanceDB.get_planet_value("stations", []):
-		if station["product"] != product_id:
-			continue
-		var tier := station_tier(station["id"])
-		for t: Dictionary in BalanceDB.get_global("station_upgrade_tiers", []):
-			if int(t["tier"]) <= tier and t["effect"] == "price":
-				mult += float(t["value"])
+## Production-time multiplier from the station's "time" milestones.
+func station_time_multiplier(station_id: String) -> float:
+	var mod := 0.0
+	for m: Dictionary in station_milestones():
+		if int(m["level"]) <= station_level(station_id) and m["effect"] == "time":
+			mod += float(m["value"])
+	return maxf(0.1, 1.0 + mod) / (1.0 + franchise_value("cook_speed"))
+
+
+## Pile capacity after "capacity" milestones (they set a new size).
+func station_capacity(station_id: String, base_capacity: int) -> int:
+	var cap := base_capacity
+	for m: Dictionary in station_milestones():
+		if int(m["level"]) <= station_level(station_id) and m["effect"] == "capacity":
+			cap = maxi(cap, int(m["value"]))
+	return cap
+
+
+## Sell-price multiplier from a station's level: +price_per_level per level
+## above 1, times every "price" milestone reached.
+func station_price_multiplier(station_id: String) -> float:
+	var level := station_level(station_id)
+	var mult := 1.0 + float(_station_levels_cfg().get("price_per_level", 0.0)) * (level - 1)
+	for m: Dictionary in station_milestones():
+		if int(m["level"]) <= level and m["effect"] == "price":
+			mult *= float(m["value"])
 	return mult
+
+
+## Sell-price multiplier from the level of the station that makes it.
+func product_price_multiplier(product_id: String) -> float:
+	for station: Dictionary in BalanceDB.get_planet_value("stations", []):
+		if station["product"] == product_id:
+			return station_price_multiplier(station["id"])
+	return 1.0
 
 
 func discover_recipe(product_id: String) -> void:
@@ -677,6 +838,27 @@ func franchise_value(effect: String) -> float:
 	return total
 
 
+## Seed Money: credits a planet starts with, as a multiple of its first paid
+## unlock (so it scales with the planet).
+func seed_money(planet_id: String = "") -> int:
+	var mult := franchise_value("start_credits")
+	if mult <= 0.0:
+		return 0
+	var cfg := BalanceDB.planet_config(planet_id if not planet_id.is_empty() else current_planet)
+	for entry: Dictionary in cfg.get("unlock_order", []):
+		if int(entry.get("cost", 0)) > 0:
+			return roundi(int(entry["cost"]) * mult)
+	return 0
+
+
+## Not counted as lifetime earnings, so it can't feed Star Tokens.
+func _grant_seed_money() -> void:
+	var amount := seed_money()
+	if amount > 0:
+		credits += amount
+		EventBus.credits_changed.emit(credits, amount)
+
+
 ## Robots the Head Start Crew boost hires on every planet from the start.
 func franchise_start_robots() -> Array:
 	var out: Array = []
@@ -708,6 +890,7 @@ func franchise_reset() -> int:
 	var gained := pending_star_tokens()
 	star_tokens += gained
 	tokens_earned_total += gained
+	add_gems(gained * int(BalanceDB.get_global("gems", {}).get("per_star_token", 0)))
 	franchise_count += 1
 	var first := BalanceDB.first_planet_id()
 	credits = int(BalanceDB.get_global("starting_credits", 0))
@@ -721,6 +904,7 @@ func franchise_reset() -> int:
 		BalanceDB.load_planet(first)
 	_p()
 	_grant_free_entries()
+	_grant_seed_money()
 	TwistManager.reload()
 	Analytics.log_event("franchise_reset", {"tokens": gained, "count": franchise_count})
 	EventBus.planet_changed.emit(first)

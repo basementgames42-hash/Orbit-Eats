@@ -103,11 +103,11 @@ func _seat_free() -> bool:
 	return dining != null and not dining.find_free_seat().is_empty()
 
 
-## Spawn weight, including the weekly event's VIP boost.
+## Spawn weight, including the weekly event's and VIP Lounge's VIP boosts.
 func _weight(sp: Dictionary) -> float:
 	var w := float(sp.get("weight", 1.0))
 	if sp.has("ad_tip_multiplier"):
-		w *= float(WeeklyEvents.modifier("vip_weight", 1.0))
+		w *= float(WeeklyEvents.modifier("vip_weight", 1.0)) * (1.0 + GameState.franchise_value("vip_chance"))
 	return w
 
 

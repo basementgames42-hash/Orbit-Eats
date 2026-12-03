@@ -13,6 +13,7 @@ var auto_result: int = -1
 var prices: Dictionary = {}      # product id -> price text
 var names: Dictionary = {}       # product id -> display name
 var owned: Dictionary = {}       # product id -> true ("store account")
+var consumables: Dictionary = {} # product id -> true (never kept as owned)
 var persist: bool = true
 
 var _overlay: CanvasLayer
@@ -52,7 +53,7 @@ func _finish(success: bool) -> void:
 		_overlay.visible = false
 	var id := _pending
 	_pending = ""
-	if success:
+	if success and not consumables.has(id):
 		owned[id] = true
 		_save_account()
 	purchase_finished.emit(id, success)

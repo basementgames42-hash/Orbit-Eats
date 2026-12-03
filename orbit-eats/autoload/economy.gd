@@ -119,10 +119,45 @@ func offline_cap_hours(planet_id: String = "") -> float:
 	return float(cfg.get("cap_hours", 2.0)) + GameState.franchise_value("offline_hours")
 
 
+## Watching a boost ad (or a daily reward) adds boost_seconds on top of
+## whatever is left, up to boost_max_seconds.
 func start_boost() -> void:
-	GameState.boost_until = _now() + int(BalanceDB.get_global("ads", {}).get("boost_seconds", 120))
-	_boost_was_active = true
+	add_boost_seconds(int(BalanceDB.get_global("ads", {}).get("boost_seconds", 180)))
+
+
+func boost_max_seconds() -> int:
+	return int(BalanceDB.get_global("ads", {}).get("boost_max_seconds", 14400))
+
+
+## Seconds that can still be added before the cap.
+func boost_room() -> int:
+	return maxi(0, boost_max_seconds() - boost_seconds_left())
+
+
+func add_boost_seconds(seconds: int) -> void:
+	var left := mini(boost_seconds_left() + maxi(seconds, 0), boost_max_seconds())
+	GameState.boost_until = _now() + left
+	_boost_was_active = left > 0
 	EventBus.boost_changed.emit()
+
+
+## Gem options for extending the boost: [{"gems", "seconds"}, ...].
+func boost_gem_options() -> Array:
+	return BalanceDB.get_global("ads", {}).get("boost_gem_options", [])
+
+
+## Spends gems on one of boost_gem_options. Fails if it can't be afforded
+## or the boost is already at its cap.
+func buy_boost_with_gems(option_index: int) -> bool:
+	var opts := boost_gem_options()
+	if option_index < 0 or option_index >= opts.size() or boost_room() <= 0:
+		return false
+	var opt: Dictionary = opts[option_index]
+	if not GameState.try_spend_gems(int(opt["gems"])):
+		return false
+	add_boost_seconds(int(opt["seconds"]))
+	Analytics.log_event("boost_gems", {"gems": int(opt["gems"]), "seconds": int(opt["seconds"])})
+	return true
 
 
 func start_staff_boost() -> void:
@@ -143,12 +178,25 @@ func _check_boost_expiry() -> void:
 ## Credits earned while away: income_ratio × average active income per
 ## minute, for up to cap_hours. Planets the player has left keep earning at
 ## previous_planet_share (50%) of their own offline rate.
+## A ×2 boost that was still running when the player left also doubles
+## offline earnings for the minutes it covered (boost time keeps ticking
+## while away, so it isn't wasted).
 func offline_earnings(seconds_away: float) -> int:
 	var total := 0.0
 	var share := float(BalanceDB.get_global("previous_planet_share", 0.5))
+	var boosted_min := offline_boosted_seconds(seconds_away) / 60.0
+	var extra := float(BalanceDB.get_global("ads", {}).get("boost_multiplier", 2.0)) - 1.0
 	for planet_id: String in GameState.planets:
 		var cfg: Dictionary = BalanceDB.planet_config(planet_id).get("offline", {})
 		var minutes := minf(maxf(seconds_away, 0.0) / 60.0, offline_cap_hours(planet_id) * 60.0)
 		var rate := float(GameState.planets[planet_id]["avg_income"]) * float(cfg.get("income_ratio", 0.3))
-		total += rate * minutes * (1.0 if planet_id == GameState.current_planet else share)
+		var paid_min := minutes + minf(boosted_min, minutes) * extra
+		total += rate * paid_min * (1.0 if planet_id == GameState.current_planet else share)
 	return floori(total)
+
+
+## How much of the time away a ×2 boost was running (boost_until is a
+## wall-clock time, so it ran down while the player was gone).
+func offline_boosted_seconds(seconds_away: float) -> float:
+	var left_at := float(GameState.boost_until) - (float(_now()) - maxf(seconds_away, 0.0))
+	return clampf(left_at, 0.0, maxf(seconds_away, 0.0))

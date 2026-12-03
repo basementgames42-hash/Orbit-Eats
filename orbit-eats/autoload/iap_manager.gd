@@ -6,6 +6,8 @@ extends Node
 ## rewarded ads stay), a one-time Starter Bundle and cosmetic packs. All are
 ## non-consumable, so Restore Purchases (required by Apple) can bring them
 ## back on a new install. Owned products live in GameState.purchases.
+## Gem packs are consumable: each purchase adds Star Gems and they're never
+## restored (a real store backend must consume them after granting).
 
 signal purchased(product_id: String)
 
@@ -21,6 +23,8 @@ func _ready() -> void:
 	for p: Dictionary in products():
 		mock.prices[p["id"]] = str(p.get("price", "$0.99"))
 		mock.names[p["id"]] = str(p.get("name", p["id"]))
+		if is_consumable(p["id"]):
+			mock.consumables[p["id"]] = true
 	mock.persist = SaveManager.enabled
 	backend = mock
 	add_child(backend)
@@ -45,6 +49,12 @@ func owns(id: String) -> bool:
 	return GameState.purchases.has(id)
 
 
+## Consumables (gem packs) can be bought again and again, and are never
+## restored.
+func is_consumable(id: String) -> bool:
+	return str(product(id).get("type", "")) == "consumable"
+
+
 func price(id: String) -> String:
 	return backend.price(id)
 
@@ -59,7 +69,7 @@ func is_busy() -> bool:
 
 ## Runs the store's purchase flow. Returns true once the product is granted.
 func buy(id: String) -> bool:
-	if _busy or owns(id) or product(id).is_empty() or not backend.is_available():
+	if _busy or (owns(id) and not is_consumable(id)) or product(id).is_empty() or not backend.is_available():
 		return false
 	_busy = true
 	Analytics.log_event("iap_started", {"product": id})
@@ -87,7 +97,7 @@ func restore() -> int:
 	_busy = false
 	var restored := 0
 	for id in ids:
-		if not product(str(id)).is_empty() and not owns(str(id)):
+		if not product(str(id)).is_empty() and not owns(str(id)) and not is_consumable(str(id)):
 			_grant(str(id))
 			restored += 1
 	Analytics.log_event("iap_restored", {"count": restored})
@@ -96,7 +106,9 @@ func restore() -> int:
 
 func _grant(id: String) -> void:
 	var grants: Dictionary = product(id).get("grants", {})
-	GameState.purchases[id] = true
+	if not is_consumable(id):
+		GameState.purchases[id] = true
+	GameState.add_gems(int(grants.get("gems", 0)))
 	if grants.get("remove_ads", false):
 		GameState.remove_ads = true
 	for c in grants.get("cosmetics", []):

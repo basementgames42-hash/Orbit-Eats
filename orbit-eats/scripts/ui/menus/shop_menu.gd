@@ -22,9 +22,14 @@ func _build() -> void:
 	if not ads.is_empty():
 		add_section("No forced ads")
 		_product_card(ads)
+	add_section("Star Gems")
+	content.add_child(make_label("You have %d Star Gems. Spend them to stretch your ×2 earnings boost." % GameState.gems, &"MutedLabel", true))
+	for p: Dictionary in IAPManager.products():
+		if IAPManager.is_consumable(p["id"]):
+			_product_card(p)
 	add_section("Bundles")
 	for p: Dictionary in IAPManager.products():
-		if p["id"] != "remove_ads":
+		if p["id"] != "remove_ads" and not IAPManager.is_consumable(p["id"]):
 			_product_card(p)
 	add_section("Purchases")
 	var restore := Button.new()
@@ -43,7 +48,7 @@ func _build() -> void:
 
 func _product_card(p: Dictionary) -> void:
 	var id: String = p["id"]
-	var owned := IAPManager.owns(id)
+	var owned := IAPManager.owns(id) and not IAPManager.is_consumable(id)
 	var card := make_card()
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
@@ -70,8 +75,11 @@ func _product_card(p: Dictionary) -> void:
 		btn.disabled = true
 		if await IAPManager.buy(id):
 			EventBus.sfx_requested.emit("unlock")
-			var msg := "Thank you! %s is active." % p.get("name", id) if id == "remove_ads" \
-				else "%s unlocked! Wear it in the Codex Wardrobe." % p.get("name", id)
+			var msg := "%s unlocked! Wear it in the Codex Wardrobe." % p.get("name", id)
+			if id == "remove_ads":
+				msg = "Thank you! %s is active." % p.get("name", id)
+			elif IAPManager.is_consumable(id):
+				msg = "+%d Star Gems!" % int(p.get("grants", {}).get("gems", 0))
 			EventBus.toast_requested.emit(msg)
 		if is_open():
 			refresh())

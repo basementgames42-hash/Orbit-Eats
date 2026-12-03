@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/shop_menu.tscn" id="shop_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/credits_menu.tscn" id="credits_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/quests_menu.tscn" id="quests_menu"]
+[ext_resource type="PackedScene" path="res://scenes/ui/menus/boost_menu.tscn" id="boost_menu"]
 
 [sub_resource type="StyleBoxFlat" id="panel_style"]
 bg_color = Color(0.168627, 0.176471, 0.258824, 0.78)
@@ -223,9 +224,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -380.0
-offset_top = 340.0
+offset_top = 392.0
 offset_right = 380.0
-offset_bottom = 440.0
+offset_bottom = 492.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("toast_style")
@@ -499,9 +500,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -420.0
-offset_top = 460.0
+offset_top = 560.0
 offset_right = 420.0
-offset_bottom = 570.0
+offset_bottom = 670.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("tutorial_style")
@@ -633,6 +634,9 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="QuestsMenu" parent="." instance=ExtResource("quests_menu")]
+unique_name_in_owner = true
+
+[node name="BoostMenu" parent="." instance=ExtResource("boost_menu")]
 unique_name_in_owner = true
 
 [node name="TitleScreen" type="Control" parent="."]

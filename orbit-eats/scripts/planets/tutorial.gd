@@ -81,7 +81,7 @@ func _announce() -> void:
 			var cost := 150
 			for e: Dictionary in BalanceDB.get_planet_value("unlock_order", []):
 				if e["id"] == "soda":
-					cost = int(e["cost"])
+					cost = GameState.discounted(int(e["cost"]))
 			if GameState.credits + int(GameState.pad_paid.get("soda", 0)) >= cost:
 				text = "Stand on the glowing pad to buy the Soda Machine"
 			else:

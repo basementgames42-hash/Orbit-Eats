@@ -42,7 +42,7 @@ func _build() -> void:
 	var bcol := VBoxContainer.new()
 	bcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bcol.add_child(make_label("All three done", &"TitleLabel", true))
-	bcol.add_child(make_label("Bonus: a Mystery Crate roll", &"MutedLabel", true))
+	bcol.add_child(make_label("Bonus: a Mystery Crate roll + %d Star Gems" % int(BalanceDB.get_global("gems", {}).get("quest_bonus", 0)), &"MutedLabel", true))
 	brow.add_child(bcol)
 	var bbtn := Button.new()
 	bbtn.name = "ClaimBonus"
@@ -53,7 +53,7 @@ func _build() -> void:
 	bbtn.disabled = bonus_taken or not Daily.all_quests_claimed()
 	bbtn.pressed.connect(func() -> void:
 		if Daily.claim_bonus():
-			EventBus.toast_requested.emit("Bonus Mystery Crate roll added!"))
+			EventBus.toast_requested.emit("Bonus Mystery Crate roll and Star Gems added!"))
 	brow.add_child(bbtn)
 	content.add_child(bonus)
 
@@ -89,8 +89,11 @@ func _quest_card(i: int, q: Dictionary) -> void:
 	btn.custom_minimum_size = Vector2(200, 100)
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var done := Daily.quest_done(q)
-	btn.text = "Claimed" if q.get("claimed", false) else ("Claim" if done else "…")
+	var pct := floori(100.0 * float(q.get("progress", 0)) / maxf(float(q.get("target", 1)), 1.0))
+	btn.text = "Claimed" if q.get("claimed", false) else ("Claim" if done else "%d%%" % mini(pct, 99))
 	btn.disabled = q.get("claimed", false) or not done
+	if done and not q.get("claimed", false):
+		_pulse(btn)
 	btn.pressed.connect(func() -> void:
 		var got := Daily.claim_quest(i)
 		if not got.is_empty():
@@ -112,21 +115,24 @@ func _build_login() -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	for i in track.size():
 		var cell := make_card()
-		cell.custom_minimum_size = Vector2(200, 150)
+		cell.custom_minimum_size = Vector2(200, 170)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 6)
 		cell.add_child(col)
 		var label := "Day %d" % (i + 1)
 		# Claimed this cycle: every day before `next` (or the whole track if
 		# Day 7 was claimed today and the cycle just wrapped to Day 1).
 		var done := i < next or (not available and next == 0)
-		if i == next and available:
-			label += "  ★ today"
-		elif done:
+		if done:
 			label += "  ✓"
 		col.add_child(make_label(label, &"TitleLabel", true))
-		col.add_child(make_label(Daily.reward_text(track[i]), &"MutedLabel", true))
+		if i == next and available:
+			col.add_child(make_label("Today!", &"SectionLabel", true))
+		col.add_child(make_label(Daily.reward_short(track[i]), &"", true))
 		if i == next and available:
 			cell.modulate = Color(1.0, 0.95, 0.75)
+			_pulse(cell)
 		elif done:
 			cell.modulate = Color(1, 1, 1, 0.6)
 		grid.add_child(cell)
@@ -147,12 +153,20 @@ func _build_login() -> void:
 	content.add_child(btn)
 
 
+## A gentle looping "claim me" pulse on a card or button.
+func _pulse(c: Control) -> void:
+	c.resized.connect(func() -> void: c.pivot_offset = c.size * 0.5)
+	var tw := c.create_tween().set_loops()
+	tw.tween_property(c, "scale", Vector2.ONE * 1.04, 0.5).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE)
+
+
 func _build_crate() -> void:
 	var card := make_card()
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 12)
 	card.add_child(col)
-	col.add_child(make_label("Open it for Credits, a boost, or (rarely) a Star Token.", &"", true))
+	col.add_child(make_label("Open it for Credits, a boost, Star Gems or (rarely) a Star Token.", &"", true))
 	var bonus := Daily.bonus_rolls()
 	if bonus > 0:
 		col.add_child(make_label("Bonus rolls waiting: %d" % bonus, &"MutedLabel", true))
@@ -161,6 +175,8 @@ func _build_crate() -> void:
 	open.custom_minimum_size = Vector2(0, 110)
 	open.text = "Open (free today)" if Daily.free_roll_available() else ("Open (bonus roll)" if bonus > 0 else "Opened today")
 	open.disabled = not Daily.can_roll()
+	if Daily.can_roll():
+		_pulse(open)
 	open.pressed.connect(func() -> void:
 		var got := Daily.roll_crate()
 		if not got.is_empty():

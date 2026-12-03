@@ -22,6 +22,7 @@ var last_saved_at: int = 0
 ## Offline earnings waiting for the player to collect (shown by the HUD).
 var pending_offline: int = 0
 var pending_offline_seconds: float = 0.0
+var pending_offline_boosted: float = 0.0  # seconds of that a ×2 boost covered
 ## How long the player was away before this session/resume (for the
 ## 7-day twist refresher).
 var last_away_seconds: float = 0.0
@@ -167,6 +168,7 @@ func _check_offline(seconds_away: int) -> void:
 		return
 	pending_offline += amount
 	pending_offline_seconds += seconds_away
+	pending_offline_boosted += Economy.offline_boosted_seconds(seconds_away)
 	offline_earnings_ready.emit(pending_offline, pending_offline_seconds)
 
 
@@ -175,6 +177,7 @@ func collect_offline(multiplier: int = 1) -> int:
 	var amount := pending_offline * multiplier
 	pending_offline = 0
 	pending_offline_seconds = 0.0
+	pending_offline_boosted = 0.0
 	GameState.add_credits(amount)
 	save_game()
 	return amount

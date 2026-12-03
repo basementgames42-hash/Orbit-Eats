@@ -4,8 +4,9 @@ extends Node
 
 @warning_ignore_start("unused_signal")
 signal credits_changed(credits: int, delta: int)
+signal gems_changed(gems: int, delta: int)
 signal unlock_purchased(unlock_id: String)
-signal station_upgraded(station_id: String, tier: int)
+signal station_upgraded(station_id: String, level: int)
 signal robot_upgraded(staff_id: String, level: int)
 signal captain_upgraded(stat: String, level: int)
 signal codex_card_unlocked(species_id: String)
