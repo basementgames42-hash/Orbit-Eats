@@ -16,7 +16,7 @@
 [ext_resource type="Script" uid="uid://cy4dxqv0o4t31" path="res://scripts/visuals/palette_model.gd" id="14"]
 [ext_resource type="Script" uid="uid://cpdxf1hhbb4m4" path="res://scripts/planets/floor_tiles.gd" id="15"]
 [ext_resource type="Script" uid="uid://cxlr4b03ocviy" path="res://scripts/planets/tutorial.gd" id="16"]
-[ext_resource type="Script" path="res://scripts/planets/moon_backdrop.gd" id="moon_backdrop"]
+[ext_resource type="Script" path="res://scripts/planets/space_backdrop.gd" id="space_backdrop"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -69,6 +69,9 @@ size = Vector3(0.4, 2, 16)
 
 [sub_resource type="BoxMesh" id="wall_ew_mesh"]
 size = Vector3(0.4, 1, 16)
+
+[sub_resource type="BoxShape3D" id="door_block_shape"]
+size = Vector3(2.8, 2, 0.6)
 
 [sub_resource type="BoxShape3D" id="wall_s_shape"]
 size = Vector3(9.2, 2, 0.4)
@@ -140,7 +143,7 @@ mesh = SubResource("big_crater_mesh")
 surface_material_override/0 = SubResource("mat_crater_out")
 
 [node name="SpaceBackdrop" type="Node3D" parent="."]
-script = ExtResource("moon_backdrop")
+script = ExtResource("space_backdrop")
 camera_path = NodePath("../CameraRig/Camera3D")
 
 [node name="Walls" type="Node3D" parent="." unique_id=215045148 groups=["navmesh_source"]]
@@ -204,6 +207,14 @@ shape = SubResource("wall_s_shape")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("wall_s_mesh")
 surface_material_override/0 = SubResource("mat_wall")
+
+[node name="DoorBlocker" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 8.2)
+collision_layer = 8
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DoorBlocker"]
+shape = SubResource("door_block_shape")
 
 [node name="Airlock" type="Node3D" parent="." unique_id=1365825373]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8.2)

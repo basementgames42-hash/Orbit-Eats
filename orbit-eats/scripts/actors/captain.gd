@@ -138,7 +138,22 @@ func _jump_step(delta: float) -> void:
 				m.on_captain_landed(self)
 
 
+const FALL_LIMIT := -3.0
+
+## Where the captain stood when the planet loaded (inside the diner).
+var _home: Vector3 = Vector3.INF
+
+
+## Puts a captain who fell off the floor back where they started.
+func _rescue() -> void:
+	global_position = _home if _home != Vector3.INF else Vector3(0, 0.1, 4)
+	velocity = Vector3.ZERO
+	EventBus.camera_shake.emit(0.1)
+
+
 func _physics_process(delta: float) -> void:
+	if _home == Vector3.INF:
+		_home = global_position + Vector3.UP * 0.1
 	if jumping:
 		_jump_step(delta)
 		return
@@ -153,6 +168,10 @@ func _physics_process(delta: float) -> void:
 	velocity.z = next.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	move_and_slide()
+	# Safety net: if the captain ever ends up off the floor (through a gap
+	# somewhere), put them back inside instead of falling forever.
+	if global_position.y < FALL_LIMIT:
+		_rescue()
 
 	var speed := Vector2(velocity.x, velocity.z).length()
 	if speed > 0.1:

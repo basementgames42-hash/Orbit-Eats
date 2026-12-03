@@ -47,6 +47,20 @@ func _ready() -> void:
 		volcano.scale = Vector3.ONE * 4.0
 	add_child(volcano)
 	volcano.position = volcano_position
+	# The diner's island floats in space, so the volcano gets its own
+	# floating basalt rock beneath it.
+	var rock := MeshInstance3D.new()
+	rock.name = "VolcanoRock"
+	var rm := CylinderMesh.new()
+	rm.top_radius = 15.0
+	rm.bottom_radius = 4.0
+	rm.height = 12.0
+	rm.radial_segments = 32
+	rm.rings = 2
+	rock.mesh = rm
+	rock.material_override = Palette.mat(Color("#2B2D42"))
+	rock.position = volcano_position + Vector3(0, -6.05, 0)
+	add_child(rock)
 	var top := volcano_position + Vector3(0, 12.5, 0)
 	_crater_glow = OmniLight3D.new()
 	_crater_glow.light_color = Color("#FF6B35")

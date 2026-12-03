@@ -20,6 +20,8 @@
 [ext_resource type="Script" path="res://scripts/planets/heat_floor.gd" id="19"]
 [ext_resource type="Script" path="res://scripts/planets/meteor_shower.gd" id="20"]
 
+[ext_resource type="Script" path="res://scripts/planets/space_backdrop.gd" id="space_backdrop"]
+
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.11, 0.06, 0.07, 1)
@@ -31,15 +33,23 @@ tonemap_white = 1.4
 glow_enabled = true
 glow_hdr_threshold = 1.2
 
+
 [sub_resource type="BoxShape3D" id="floor_shape"]
 size = Vector3(20, 1, 16)
 
-[sub_resource type="PlaneMesh" id="outside_mesh"]
-size = Vector2(90, 90)
+
+[sub_resource type="CylinderMesh" id="outside_mesh"]
+top_radius = 16.0
+bottom_radius = 10.0
+height = 8.0
+radial_segments = 64
+rings = 2
+
 
 [sub_resource type="StandardMaterial3D" id="mat_outside"]
 albedo_color = Color(0.16, 0.15, 0.19, 1)
 roughness = 0.95
+
 
 [sub_resource type="CylinderMesh" id="big_crater_mesh"]
 top_radius = 2.6
@@ -48,17 +58,21 @@ height = 0.1
 radial_segments = 20
 rings = 1
 
+
 [sub_resource type="StandardMaterial3D" id="mat_crater_out"]
 albedo_color = Color(1, 0.42, 0.21, 1)
 emission_enabled = true
 emission = Color(1, 0.42, 0.21, 1)
 emission_energy_multiplier = 1.6
 
+
 [sub_resource type="BoxShape3D" id="wall_ns_shape"]
 size = Vector3(20.8, 2, 0.4)
 
+
 [sub_resource type="BoxMesh" id="wall_ns_mesh"]
 size = Vector3(20.8, 1, 0.4)
+
 
 [sub_resource type="StandardMaterial3D" id="mat_wall"]
 transparency = 1
@@ -66,17 +80,26 @@ albedo_color = Color(1, 0.75, 0.6, 0.55)
 metallic = 0.2
 roughness = 0.15
 
+
 [sub_resource type="BoxShape3D" id="wall_ew_shape"]
 size = Vector3(0.4, 2, 16)
+
 
 [sub_resource type="BoxMesh" id="wall_ew_mesh"]
 size = Vector3(0.4, 1, 16)
 
+
+[sub_resource type="BoxShape3D" id="door_block_shape"]
+size = Vector3(2.8, 2, 0.6)
+
+
 [sub_resource type="BoxShape3D" id="wall_s_shape"]
 size = Vector3(9.2, 2, 0.4)
 
+
 [sub_resource type="BoxMesh" id="wall_s_mesh"]
 size = Vector3(9.2, 1, 0.4)
+
 
 [sub_resource type="CylinderMesh" id="pad_mesh"]
 top_radius = 1.6
@@ -85,11 +108,13 @@ height = 0.12
 radial_segments = 24
 rings = 1
 
+
 [sub_resource type="StandardMaterial3D" id="mat_teal"]
 albedo_color = Color(0.180392, 0.768627, 0.713726, 1)
 emission_enabled = true
 emission = Color(0.180392, 0.768627, 0.713726, 1)
 emission_energy_multiplier = 0.4
+
 
 [sub_resource type="NavigationMesh" id="navmesh"]
 geometry_parsed_geometry_type = 1
@@ -126,24 +151,29 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("floor_shape")
 
 [node name="Outside" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4.05, 3)
 mesh = SubResource("outside_mesh")
 surface_material_override/0 = SubResource("mat_outside")
 
 [node name="OutsideCrater1" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, -0.06, 14)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, -0.06, 10.5)
 mesh = SubResource("big_crater_mesh")
 surface_material_override/0 = SubResource("mat_crater_out")
 
 [node name="OutsideCrater2" type="MeshInstance3D" parent="."]
-transform = Transform3D(1.4, 0, 0, 0, 1, 0, 0, 0, 1.4, 14, -0.06, 4)
+transform = Transform3D(1.4, 0, 0, 0, 1, 0, 0, 0, 1.4, 11, -0.06, 3)
 mesh = SubResource("big_crater_mesh")
 surface_material_override/0 = SubResource("mat_crater_out")
 
 [node name="OutsideCrater3" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, -0.06, -6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, -0.06, -2)
 mesh = SubResource("big_crater_mesh")
 surface_material_override/0 = SubResource("mat_crater_out")
+
+[node name="SpaceBackdrop" type="Node3D" parent="."]
+script = ExtResource("space_backdrop")
+camera_path = NodePath("../CameraRig/Camera3D")
+previous_position = Vector3(14, -13, -50)
 
 [node name="Walls" type="Node3D" parent="." groups=["navmesh_source"]]
 
@@ -206,6 +236,14 @@ shape = SubResource("wall_s_shape")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("wall_s_mesh")
 surface_material_override/0 = SubResource("mat_wall")
+
+[node name="DoorBlocker" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 8.2)
+collision_layer = 8
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DoorBlocker"]
+shape = SubResource("door_block_shape")
 
 [node name="Airlock" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8.2)
@@ -381,6 +419,7 @@ script = ExtResource("17")
 [node name="Volcano" type="Node3D" parent="."]
 script = ExtResource("18")
 follow_path = NodePath("../CameraRig")
+volcano_position = Vector3(-13, 0, -36)
 
 [node name="MeteorShower" type="Node3D" parent="."]
 script = ExtResource("20")
