@@ -137,6 +137,7 @@ upgrade_pad_side = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0, 5.2)
 wait_spots_path = NodePath("../WaitSpots")
 dining_path = NodePath("../Dining")
+trash_offset = Vector3(-3.4, 0, 1)
 
 [node name="CounterWest" parent="." groups=["navmesh_source"] instance=ExtResource("3")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -10.2, 0.0, -3.4)
@@ -146,6 +147,7 @@ unlock_id = "counter_2"
 is_main = false
 spawn_point_path = NodePath("../DockWest/Spawn")
 entry_point_path = NodePath("../DockWest/Entry")
+has_trash_bin = false
 
 [node name="CounterEast" parent="." groups=["navmesh_source"] instance=ExtResource("3")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 10.2, 0.0, -3.4)
@@ -155,6 +157,7 @@ unlock_id = "counter_3"
 is_main = false
 spawn_point_path = NodePath("../DockEast/Spawn")
 entry_point_path = NodePath("../DockEast/Entry")
+has_trash_bin = false
 
 [node name="Dining" type="Node3D" parent="." groups=["navmesh_source"]]
 script = ExtResource("11")

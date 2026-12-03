@@ -295,6 +295,7 @@ station_id = "smokehouse"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
 wait_spots_path = NodePath("../WaitSpots")
 dining_path = NodePath("../Dining")
+trash_offset = Vector3(3.4, 0, 1)
 
 [node name="Dining" type="Node3D" parent="." groups=["navmesh_source"]]
 script = ExtResource("11")
