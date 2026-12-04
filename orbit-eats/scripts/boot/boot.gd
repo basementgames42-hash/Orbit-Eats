@@ -26,6 +26,7 @@ var _splash: Control
 var _consent: Control
 var _loading: Control
 var _bar: ProgressBar
+var _title: Label
 var _tip: Label
 var _tip_index: int = 0
 var _tip_timer: float = 0.0
@@ -70,9 +71,13 @@ func _show_splash() -> void:
 	phase = Phase.SPLASH
 	_splash.modulate.a = 0.0
 	var secs := float(_cfg().get("splash_seconds", 2.0))
+	# Fades in while easing up from slightly smaller, then fades out.
+	_splash.pivot_offset = Vector2(size.x * 0.5, (size.y - SKY_BOTTOM_MARGIN) * 0.5)
+	_splash.scale = Vector2.ONE * 0.92
 	var tw := create_tween()
 	tw.tween_property(_splash, "modulate:a", 1.0, secs * 0.25)
-	tw.tween_interval(secs * 0.5)
+	tw.parallel().tween_property(_splash, "scale", Vector2.ONE, secs * 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(secs * 0.35)
 	tw.tween_property(_splash, "modulate:a", 0.0, secs * 0.25)
 	tw.tween_callback(_after_splash)
 
@@ -129,7 +134,11 @@ func _show_consent() -> void:
 	phase = Phase.CONSENT
 	_consent.visible = true
 	_consent.modulate.a = 0.0
-	create_tween().tween_property(_consent, "modulate:a", 1.0, 0.25)
+	_consent.pivot_offset = _consent.size * 0.5
+	_consent.scale = Vector2.ONE * 0.85
+	var tw := create_tween().set_parallel()
+	tw.tween_property(_consent, "modulate:a", 1.0, 0.25)
+	tw.tween_property(_consent, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _choose_consent(personalized_ads: bool, share_stats: bool) -> void:
@@ -164,14 +173,28 @@ func _build_loading() -> void:
 	_loading = _centered_box()
 	_loading.visible = false
 	_loading.offset_bottom = -SKY_BOTTOM_MARGIN
-	_loading.add_theme_constant_override("separation", 36)
-	_loading.add_child(make_title())
+	_loading.add_theme_constant_override("separation", 30)
+	_title = make_title()
+	_loading.add_child(_title)
+	var tagline := _label("A diner at the edge of space", 44, Palette.COIN_GOLD)
+	_loading.add_child(tagline)
 	_bar = ProgressBar.new()
 	_bar.name = "LoadingBar"
-	_bar.custom_minimum_size = Vector2(700, 34)
+	_bar.custom_minimum_size = Vector2(640, 30)
 	_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_bar.max_value = 1.0
 	_bar.show_percentage = false
+	# Rounded dark track with a gold fill.
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0.05, 0.05, 0.12, 0.6)
+	track.border_color = Color(1, 1, 1, 0.18)
+	track.set_border_width_all(2)
+	track.set_corner_radius_all(15)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Palette.COIN_GOLD
+	fill.set_corner_radius_all(15)
+	_bar.add_theme_stylebox_override("background", track)
+	_bar.add_theme_stylebox_override("fill", fill)
 	_loading.add_child(_bar)
 	# The tip sits on a soft dark pill so it reads over the stars.
 	var pill := PanelContainer.new()
@@ -202,6 +225,16 @@ func _show_loading() -> void:
 	var tips: Array = _cfg().get("tips", [])
 	_tip_index = randi() % maxi(1, tips.size())
 	_show_tip()
+	# The title pops in, then breathes gently.
+	await get_tree().process_frame
+	_title.pivot_offset = _title.size * 0.5
+	_title.scale = Vector2.ONE * 0.85
+	var pop := _title.create_tween()
+	pop.tween_property(_title, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pop.tween_callback(func() -> void:
+		var bob := _title.create_tween().set_loops()
+		bob.tween_property(_title, "scale", Vector2.ONE * 1.03, 1.1).set_trans(Tween.TRANS_SINE)
+		bob.tween_property(_title, "scale", Vector2.ONE, 1.1).set_trans(Tween.TRANS_SINE))
 
 
 func _show_tip() -> void:

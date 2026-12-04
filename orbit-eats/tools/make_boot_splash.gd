@@ -26,6 +26,8 @@ func _initialize() -> void:
 	var bg := BootBackground.new()
 	bg.size = ui.size
 	ui.add_child(bg)
+	# A moment with no shooting star crossing the title.
+	(bg.material as ShaderMaterial).set_shader_parameter("time_offset", 2.5)
 	var box := VBoxContainer.new()
 	box.position = Vector2.ZERO
 	box.size = Vector2(1080, 1920 - float(boot_script.SKY_BOTTOM_MARGIN))

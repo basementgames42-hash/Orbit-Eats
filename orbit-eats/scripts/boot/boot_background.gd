@@ -1,50 +1,233 @@
 class_name BootBackground
-extends Control
-## Planet art for the boot screens: a starry sky, a big Moon with craters and
-## the little diner dome sitting on it. Drawn in 2D so it shows instantly
-## while the 3D planet is still loading.
+extends ColorRect
+## Planet art for the boot screens (splash, consent, loading) and the engine
+## splash image: deep space with drifting nebula clouds, twinkling stars and
+## the odd shooting star, a turning Earth with clouds and a glowing
+## atmosphere, a small icy Frostbite, and the Moon's horizon with the diner
+## and its rocket on top. The sky is one canvas shader so it's smooth and
+## cheap; the diner is drawn on top. Shows instantly while the 3D planet
+## is still loading.
 
-var _stars: Array[Vector3] = []  # x, y (0..1), phase
+const SKY_SHADER := """
+shader_type canvas_item;
+uniform float aspect = 1.7778;          // height / width
+uniform float time_offset = 0.0;
+uniform vec4 top : source_color = vec4(0.059, 0.071, 0.149, 1.0);
+uniform vec4 low : source_color = vec4(0.169, 0.122, 0.302, 1.0);
+
+// Sine-free hashes (smooth and stable on every GPU and precision).
+float hash(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+float hash3(vec3 p3) {
+	p3 = fract(p3 * 0.1031);
+	p3 += dot(p3, p3.zyx + 31.32);
+	return fract((p3.x + p3.y) * p3.z);
+}
+float noise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+float noise3(vec3 p) {
+	vec3 i = floor(p); vec3 f = fract(p);
+	vec3 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(hash3(i), hash3(i + vec3(1,0,0)), u.x), mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), u.x), u.y),
+		mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), u.x), mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), u.x), u.y), u.z);
+}
+float fbm(vec2 p) { return noise(p) * 0.55 + noise(p * 2.1) * 0.3 + noise(p * 4.3) * 0.15; }
+
+// One layer of stars: cells hold at most one star; returns brightness.
+float stars(vec2 p, float scale, float density, float t) {
+	vec2 q = p * scale;
+	vec2 cell = floor(q);
+	float h = hash(cell);
+	if (h > density) { return 0.0; }
+	vec2 c = cell + 0.5 + (vec2(hash(cell + 1.7), hash(cell + 3.1)) - 0.5) * 0.7;
+	vec2 d = q - c;
+	float r = length(d);
+	float tw = 0.6 + 0.4 * sin(t * (1.2 + h * 5.0) + h * 50.0);
+	float core = smoothstep(0.16, 0.0, r);
+	// The brightest few get a soft four-point sparkle.
+	float spark = h < density * 0.15 ? smoothstep(0.5, 0.0, abs(d.x) * 8.0 + r) + smoothstep(0.5, 0.0, abs(d.y) * 8.0 + r) : 0.0;
+	return (core + spark * 0.35) * tw;
+}
+
+// A shaded sphere: returns rgba (a = coverage), lit from the upper left.
+vec4 sphere(vec2 p, vec2 c, float r, int kind, float t) {
+	vec2 d = (p - c) / r;
+	float dd = dot(d, d);
+	float halo = 0.0;
+	if (dd > 1.0) {
+		halo = smoothstep(1.35, 1.0, sqrt(dd));
+		vec3 glow = kind == 0 ? vec3(0.45, 0.75, 1.0) : vec3(1.0, 0.75, 0.9);
+		return vec4(glow, halo * (kind == 0 ? 0.35 : 0.2));
+	}
+	vec3 n = vec3(d, sqrt(1.0 - dd));
+	float spin = t * (kind == 0 ? 0.06 : 0.03);
+	vec3 s = vec3(n.x * cos(spin) - n.z * sin(spin), n.y, n.x * sin(spin) + n.z * cos(spin));
+	vec3 col;
+	if (kind == 0) {
+		float land = noise3(s * 2.6) * 0.65 + noise3(s * 6.0) * 0.35;
+		col = mix(vec3(0.17, 0.42, 0.68), vec3(0.36, 0.63, 0.37), step(0.54, land));
+		float cl = smoothstep(0.58, 0.78, noise3(s * 3.2 + vec3(t * 0.015, 0.0, 0.0)) * 0.7 + noise3(s * 7.0) * 0.3);
+		col = mix(col, vec3(1.0), cl * 0.9);
+	} else {
+		float streak = sin(s.y * 12.0 + noise3(s * 3.0) * 5.0) * 0.5 + 0.5;
+		col = mix(vec3(0.93, 0.97, 1.0), vec3(0.56, 0.79, 0.90), streak * 0.5);
+	}
+	vec3 light = normalize(vec3(-0.6, -0.5, 0.65));
+	float diff = clamp(dot(n, light), 0.0, 1.0);
+	col *= 0.25 + 0.85 * diff;
+	float rim = pow(1.0 - n.z, 3.0);
+	col += (kind == 0 ? vec3(0.4, 0.7, 1.0) : vec3(1.0, 0.7, 0.85)) * rim * 0.6;
+	return vec4(col, smoothstep(1.0, 0.97, sqrt(dd)));
+}
+
+void fragment() {
+	float t = TIME + time_offset;
+	vec2 p = vec2(UV.x, UV.y * aspect);     // width units, y down
+	// Sky gradient.
+	vec3 col = mix(top.rgb, low.rgb, smoothstep(0.0, 1.0, UV.y));
+	// Nebula clouds drifting very slowly.
+	vec2 np = p * 1.6 + vec2(t * 0.006, -t * 0.003);
+	float neb = fbm(np);
+	float band = smoothstep(0.42, 0.85, neb) * smoothstep(0.9, 0.2, abs(p.y - 0.55 - p.x * 0.35));
+	col += mix(vec3(0.45, 0.25, 0.65), vec3(0.18, 0.55, 0.75), fbm(np * 0.7 + 4.0)) * band * 0.45;
+	// Stars, slowly drifting for depth.
+	col += vec3(stars(p + vec2(0.0, t * 0.002), 55.0, 0.10, t)) * 0.7;
+	col += vec3(0.9, 0.95, 1.0) * stars(p + vec2(0.0, t * 0.004), 26.0, 0.08, t) * 1.0;
+	col += vec3(1.0, 0.92, 0.78) * stars(p + vec2(0.0, t * 0.007), 11.0, 0.06, t) * 1.3;
+	// A shooting star every few seconds.
+	float period = 5.5;
+	float k = floor(t / period);
+	float ph = fract(t / period);
+	if (ph < 0.18) {
+		vec2 a = vec2(0.1 + hash(vec2(k, 1.0)) * 0.6, 0.08 + hash(vec2(k, 2.0)) * 0.5);
+		vec2 dir = normalize(vec2(1.0, 0.45));
+		float s = ph / 0.18;
+		vec2 head = a + dir * s * 0.55;
+		vec2 rel = p - head;
+		float along = dot(rel, -dir);
+		float across = abs(dot(rel, vec2(-dir.y, dir.x)));
+		float tail = step(0.0, along) * smoothstep(0.22, 0.0, along) * smoothstep(0.004, 0.0, across);
+		col += vec3(1.0, 0.95, 0.85) * tail * sin(s * 3.14159) * 1.4;
+	}
+	// Frostbite, small on the left; Earth, big on the right.
+	vec4 ice = sphere(p, vec2(0.14, 0.22), 0.045, 1, t);
+	col = mix(col, ice.rgb, ice.a);
+	vec4 earth = sphere(p, vec2(0.81, 0.18), 0.1, 0, t);
+	col = mix(col, earth.rgb, earth.a);
+	// The Moon's horizon, lit from the upper left, with craters.
+	vec2 mc = vec2(0.5, 1.18 * aspect);
+	float mr = 0.95;
+	float md = length(p - mc);
+	if (md < mr) {
+		vec2 mp = (p - mc) / mr;
+		float crater = 0.0;
+		crater += smoothstep(0.06, 0.04, length(mp - vec2(-0.36, -0.83)));
+		crater += smoothstep(0.05, 0.035, length(mp - vec2(0.32, -0.86)));
+		crater += smoothstep(0.09, 0.07, length(mp - vec2(0.06, -0.70)));
+		crater += smoothstep(0.035, 0.02, length(mp - vec2(-0.16, -0.95)));
+		crater += smoothstep(0.045, 0.03, length(mp - vec2(0.55, -0.72)));
+		vec3 grey = vec3(0.55, 0.60, 0.68) * (0.94 + fbm(p * 9.0) * 0.08);
+		grey = mix(grey, grey * 0.78, clamp(crater, 0.0, 1.0));
+		// Brighter towards the lit edge, a soft rim on top.
+		grey *= 0.85 + 0.25 * smoothstep(0.0, -1.0, mp.x + mp.y * 0.6);
+		grey += vec3(0.25, 0.27, 0.35) * smoothstep(mr - 0.012, mr, md);
+		col = mix(col, grey, smoothstep(mr, mr - 0.002, md));
+	} else {
+		// Faint glow just above the horizon.
+		col += vec3(0.35, 0.3, 0.6) * smoothstep(mr + 0.08, mr, md) * 0.25;
+	}
+	COLOR = vec4(col, 1.0);
+}
+"""
+
 var _t: float = 0.0
+var _mat: ShaderMaterial
+var _diner: Control
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 42
-	for i in 90:
-		_stars.append(Vector3(rng.randf(), rng.randf() * 0.7, rng.randf() * TAU))
+	color = Color("#0F1226")
+	_mat = ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = SKY_SHADER
+	_mat.shader = sh
+	material = _mat
+	_diner = Control.new()
+	_diner.name = "Diner"
+	_diner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_diner.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_diner.draw.connect(_draw_diner)
+	add_child(_diner)
+	resized.connect(_on_resized)
+	_on_resized()
+
+
+func _on_resized() -> void:
+	if _mat and size.x > 0.0:
+		_mat.set_shader_parameter("aspect", size.y / size.x)
+	if _diner:
+		_diner.size = size
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	queue_redraw()
+	_diner.queue_redraw()
 
 
-func _draw() -> void:
+## The diner on the Moon: a red-and-cream building with lit windows and a
+## glowing EATS sign under a glass dome, and the rocket on its pad.
+func _draw_diner() -> void:
 	var s := size
-	# Sky gradient (top navy → bottom violet) in horizontal bands.
-	var bands := 24
-	for i in bands:
-		var c := Color("#14162B").lerp(Color("#3B2F63"), float(i) / bands)
-		draw_rect(Rect2(0, s.y * i / bands, s.x, s.y / bands + 1), c)
-	for st in _stars:
-		var a := 0.45 + 0.4 * sin(_t * 2.0 + st.z)
-		draw_circle(Vector2(st.x * s.x, st.y * s.y), 2.5 + (st.z / TAU) * 2.0, Color(1, 1, 1, a))
-	# Earth in the sky.
-	var earth := Vector2(s.x * 0.8, s.y * 0.16)
-	draw_circle(earth, s.x * 0.09, Palette.EARTH_BLUE)
-	draw_circle(earth + Vector2(-s.x * 0.02, -s.x * 0.015), s.x * 0.035, Palette.BLORP_GREEN.darkened(0.2))
-	# The Moon, rising from the bottom of the screen.
-	var moon_c := Vector2(s.x * 0.5, s.y * 1.18)
-	var moon_r := s.x * 0.95
-	draw_circle(moon_c, moon_r, Palette.CRATER_GREY)
-	for c in [Vector3(-0.35, -0.82, 0.08), Vector3(0.3, -0.86, 0.06), Vector3(0.05, -0.7, 0.1), Vector3(-0.15, -0.95, 0.04)]:
-		draw_circle(moon_c + Vector2(c.x, c.y) * moon_r, c.z * moon_r, Palette.CRATER_GREY.darkened(0.18))
-	# The diner: glass dome over a red-and-cream building.
-	var base := Vector2(s.x * 0.5, moon_c.y - moon_r + s.y * 0.012)
-	draw_circle(base, s.x * 0.17, Color(Palette.DOME_BLUE, 0.45))
-	draw_rect(Rect2(base + Vector2(-s.x * 0.11, -s.x * 0.08), Vector2(s.x * 0.22, s.x * 0.08)), Palette.DINER_RED)
-	draw_rect(Rect2(base + Vector2(-s.x * 0.11, -s.x * 0.055), Vector2(s.x * 0.22, s.x * 0.015)), Palette.CREAM)
-	var glow := 0.6 + 0.4 * sin(_t * 3.0)
-	draw_rect(Rect2(base + Vector2(-s.x * 0.03, -s.x * 0.11), Vector2(s.x * 0.06, s.x * 0.03)), Color(Palette.COIN_GOLD, glow))
+	var w := s.x
+	var moon_c := Vector2(w * 0.5, s.y * 1.18)
+	var moon_r := w * 0.95
+	var base := Vector2(w * 0.5, moon_c.y - moon_r + w * 0.012)
+	# Rocket on a little pad to the left.
+	var rp := base + Vector2(-w * 0.24, w * 0.02)
+	_diner.draw_rect(Rect2(rp + Vector2(-w * 0.05, -w * 0.008), Vector2(w * 0.1, w * 0.012)), Color("#3A3F55"))
+	var rh := w * 0.13
+	var rw := w * 0.034
+	var bob := sin(_t * 2.0) * w * 0.002
+	var rb := rp + Vector2(0, -w * 0.008 + bob)
+	_diner.draw_colored_polygon(PackedVector2Array([rb + Vector2(-rw * 1.6, 0), rb + Vector2(-rw, -rh * 0.35), rb + Vector2(-rw, 0)]), Palette.DINER_RED)
+	_diner.draw_colored_polygon(PackedVector2Array([rb + Vector2(rw * 1.6, 0), rb + Vector2(rw, -rh * 0.35), rb + Vector2(rw, 0)]), Palette.DINER_RED)
+	_diner.draw_rect(Rect2(rb + Vector2(-rw, -rh * 0.8), Vector2(rw * 2.0, rh * 0.8)), Palette.CREAM)
+	_diner.draw_colored_polygon(PackedVector2Array([rb + Vector2(-rw, -rh * 0.8), rb + Vector2(rw, -rh * 0.8), rb + Vector2(0, -rh * 1.15)]), Palette.DINER_RED)
+	_diner.draw_circle(rb + Vector2(0, -rh * 0.55), rw * 0.5, Color("#457B9D"))
+	_diner.draw_circle(rb + Vector2(-rw * 0.15, -rh * 0.58), rw * 0.18, Color(1, 1, 1, 0.7))
+	# Diner building.
+	var bw := w * 0.24
+	var bh := w * 0.085
+	var top_left := base + Vector2(-bw * 0.5, -bh)
+	_diner.draw_rect(Rect2(top_left, Vector2(bw, bh)), Palette.DINER_RED)
+	_diner.draw_rect(Rect2(top_left + Vector2(0, bh * 0.28), Vector2(bw, bh * 0.16)), Palette.CREAM)
+	# Lit windows, flickering gently.
+	for i in 4:
+		var flick := 0.85 + 0.15 * sin(_t * 3.0 + i * 1.7)
+		var wx := top_left.x + bw * (0.12 + i * 0.21)
+		_diner.draw_rect(Rect2(Vector2(wx, top_left.y + bh * 0.52), Vector2(bw * 0.13, bh * 0.3)), Color(1.0, 0.85, 0.45, flick))
+	# Glowing sign on the roof.
+	var glow := 0.65 + 0.35 * sin(_t * 2.5)
+	var sign_rect := Rect2(base + Vector2(-w * 0.055, -bh - w * 0.04), Vector2(w * 0.11, w * 0.034))
+	_diner.draw_rect(sign_rect.grow(w * 0.006), Color(Palette.COIN_GOLD, 0.25 * glow))
+	_diner.draw_rect(sign_rect, Color(Palette.COIN_GOLD, 0.75 + 0.25 * glow))
+	var f := ThemeDB.fallback_font
+	var fs := int(w * 0.026)
+	_diner.draw_string(f, Vector2(sign_rect.position.x, sign_rect.position.y + sign_rect.size.y * 0.78), "EATS",
+		HORIZONTAL_ALIGNMENT_CENTER, sign_rect.size.x, fs, Palette.DARK)
+	# Glass dome with a highlight arc.
+	var dome_r := w * 0.17
+	var dome := PackedVector2Array()
+	for i in 33:
+		var a := PI + PI * i / 32.0
+		dome.append(base + Vector2(cos(a), sin(a)) * dome_r)
+	_diner.draw_colored_polygon(dome, Color(Palette.DOME_BLUE, 0.22))
+	_diner.draw_arc(base, dome_r, PI, TAU, 48, Color(Palette.DOME_BLUE, 0.7), w * 0.004)
+	_diner.draw_arc(base, dome_r * 0.86, PI * 1.12, PI * 1.38, 16, Color(1, 1, 1, 0.45), w * 0.006)
