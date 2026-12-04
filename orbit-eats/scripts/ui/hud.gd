@@ -105,6 +105,7 @@ func _ready() -> void:
 	_update_credits_text()
 	_setup_gems()
 	_style_buttons()
+	_style_ad_buttons()
 
 	_setup_menus()
 	_setup_debug()
@@ -550,15 +551,25 @@ func _update_ad_buttons() -> void:
 	var ready := AdsManager.is_rewarded_ready()
 	var left := Economy.boost_seconds_left()
 	var boost: Button = %BoostButton
+	var was_visible := boost.visible
 	boost.visible = ready or left > 0 or _gems_can_boost()
 	boost.disabled = false
 	if boost.visible:
 		_onboard("boost", "Tap ×2 Boost to double your earnings. Watch a video or spend Star Gems, and the time stacks!")
+		if not was_visible and not _cinematic:
+			_slide_in(boost)
 	boost.text = ("×2\n%s" % format_clock(left)) if left > 0 else "×2\nBoost"
+	if not _boost_styles.is_empty() and (left > 0) != bool(boost.get_meta("active", false)):
+		boost.set_meta("active", left > 0)
+		_apply_boost_style(left > 0)
+		# A little pop when it switches on or off.
+		boost.pivot_offset = boost.size * 0.5
+		boost.scale = Vector2.ONE * 1.12
+		boost.create_tween().tween_property(boost, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_set_boost_pulse(boost.visible and left <= 0)
 	%WatchAd.visible = ready
 	if not ready and %VipOffer.visible and not AdsManager.is_showing():
-		%VipOffer.visible = false
+		_slide_out(%VipOffer)
 
 
 var _boost_pulse: Tween
@@ -598,6 +609,147 @@ static func format_clock(seconds: int) -> String:
 	if seconds >= 3600:
 		return "%d:%02d:%02d" % [seconds / 3600, (seconds / 60) % 60, seconds % 60]
 	return "%d:%02d" % [seconds / 60, seconds % 60]
+
+
+# --- Ad buttons --------------------------------------------------------------------
+
+const AD_GOLD := Color(1, 0.788235, 0.235294, 1)
+const AD_TEAL := Color(0.180392, 0.768627, 0.713726, 1)
+const AD_LEFT := 32.0
+var _boost_styles: Dictionary = {}  # "idle" / "active" -> StyleBoxFlat
+var _boost_tag: Label
+
+
+## The ad buttons live on the left edge: the ×2 Boost pill (gold with a red
+## "▶ AD" tag; teal with "ON" while a boost runs) and, below it, the VIP tip
+## offer card (purple "VIP" tag and a shrinking timer bar).
+func _style_ad_buttons() -> void:
+	var boost: Button = %BoostButton
+	boost.anchor_left = 0.0
+	boost.anchor_right = 0.0
+	boost.anchor_top = 0.5
+	boost.anchor_bottom = 0.5
+	boost.offset_left = AD_LEFT
+	boost.offset_right = AD_LEFT + 184.0
+	boost.offset_top = -280.0
+	boost.offset_bottom = -100.0
+	boost.grow_horizontal = Control.GROW_DIRECTION_END
+	_boost_styles["idle"] = _ad_style(AD_GOLD)
+	_boost_styles["active"] = _ad_style(AD_TEAL)
+	_apply_boost_style(false)
+	_boost_tag = _ad_tag(boost, "▶ AD", Palette.DINER_RED)
+	var vip: Button = %VipOffer
+	vip.anchor_left = 0.0
+	vip.anchor_right = 0.0
+	vip.anchor_top = 0.5
+	vip.anchor_bottom = 0.5
+	vip.offset_left = AD_LEFT
+	vip.offset_right = AD_LEFT + 560.0
+	vip.offset_top = -60.0
+	vip.offset_bottom = 80.0
+	vip.grow_horizontal = Control.GROW_DIRECTION_END
+	vip.add_theme_font_size_override("font_size", 34)
+	var vs := _ad_style(AD_GOLD)
+	vs.content_margin_bottom = 26.0
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		vip.add_theme_stylebox_override(state, vs)
+	_ad_tag(vip, "VIP", Color("#6A4C93"))
+	var bar := ProgressBar.new()
+	bar.name = "Timer"
+	bar.show_percentage = false
+	bar.max_value = 1.0
+	bar.value = 1.0
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.anchor_left = 0.0
+	bar.anchor_right = 1.0
+	bar.anchor_top = 1.0
+	bar.anchor_bottom = 1.0
+	bar.offset_left = 26
+	bar.offset_right = -26
+	bar.offset_top = -24
+	bar.offset_bottom = -14
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(0, 0, 0, 0.15)
+	track.set_corner_radius_all(5)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("#6A4C93")
+	fill.set_corner_radius_all(5)
+	bar.add_theme_stylebox_override("background", track)
+	bar.add_theme_stylebox_override("fill", fill)
+	vip.add_child(bar)
+
+
+func _ad_style(base: Color) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = base
+	sb.border_width_bottom = 7
+	sb.border_color = base.darkened(0.25)
+	sb.set_corner_radius_all(34)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 18
+	sb.content_margin_bottom = 12
+	sb.shadow_color = Color(0, 0, 0, 0.18)
+	sb.shadow_size = 8
+	sb.shadow_offset = Vector2(0, 4)
+	return sb
+
+
+## A small coloured tag pinned to the top-left corner of an ad button.
+func _ad_tag(parent: Control, text: String, color: Color) -> Label:
+	var tag := Label.new()
+	tag.name = "Tag"
+	tag.text = text
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.add_theme_font_size_override("font_size", 22)
+	tag.add_theme_color_override("font_color", Color.WHITE)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.set_corner_radius_all(14)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	tag.add_theme_stylebox_override("normal", sb)
+	tag.position = Vector2(-8, -16)
+	parent.add_child(tag)
+	return tag
+
+
+func _apply_boost_style(active: bool) -> void:
+	var boost: Button = %BoostButton
+	var sb: StyleBoxFlat = _boost_styles["active" if active else "idle"]
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		boost.add_theme_stylebox_override(state, sb)
+	var text_col := Color.WHITE if active else Palette.DARK
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
+		boost.add_theme_color_override(c, text_col)
+	if _boost_tag:
+		_boost_tag.text = "ON" if active else "▶ AD"
+		(_boost_tag.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = Palette.DARK if active else Palette.DINER_RED
+
+
+## Slides a left-edge button in from off-screen, with a small overshoot.
+func _slide_in(c: Control) -> void:
+	var to := c.offset_left
+	var w := c.offset_right - c.offset_left
+	c.offset_left = -w - 20.0
+	c.offset_right = -20.0
+	var tw := c.create_tween().set_parallel()
+	tw.tween_property(c, "offset_left", to, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "offset_right", to + w, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _slide_out(c: Control) -> void:
+	var from := c.offset_left
+	var w := c.offset_right - c.offset_left
+	var tw := c.create_tween().set_parallel()
+	tw.tween_property(c, "offset_left", -w - 20.0, 0.25).set_ease(Tween.EASE_IN)
+	tw.tween_property(c, "offset_right", -20.0, 0.25).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(func() -> void:
+		c.visible = false
+		c.offset_left = from
+		c.offset_right = from + w)
 
 
 # --- Button styling ------------------------------------------------------------
@@ -728,20 +880,29 @@ func _update_gems() -> void:
 
 
 ## Species with "ad_tip_multiplier" (the VIP) offer a rewarded ad to
-## multiply their payment, for a few seconds after they're served.
+## multiply their payment, for a few seconds after they're served. The offer
+## card slides in from the left with a shrinking timer bar.
 func _maybe_offer_vip(species_id: String, amount: int) -> void:
 	var mult := float(BalanceDB.get_species(species_id).get("ad_tip_multiplier", 0.0))
 	if mult <= 1.0 or not AdsManager.is_rewarded_ready():
 		return
 	_vip_bonus = roundi(amount * (mult - 1.0))
 	var offer: Button = %VipOffer
-	offer.text = "VIP tip! Watch ad: ×%d (+%s)" % [roundi(mult), MenuPanel.money(_vip_bonus)]
+	offer.text = "VIP tip!  Watch ad ×%d  (+%s)" % [roundi(mult), MenuPanel.money(_vip_bonus)]
+	var secs := float(BalanceDB.get_global("ads", {}).get("vip_offer_seconds", 8.0))
+	if not offer.visible:
+		_slide_in(offer)
 	offer.visible = true
 	if _vip_tween:
 		_vip_tween.kill()
 	_vip_tween = create_tween()
-	_vip_tween.tween_interval(float(BalanceDB.get_global("ads", {}).get("vip_offer_seconds", 8.0)))
-	_vip_tween.tween_callback(func() -> void: offer.visible = false)
+	var bar := offer.get_node_or_null("Timer") as ProgressBar
+	if bar:
+		bar.value = 1.0
+		_vip_tween.tween_property(bar, "value", 0.0, secs)
+	else:
+		_vip_tween.tween_interval(secs)
+	_vip_tween.tween_callback(func() -> void: _slide_out(offer))
 
 
 func _watch_vip() -> void:
