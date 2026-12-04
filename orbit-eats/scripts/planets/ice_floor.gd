@@ -17,6 +17,7 @@ var _covered: Dictionary = {}   # Vector2i -> true (snow mat)
 var _gritted: Dictionary = {}   # Vector2i -> true (plow lane, once the Plow-bot is hired)
 var _mats: Dictionary = {}      # mat id -> Array[Vector2i]
 var _grit_nodes: Array[Node3D] = []
+var _floor_mat: ShaderMaterial
 static var _grit_mat: StandardMaterial3D
 
 
@@ -71,29 +72,15 @@ func plow_lane() -> Array[Vector2i]:
 	return out
 
 
+## One smooth floor surface (snow, or basalt on Magma Market) with the ice
+## cells drawn as rounded glossy patches that merge where cells touch.
 func _build_tiles() -> void:
-	var meshes := {"ice": _mesh_of("ice_tile"), "snow": _mesh_of(base_tile)}
-	var lists := {"ice": [], "snow": []}
-	for x in size_tiles.x:
-		for z in size_tiles.y:
-			lists["ice" if _ice.has(Vector2i(x, z)) else "snow"].append(Vector2i(x, z))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 11
-	for kind: String in lists:
-		if meshes[kind] == null:
-			continue
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = meshes[kind]
-		mm.instance_count = lists[kind].size()
-		for k in lists[kind].size():
-			var c: Vector2i = lists[kind][k]
-			var basis := Basis(Vector3.UP, rng.randi_range(0, 3) * PI * 0.5)
-			mm.set_instance_transform(k, Transform3D(basis, to_local(cell_center(c)) + Vector3.UP * (-top_height + 0.01)))
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.material_override = ModelFactory.palette_material()
-		add_child(mmi)
+	var style := "basalt" if base_tile.begins_with("basalt") else "snow"
+	_floor_mat = FloorSkin.build(self, style, size_tiles, tile_size, 1, 0.002)
+	var cells := {}
+	for c: Vector2i in _ice:
+		cells[c] = Color(1, 0, 0, 1)
+	_floor_mat.set_shader_parameter("mask", FloorSkin.mask_texture(size_tiles, cells))
 
 
 func _mesh_of(asset: String) -> Mesh:

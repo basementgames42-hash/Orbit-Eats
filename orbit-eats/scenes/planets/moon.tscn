@@ -18,6 +18,7 @@
 [ext_resource type="Script" uid="uid://cxlr4b03ocviy" path="res://scripts/planets/tutorial.gd" id="16"]
 [ext_resource type="Script" path="res://scripts/planets/space_backdrop.gd" id="space_backdrop"]
 
+[ext_resource type="Script" path="res://scripts/planets/glass_walls.gd" id="glass_walls"]
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.0784314, 0.0862745, 0.168627, 1)
@@ -147,6 +148,8 @@ script = ExtResource("space_backdrop")
 camera_path = NodePath("../CameraRig/Camera3D")
 
 [node name="Walls" type="Node3D" parent="." unique_id=215045148 groups=["navmesh_source"]]
+script = ExtResource("glass_walls")
+glass_tint = Color(0.66, 0.85, 0.86, 1)
 
 [node name="North" type="StaticBody3D" parent="Walls" unique_id=1134559357]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -8.2)

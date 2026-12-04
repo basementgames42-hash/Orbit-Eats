@@ -20,6 +20,9 @@ var _food: Array = []           # Array[FoodItem] per seat
 func _ready() -> void:
 	add_to_group("tables")
 	visual_root.add_child(ModelFactory.table())
+	var lt := locked_tile as MeshInstance3D
+	if lt and lt.mesh is PlaneMesh:
+		lt.material_override = FloorSkin.locked_material((lt.mesh as PlaneMesh).size)
 	for i in seats_root.get_child_count():
 		_occupants.append(null)
 		_food.append([])

@@ -17,15 +17,39 @@ const CAPTAIN_ONLY_LAYER := 8
 const SKY_LANE_LAYER := 16
 const FLOOR_SHADER := """
 shader_type spatial;
-uniform vec4 color_a : source_color = vec4(0.98, 0.93, 0.85, 1.0);
-uniform vec4 color_b : source_color = vec4(0.72, 0.6, 0.83, 1.0);
+// Soft diner checker: lower contrast, smooth (anti-aliased) square edges,
+// thin seams, and drifting cloud shadows so the deck doesn't look boxy.
+uniform vec4 color_a : source_color = vec4(0.99, 0.95, 0.89, 1.0);
+uniform vec4 color_b : source_color = vec4(0.82, 0.73, 0.90, 1.0);
+uniform vec4 seam : source_color = vec4(0.70, 0.60, 0.80, 1.0);
 uniform float cell = 1.0;
 varying vec3 world_pos;
+float hash(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+float noise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
 void vertex() { world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
-	vec2 c = floor(world_pos.xz / cell + 0.001);
-	float k = mod(c.x + c.y, 2.0);
-	ALBEDO = mix(color_a.rgb, color_b.rgb, k);
+	vec2 p = world_pos.xz / cell;
+	// Smooth checker: product of two soft square waves.
+	vec2 w = fwidth(p) * 1.5;
+	vec2 s = smoothstep(-w, w, sin(p * 3.14159) * 0.3);
+	float k = abs(s.x - s.y);
+	vec3 col = mix(color_a.rgb, color_b.rgb, k);
+	// Thin seams between squares.
+	vec2 f = abs(fract(p) - 0.5);
+	float edge = 1.0 - smoothstep(0.46, 0.5, max(f.x, f.y));
+	col = mix(seam.rgb, col, 0.75 + 0.25 * edge);
+	// Drifting cloud shadows.
+	float cloud = noise(world_pos.xz * 0.12 + vec2(TIME * 0.02, TIME * 0.01));
+	col *= 0.93 + cloud * 0.1;
+	ALBEDO = col;
 	ROUGHNESS = 0.7;
 }
 """

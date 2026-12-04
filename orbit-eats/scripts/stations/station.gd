@@ -49,6 +49,9 @@ func _ready() -> void:
 	for pid: String in inputs:
 		input_items[pid] = [] as Array[FoodItem]
 	visual_root.add_child(ModelFactory.station(station_id))
+	var lt := locked_tile as MeshInstance3D
+	if lt and lt.mesh is PlaneMesh:
+		lt.material_override = FloorSkin.locked_material((lt.mesh as PlaneMesh).size)
 	zone.carrier_tick.connect(_on_carrier_tick)
 	input_zone.carrier_tick.connect(_on_input_tick)
 	upgrade_pad.pad_id = GameState.station_pad_id(station_id)

@@ -21,11 +21,72 @@ const ROBOT_SCENES := {
 var robots: Dictionary = {}
 
 
+var _ring_mat: StandardMaterial3D
+var _t: float = 0.0
+
+
 func _ready() -> void:
+	_restyle_pad()
 	EventBus.unlock_purchased.connect(_on_unlock)
 	for staff: Dictionary in BalanceDB.get_planet_value("staff", []):
 		if GameState.is_unlocked(staff["id"]):
 			_spawn.call_deferred(staff["id"], false)
+
+
+## The bay used to be a big flat glowing disc that ran into the pads around
+## it. Now: a smaller dark pad with a glowing teal ring and a little marker
+## for each robot slot, pulsing gently.
+func _restyle_pad() -> void:
+	var pad := get_node_or_null("Pad") as MeshInstance3D
+	if pad == null:
+		return
+	var base := CylinderMesh.new()
+	base.top_radius = 1.25
+	base.bottom_radius = 1.32
+	base.height = 0.08
+	base.radial_segments = 32
+	base.rings = 1
+	pad.mesh = base
+	pad.material_override = Palette.mat(Color("#2F3346"))
+	pad.position.y = 0.04
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 1.04
+	tm.outer_radius = 1.16
+	tm.rings = 48
+	tm.ring_segments = 6
+	ring.mesh = tm
+	ring.scale = Vector3(1, 0.25, 1)
+	ring.position.y = 0.09
+	_ring_mat = StandardMaterial3D.new()
+	_ring_mat.albedo_color = Palette.ROBOT_TEAL
+	_ring_mat.emission_enabled = true
+	_ring_mat.emission = Palette.ROBOT_TEAL
+	_ring_mat.emission_energy_multiplier = 1.2
+	ring.material_override = _ring_mat
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ring)
+	var dot_mat := Palette.mat(Palette.ROBOT_TEAL.darkened(0.35), 0.4)
+	for off in slot_offsets:
+		var dot := MeshInstance3D.new()
+		var dm := CylinderMesh.new()
+		dm.top_radius = 0.22
+		dm.bottom_radius = 0.22
+		dm.height = 0.02
+		dm.radial_segments = 16
+		dm.rings = 1
+		dot.mesh = dm
+		dot.material_override = dot_mat
+		dot.position = Vector3(off.x, 0.09, off.z) * Vector3(0.8, 1, 0.8)
+		dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(dot)
+
+
+func _process(delta: float) -> void:
+	if _ring_mat == null:
+		return
+	_t += delta
+	_ring_mat.emission_energy_multiplier = 1.0 + sin(_t * 2.0) * 0.35
 
 
 func _on_unlock(id: String) -> void:

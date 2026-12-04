@@ -17,12 +17,11 @@ var lanes: Array[Dictionary] = []
 var _cell_lane: Dictionary = {}   # Vector2i -> lane index
 var _cell_index: Dictionary = {}  # Vector2i -> index along its lane
 var _piped: Dictionary = {}       # lane index -> true
-var _tiles: Dictionary = {}       # Vector2i -> {"mat": StandardMaterial3D, "glow": MeshInstance3D}
+var _tiles: Dictionary = {}       # Vector2i -> {} (magma cells drawn by the skin)
 var _pipes: Dictionary = {}       # lane index -> Node3D
 var _cfg: Dictionary
 var _t: float = 0.0
 var _warned: bool = false
-static var _glow_mesh: PlaneMesh
 
 
 func _ready() -> void:
@@ -37,8 +36,7 @@ func _ready() -> void:
 			_cell_lane[cells[i]] = lanes.size()
 			_cell_index[cells[i]] = i
 		lanes.append(lane)
-	for cell: Vector2i in _cell_lane:
-		_build_tile(cell)
+	_build_skin()
 	for i in lanes.size():
 		if GameState.is_unlocked(lanes[i]["pipe"]):
 			_lay_pipe(i, false)
@@ -133,48 +131,34 @@ func escape_point(pos: Vector3, back: Vector3, min_distance: float) -> Vector3:
 
 # --- Visuals -----------------------------------------------------------------
 
-func _build_tile(cell: Vector2i) -> void:
-	var root := Node3D.new()
-	add_child(root)
-	root.global_position = cell_center(cell) + Vector3.UP * 0.008
-	root.rotation.y = float((cell.x * 3 + cell.y * 5) % 4) * PI * 0.5
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("#FF6B35")
-	mat.emission_enabled = true
-	mat.emission = Color("#FF6B35")
-	mat.emission_energy_multiplier = 0.3
-	var art := ModelFactory.glb("magma_tile")
-	if art:
-		root.add_child(art)
-		var cracks := art.find_child("cracks", true, false) as MeshInstance3D
-		if cracks:
-			cracks.material_override = mat
-	else:
-		for k in 3:
-			var crack := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = Vector3(tile_size * 0.8, 0.02, 0.08)
-			crack.mesh = bm
-			crack.material_override = mat
-			crack.rotation.y = k * 1.1
-			crack.position.y = 0.01
-			root.add_child(crack)
-	# Hot glow: an additive orange sheet over the whole tile.
-	if _glow_mesh == null:
-		_glow_mesh = PlaneMesh.new()
-		_glow_mesh.size = Vector2(tile_size * 0.96, tile_size * 0.96)
-	var glow := MeshInstance3D.new()
-	glow.mesh = _glow_mesh
-	var gm := StandardMaterial3D.new()
-	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	gm.albedo_color = Color(1.0, 0.42, 0.1, 0.0)
-	glow.material_override = gm
-	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	glow.position.y = 0.03
-	root.add_child(glow)
-	_tiles[cell] = {"mat": mat, "glow": glow, "gm": gm}
+## One overlay surface for all the magma lanes (FloorSkin magma mode): the
+## lanes are rounded, blended shapes of dark rock with a crack network that
+## glows with each tile's heat (a tiny per-cell heat texture, updated every
+## frame), and turns icy blue once a Cooling Pipe is laid.
+var _skin_mat: ShaderMaterial
+var _heat_img: Image
+var _heat_tex: ImageTexture
+## Per-cell heat shown (0 cool .. 1 hot), also read by tests/debugging.
+var shown_heat: Dictionary = {}
+
+
+func _build_skin() -> void:
+	_skin_mat = FloorSkin.build(self, "basalt", size_tiles, tile_size, 2, 0.006)
+	var cells := {}
+	for cell: Vector2i in _cell_lane:
+		cells[cell] = Color(1, 0, 0, 1)
+		_tiles[cell] = {}
+		shown_heat[cell] = 0.1
+	_skin_mat.set_shader_parameter("mask", FloorSkin.mask_texture(size_tiles, cells))
+	_heat_img = Image.create(size_tiles.x, size_tiles.y, false, Image.FORMAT_RGBA8)
+	_heat_img.fill(Color(0, 0, 0, 1))
+	_heat_tex = ImageTexture.create_from_image(_heat_img)
+	_skin_mat.set_shader_parameter("heat_tex", _heat_tex)
+
+
+func _set_cell_heat(cell: Vector2i, heat: float, cooled: bool) -> void:
+	shown_heat[cell] = heat
+	_heat_img.set_pixel(cell.x, cell.y, Color(0, clampf(heat, 0.0, 1.0), 1.0 if cooled else 0.0, 1))
 
 
 func _lay_pipe(lane_index: int, animate: bool) -> void:
@@ -209,11 +193,9 @@ func _lay_pipe(lane_index: int, animate: bool) -> void:
 		mi.position.y = 0.12
 		pipe.add_child(mi)
 	for c in cells:
-		var t: Dictionary = _tiles[c]
-		(t["mat"] as StandardMaterial3D).albedo_color = Color("#5C677D")
-		(t["mat"] as StandardMaterial3D).emission = Color("#8ECAE6")
-		(t["mat"] as StandardMaterial3D).emission_energy_multiplier = 0.25
-		(t["gm"] as StandardMaterial3D).albedo_color.a = 0.0
+		_set_cell_heat(c, 0.0, true)
+	if _heat_tex:
+		_heat_tex.update(_heat_img)
 	if animate:
 		Juice.drop_in(pipe, 1.5)
 
@@ -228,20 +210,17 @@ func _process(delta: float) -> void:
 	for cell: Vector2i in _tiles:
 		if _piped.has(_cell_lane[cell]):
 			continue
-		var t: Dictionary = _tiles[cell]
-		var mat: StandardMaterial3D = t["mat"]
-		var gm: StandardMaterial3D = t["gm"]
 		match heat_of(cell):
 			Heat.COOL:
-				mat.emission_energy_multiplier = 0.3
-				gm.albedo_color.a = 0.0
+				_set_cell_heat(cell, 0.08, false)
 			Heat.WARMING:
+				# Pulses faster and brighter as it gets close to hot.
 				var into := (_cycle_time(cell) - cool) / warm
-				mat.emission_energy_multiplier = 0.8 + absf(sin(_t * 9.0)) * (1.0 + into * 1.5)
-				gm.albedo_color.a = absf(sin(_t * 9.0)) * 0.18 * into
+				_set_cell_heat(cell, 0.15 + absf(sin(_t * 9.0)) * (0.2 + into * 0.35), false)
 			Heat.HOT:
-				mat.emission_energy_multiplier = 4.0
-				gm.albedo_color.a = 0.5 + sin(_t * 6.0) * 0.08
+				_set_cell_heat(cell, 0.92 + sin(_t * 6.0) * 0.08, false)
+	if _heat_tex:
+		_heat_tex.update(_heat_img)
 	_check_first_warning()
 
 

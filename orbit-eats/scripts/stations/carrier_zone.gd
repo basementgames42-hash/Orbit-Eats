@@ -11,9 +11,28 @@ signal carrier_tick(carrier: Node3D)
 @export var marker_color: Color = Color(1, 0.956863, 0.878431, 0.35)
 @export var active_color: Color = Color(1, 0.788235, 0.235294, 0.6)
 
+const MARKER_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_back;
+uniform vec4 color : source_color = vec4(1.0, 0.96, 0.88, 0.35);
+uniform vec2 size = vec2(1.6, 1.2);
+float rounded_box(vec2 p, vec2 b, float r) {
+	vec2 q = abs(p) - b + r;
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+void fragment() {
+	vec2 p = (UV - 0.5) * size;
+	float d = rounded_box(p, size * 0.5 - 0.04, 0.22);
+	float inside = 1.0 - smoothstep(-0.01, 0.01, d);
+	float border = smoothstep(-0.11, -0.07, d) * inside;
+	ALBEDO = mix(color.rgb, vec3(1.0), border * 0.35);
+	ALPHA = inside * color.a * (0.55 + border * 0.9);
+}
+"""
+
 var carriers: Array[Node3D] = []
 var _timers: Dictionary = {}  # carrier -> seconds accumulated
-var _marker_mat: StandardMaterial3D
+var _marker_mat: ShaderMaterial
 var _marker: MeshInstance3D
 
 
@@ -38,10 +57,13 @@ func _build_marker() -> void:
 	var size: Vector3 = (shape_node.shape as BoxShape3D).size
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(size.x, size.z)
-	_marker_mat = StandardMaterial3D.new()
-	_marker_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_marker_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_marker_mat.albedo_color = marker_color
+	# A rounded zone with a soft fill and a brighter border, not a hard square.
+	_marker_mat = ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = MARKER_SHADER
+	_marker_mat.shader = sh
+	_marker_mat.set_shader_parameter("size", Vector2(size.x, size.z))
+	_set_marker_color(marker_color)
 	var mi := MeshInstance3D.new()
 	mi.mesh = plane
 	mi.material_override = _marker_mat
@@ -83,7 +105,11 @@ func _on_body_exited(body: Node3D) -> void:
 
 func _update_marker() -> void:
 	if _marker_mat:
-		_marker_mat.albedo_color = active_color if has_carriers() else marker_color
+		_set_marker_color(active_color if has_carriers() else marker_color)
+
+
+func _set_marker_color(c: Color) -> void:
+	_marker_mat.set_shader_parameter("color", c)
 
 
 func _physics_process(delta: float) -> void:
