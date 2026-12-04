@@ -104,6 +104,7 @@ func _ready() -> void:
 	_shown_credits = float(_target_credits)
 	_update_credits_text()
 	_setup_gems()
+	_style_buttons()
 
 	_setup_menus()
 	_setup_debug()
@@ -599,6 +600,88 @@ static func format_clock(seconds: int) -> String:
 	return "%d:%02d" % [seconds / 60, seconds % 60]
 
 
+# --- Button styling ------------------------------------------------------------
+
+const ICON_COLOR := Color(1, 0.956863, 0.878431, 1)
+
+
+## Bottom-bar buttons get a drawn icon above a smaller label; the "?" and
+## settings buttons become round.
+func _style_buttons() -> void:
+	var icons := {"UpgradesButton": "upgrades", "CodexButton": "codex", "QuestsButton": "quests",
+		"ShopButton": "shop", "GalaxyButton": "galaxy"}
+	for button_name: String in icons:
+		var b := get_node_or_null("%" + button_name) as Button
+		if b == null:
+			continue
+		b.add_theme_font_size_override("font_size", 31)
+		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var sb := b.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+			if sb:
+				sb.content_margin_top += 50.0
+				sb.content_margin_bottom = maxf(4.0, sb.content_margin_bottom - 8.0)
+				b.add_theme_stylebox_override(state, sb)
+		var icon := Control.new()
+		icon.name = "Icon"
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.anchor_left = 0.5
+		icon.anchor_right = 0.5
+		icon.offset_left = -28
+		icon.offset_right = 28
+		icon.offset_top = 14
+		icon.offset_bottom = 70
+		var kind: String = icons[button_name]
+		icon.draw.connect(func() -> void: _draw_icon(icon, kind))
+		b.add_child(icon)
+		var badge := b.get_node_or_null("Badge")
+		if badge:
+			b.move_child(badge, -1)
+	for round_name in ["Gear", "Help"]:
+		var rb := get_node_or_null("%" + round_name) as Button
+		if rb == null:
+			continue
+		for state in ["normal", "hover", "pressed", "hover_pressed"]:
+			var sb := rb.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+			if sb:
+				sb.set_corner_radius_all(60)
+				rb.add_theme_stylebox_override(state, sb)
+
+
+func _draw_icon(c: Control, kind: String) -> void:
+	var s := c.size
+	var m := s * 0.5
+	var col := ICON_COLOR
+	match kind:
+		"upgrades":
+			# An arrow pointing up.
+			c.draw_colored_polygon(PackedVector2Array([Vector2(m.x, 4), Vector2(s.x - 6, m.y + 2), Vector2(6, m.y + 2)]), col)
+			c.draw_rect(Rect2(m.x - 9, m.y, 18, s.y * 0.44), col)
+		"codex":
+			# An open book.
+			c.draw_colored_polygon(PackedVector2Array([Vector2(4, 10), Vector2(m.x - 2, 16), Vector2(m.x - 2, s.y - 6), Vector2(4, s.y - 12)]), col)
+			c.draw_colored_polygon(PackedVector2Array([Vector2(s.x - 4, 10), Vector2(m.x + 2, 16), Vector2(m.x + 2, s.y - 6), Vector2(s.x - 4, s.y - 12)]), col)
+		"quests":
+			# A five-pointed star.
+			var pts := PackedVector2Array()
+			for i in 10:
+				var r := 26.0 if i % 2 == 0 else 11.0
+				var a := -PI * 0.5 + i * PI / 5.0
+				pts.append(m + Vector2(cos(a), sin(a)) * r)
+			c.draw_colored_polygon(pts, col)
+		"shop":
+			# A shopping bag with a handle.
+			c.draw_rect(Rect2(8, 18, s.x - 16, s.y - 22), col)
+			c.draw_arc(Vector2(m.x, 18), 12, PI, TAU, 16, col, 5.0)
+		"galaxy":
+			# A ringed planet.
+			c.draw_circle(m, 15, col)
+			var ring := PackedVector2Array()
+			for i in 33:
+				var a := TAU * i / 32.0
+				ring.append(m + Vector2(cos(a) * 26.0, sin(a) * 8.0).rotated(-0.35))
+			c.draw_polyline(ring, col, 4.0)
+
+
 # --- Star Gems ---------------------------------------------------------------
 
 const GEM_COLOR := Color(0.454902, 0.866667, 0.94902, 1)
@@ -889,7 +972,7 @@ func _setup_weekly() -> void:
 	# Left side, just under the goal bar and above the toast row.
 	_weekly_pill.position = Vector2(32, 312)
 	_weekly_label = Label.new()
-	_weekly_label.add_theme_font_size_override("font_size", 26)
+	_weekly_label.add_theme_font_size_override("font_size", 32)
 	_weekly_label.add_theme_color_override("font_color", Color.WHITE)
 	_weekly_pill.add_child(_weekly_label)
 	add_child(_weekly_pill)
