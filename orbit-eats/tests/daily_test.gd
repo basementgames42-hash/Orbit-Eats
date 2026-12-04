@@ -162,7 +162,13 @@ func _run() -> void:
 	hud._update_travel_buttons()
 	await _frames(2)
 	var bar: Control = hud.get_node("%BottomBar")
-	check(bar.size.x <= 1080.0, "all five bottom-bar buttons fit the screen (%d px)" % roundi(bar.size.x))
+	var screen_w := hud.get_viewport().get_visible_rect().size.x
+	var fits := true
+	for child in bar.get_children():
+		if child is Control and (child as Control).visible:
+			var r := (child as Control).get_global_rect()
+			fits = fits and r.position.x >= 0.0 and r.end.x <= screen_w
+	check(fits and bar.size.x <= screen_w, "all five bottom-bar buttons fit the screen (%d of %d px)" % [roundi(bar.size.x), roundi(screen_w)])
 	qbtn.pressed.emit()
 	await _frames(3)
 	var qm := hud.quests_menu

@@ -757,9 +757,70 @@ func _slide_out(c: Control) -> void:
 const ICON_COLOR := Color(1, 0.956863, 0.878431, 1)
 
 
+## The bottom bar spans the screen with even margins on a soft dark dock;
+## its buttons share the width equally (4 or 5 of them) and their badges sit
+## inside the top-right corner, gold with a white ring.
+func _layout_bottom_bar() -> void:
+	var bar: HBoxContainer = %BottomBar
+	bar.anchor_left = 0.0
+	bar.anchor_right = 1.0
+	bar.anchor_top = 1.0
+	bar.anchor_bottom = 1.0
+	bar.offset_left = 36.0
+	bar.offset_right = -36.0
+	bar.offset_top = -196.0
+	bar.offset_bottom = -64.0
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar.add_theme_constant_override("separation", 14)
+	var badge_sb := StyleBoxFlat.new()
+	badge_sb.bg_color = AD_GOLD
+	badge_sb.set_border_width_all(4)
+	badge_sb.border_color = Color.WHITE
+	badge_sb.set_corner_radius_all(16)
+	badge_sb.shadow_color = Color(0, 0, 0, 0.25)
+	badge_sb.shadow_size = 3
+	for b in bar.get_children():
+		if not (b is Button):
+			continue
+		var btn := b as Button
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 132)
+		btn.clip_text = true
+		var badge := btn.get_node_or_null("Badge") as Control
+		if badge:
+			badge.anchor_left = 1.0
+			badge.anchor_right = 1.0
+			badge.anchor_top = 0.0
+			badge.anchor_bottom = 0.0
+			badge.offset_left = -38.0
+			badge.offset_right = -8.0
+			badge.offset_top = 8.0
+			badge.offset_bottom = 38.0
+			badge.add_theme_stylebox_override("panel", badge_sb)
+	# The dock: a rounded dark strip just behind the buttons.
+	var dock := Panel.new()
+	dock.name = "BottomDock"
+	dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dsb := StyleBoxFlat.new()
+	dsb.bg_color = Color(0.08, 0.09, 0.18, 0.45)
+	dsb.set_corner_radius_all(44)
+	dock.add_theme_stylebox_override("panel", dsb)
+	dock.anchor_left = 0.0
+	dock.anchor_right = 1.0
+	dock.anchor_top = 1.0
+	dock.anchor_bottom = 1.0
+	dock.offset_left = 22.0
+	dock.offset_right = -22.0
+	dock.offset_top = -210.0
+	dock.offset_bottom = -50.0
+	add_child(dock)
+	move_child(dock, bar.get_index())
+
+
 ## Bottom-bar buttons get a drawn icon above a smaller label; the "?" and
 ## settings buttons become round.
 func _style_buttons() -> void:
+	_layout_bottom_bar()
 	var icons := {"UpgradesButton": "upgrades", "CodexButton": "codex", "QuestsButton": "quests",
 		"ShopButton": "shop", "GalaxyButton": "galaxy"}
 	for button_name: String in icons:
@@ -772,6 +833,9 @@ func _style_buttons() -> void:
 			if sb:
 				sb.content_margin_top += 50.0
 				sb.content_margin_bottom = maxf(4.0, sb.content_margin_bottom - 8.0)
+				# Narrow side padding so "Upgrades" fits five across.
+				sb.content_margin_left = 6.0
+				sb.content_margin_right = 6.0
 				b.add_theme_stylebox_override(state, sb)
 		var icon := Control.new()
 		icon.name = "Icon"
