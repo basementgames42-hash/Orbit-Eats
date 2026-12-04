@@ -104,10 +104,105 @@ func _refit_next_frame() -> void:
 		_fit_height()
 
 
+# --- Drag to scroll (phones) ------------------------------------------------------
+# A thumb that lands on a button and then moves past DRAG_DEADZONE scrolls the
+# list instead of pressing the button (the button's press is cancelled), and
+# a flick keeps gliding with momentum. Touch arrives as emulated mouse
+# events, so this handles mouse events only (no double handling).
+
+const DRAG_DEADZONE := 22.0
+const MOMENTUM_DECAY := 0.04   # fraction of speed left after one second
+
+var _tracking: bool = false
+var _dragging: bool = false
+var _drag_start: Vector2
+var _drag_scroll: float = 0.0
+var _velocity: float = 0.0
+var _last_motion_ms: int = 0
+var _held_buttons: Array[BaseButton] = []
+var _restore_buttons: bool = false
+
+
+func _scroll_box() -> ScrollContainer:
+	return content.get_parent() as ScrollContainer
+
+
+func _input(event: InputEvent) -> void:
+	if not is_open():
+		_tracking = false
+		_dragging = false
+		return
+	var scroll := _scroll_box()
+	if scroll == null:
+		return
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var mb := event as InputEventMouseButton
+		if mb.pressed:
+			if scroll.get_global_rect().has_point(mb.position):
+				_tracking = true
+				_dragging = false
+				_drag_start = mb.position
+				_drag_scroll = float(scroll.scroll_vertical)
+				_velocity = 0.0
+				_last_motion_ms = Time.get_ticks_msec()
+		else:
+			if _dragging:
+				# Swallow the release so the button under the thumb isn't pressed.
+				get_viewport().set_input_as_handled()
+				_restore_buttons = true
+			_tracking = false
+			_dragging = false
+	elif event is InputEventMouseMotion and _tracking:
+		var mm := event as InputEventMouseMotion
+		var dy := mm.position.y - _drag_start.y
+		if not _dragging and absf(dy) > DRAG_DEADZONE:
+			_dragging = true
+			_cancel_button_press()
+		if _dragging:
+			var now := Time.get_ticks_msec()
+			var dt := maxf(float(now - _last_motion_ms) / 1000.0, 0.001)
+			_last_motion_ms = now
+			_velocity = lerpf(_velocity, -mm.relative.y / dt, 0.5)
+			scroll.scroll_vertical = int(_drag_scroll - dy)
+			get_viewport().set_input_as_handled()
+
+
+## Stops any button under the thumb from firing when the drag ends: a
+## disabled button forgets it was being pressed.
+func _cancel_button_press() -> void:
+	_held_buttons.clear()
+	for b in content.find_children("*", "BaseButton", true, false):
+		var btn := b as BaseButton
+		if btn.is_visible_in_tree() and not btn.disabled and btn.get_global_rect().has_point(_drag_start):
+			btn.disabled = true
+			_held_buttons.append(btn)
+
+
+func _physics_process(delta: float) -> void:
+	if _restore_buttons:
+		_restore_buttons = false
+		for btn in _held_buttons:
+			if is_instance_valid(btn):
+				btn.disabled = false
+		_held_buttons.clear()
+	# Momentum after a flick.
+	if not _dragging and absf(_velocity) > 30.0:
+		var scroll := _scroll_box()
+		if scroll:
+			scroll.scroll_vertical = int(scroll.scroll_vertical + _velocity * delta)
+		_velocity *= pow(MOMENTUM_DECAY, delta)
+	elif not _dragging:
+		_velocity = 0.0
+
+
 ## Shrinks the panel to its content (between MIN_HEIGHT and the full
 ## height), keeping it centred in the same area.
 func _fit_height() -> void:
-	var max_h := size.y - MARGIN_TOP - MARGIN_BOTTOM
+	# Stay clear of the notch and the home indicator on phones.
+	var safe := SafeArea.insets(get_viewport())
+	var top := MARGIN_TOP + safe.x
+	var bottom := MARGIN_BOTTOM + safe.y
+	var max_h := size.y - top - bottom
 	if max_h <= 0.0:
 		return
 	var vbox := panel.get_child(0) as VBoxContainer
@@ -118,8 +213,8 @@ func _fit_height() -> void:
 		+ content.get_combined_minimum_size().y + pad + 8.0
 	var h := clampf(want, minf(MIN_HEIGHT, max_h), max_h)
 	var extra := (max_h - h) * 0.5
-	panel.offset_top = MARGIN_TOP + extra
-	panel.offset_bottom = -MARGIN_BOTTOM - extra
+	panel.offset_top = top + extra
+	panel.offset_bottom = -bottom - extra
 
 
 ## Override: add rows to `content`.

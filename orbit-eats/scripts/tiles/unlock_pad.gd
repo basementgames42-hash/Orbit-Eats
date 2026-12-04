@@ -82,9 +82,10 @@ func _build() -> void:
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.no_depth_test = true
-	_label.pixel_size = 0.004
-	_label.font_size = int(72 * clampf(radius, 0.85, 1.2))
-	_label.outline_size = 20
+	# Big, heavily outlined text so prices read on a phone screen.
+	_label.pixel_size = 0.0052
+	_label.font_size = int(72 * clampf(radius, 0.9, 1.15))
+	_label.outline_size = 28
 	_label.outline_modulate = Palette.DARK
 	_label.position.y = 0.55
 	add_child(_label)

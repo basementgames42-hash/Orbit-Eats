@@ -9,8 +9,8 @@ static func spawn(parent: Node, world_pos: Vector3, text: String, color: Color =
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.font_size = size
-	label.pixel_size = 0.004
-	label.outline_size = 24
+	label.pixel_size = 0.005
+	label.outline_size = 28
 	label.modulate = color
 	label.outline_modulate = Color(0.17, 0.18, 0.26, 1)
 	parent.add_child(label)

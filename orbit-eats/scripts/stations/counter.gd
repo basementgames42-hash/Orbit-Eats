@@ -346,9 +346,9 @@ func _build_trash_bin() -> void:
 	label.text = "TRASH"
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
-	label.pixel_size = 0.004
-	label.font_size = 48
-	label.outline_size = 14
+	label.pixel_size = 0.005
+	label.font_size = 56
+	label.outline_size = 22
 	label.outline_modulate = Palette.DARK
 	label.modulate = Palette.CREAM
 	label.position.y = 1.15

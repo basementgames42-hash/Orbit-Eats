@@ -118,7 +118,33 @@ func _ready() -> void:
 	hint_bubble.visible = false
 	tutorial_panel.visible = false
 	tutorial_hand.visible = false
+	_apply_safe_area()
 	_startup.call_deferred()
+
+
+## Keeps the HUD clear of notches, camera holes and the home indicator:
+## everything pinned to the top moves down by the top inset, everything
+## pinned to the bottom moves up by the bottom inset. Full-screen layers
+## (menus, fades, popups) are left alone; menus add the insets themselves.
+var safe_insets: Vector2 = Vector2.ZERO
+
+
+func _apply_safe_area() -> void:
+	safe_insets = SafeArea.insets(get_viewport())
+	if safe_insets == Vector2.ZERO:
+		return
+	for c in get_children():
+		if not (c is Control) or c is MenuPanel:
+			continue
+		var ctl := c as Control
+		if ctl == %Fade or ctl == title_screen or ctl == welcome_popup or ctl == joystick:
+			continue
+		if is_zero_approx(ctl.anchor_top) and is_zero_approx(ctl.anchor_bottom):
+			ctl.offset_top += safe_insets.x
+			ctl.offset_bottom += safe_insets.x
+		elif is_equal_approx(ctl.anchor_top, 1.0) and is_equal_approx(ctl.anchor_bottom, 1.0):
+			ctl.offset_top -= safe_insets.y
+			ctl.offset_bottom -= safe_insets.y
 
 
 ## Launch flow inside the planet: title (first launch only) → offline
