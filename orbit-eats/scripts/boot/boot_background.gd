@@ -189,8 +189,9 @@ func _draw_diner() -> void:
 	var moon_c := Vector2(w * 0.5, s.y * 1.18)
 	var moon_r := w * 0.95
 	var base := Vector2(w * 0.5, moon_c.y - moon_r + w * 0.012)
-	# Rocket on a little pad to the left.
-	var rp := base + Vector2(-w * 0.25, w * 0.02)
+	# Rocket standing straight on a level launch base to the left; the base's
+	# legs reach down to the curved surface.
+	var rp := _draw_launch_base(moon_c, moon_r, w)
 	_draw_boot_rocket(rp, w)
 	# Diner building.
 	var bw := w * 0.24
@@ -223,6 +224,96 @@ func _draw_diner() -> void:
 	_diner.draw_arc(base, dome_r * 0.86, PI * 1.12, PI * 1.38, 16, Color(1, 1, 1, 0.45), w * 0.006)
 
 
+## Height of the Moon's surface at screen x.
+static func _surface_y(moon_c: Vector2, moon_r: float, x: float) -> float:
+	var dx := x - moon_c.x
+	return moon_c.y - sqrt(maxf(moon_r * moon_r - dx * dx, 0.0))
+
+
+## A level launch base built out from the Moon's curved horizon: a steel
+## deck with hazard stripes and chasing lights, braced truss legs that reach
+## down to footings on the slope, and a service tower with an arm to the
+## rocket. Returns the point on the deck where the rocket stands.
+func _draw_launch_base(moon_c: Vector2, moon_r: float, w: float) -> Vector2:
+	var left := moon_c.x - w * 0.43
+	var right := moon_c.x - w * 0.20
+	var deck_h := w * 0.016
+	# The deck sits just above the highest ground it spans (the side nearest
+	# the top of the Moon), so it's level and every leg reaches the ground.
+	var top := _surface_y(moon_c, moon_r, right) - w * 0.012
+	var under := top + deck_h
+	var steel := Color("#2C3046")
+	var steel_lit := Color("#454B66")
+	# Legs and bracing.
+	var legs := 6
+	var xs: Array[float] = []
+	for i in legs:
+		xs.append(lerpf(left + w * 0.012, right - w * 0.012, float(i) / float(legs - 1)))
+	for i in legs - 1:
+		var a := xs[i]
+		var b := xs[i + 1]
+		var ga := _surface_y(moon_c, moon_r, a)
+		var gb := _surface_y(moon_c, moon_r, b)
+		if minf(ga, gb) - under > w * 0.012:
+			_diner.draw_line(Vector2(a, under), Vector2(b, gb - w * 0.004), steel, w * 0.003)
+			_diner.draw_line(Vector2(b, under), Vector2(a, ga - w * 0.004), steel, w * 0.003)
+			var mid := lerpf(under, minf(ga, gb), 0.5)
+			_diner.draw_line(Vector2(a, mid), Vector2(b, mid), steel_lit, w * 0.0025)
+	for x in xs:
+		var ground := _surface_y(moon_c, moon_r, x)
+		_diner.draw_rect(Rect2(x - w * 0.0035, under - 1.0, w * 0.007, ground - under + w * 0.004), steel)
+		_diner.draw_rect(Rect2(x - w * 0.0035, under - 1.0, w * 0.0025, ground - under + w * 0.004), steel_lit)
+		# Footing pressed into the regolith.
+		_diner.draw_rect(Rect2(x - w * 0.011, ground - w * 0.002, w * 0.022, w * 0.007), Color("#5C6378"))
+	# Deck: steel slab, lit top edge, hazard stripes on the front face.
+	_diner.draw_rect(Rect2(left, top, right - left, deck_h), Color("#3A3F55"))
+	var stripe_y := top + w * 0.006
+	var stripe_h := deck_h - w * 0.009
+	var sx := left + w * 0.004
+	var k := 0
+	while sx < right - w * 0.012:
+		if k % 2 == 0:
+			_diner.draw_colored_polygon(PackedVector2Array([
+				Vector2(sx, stripe_y + stripe_h), Vector2(sx + w * 0.008, stripe_y + stripe_h),
+				Vector2(sx + w * 0.012, stripe_y), Vector2(sx + w * 0.004, stripe_y)]), Palette.COIN_GOLD.darkened(0.1))
+		sx += w * 0.008
+		k += 1
+	_diner.draw_rect(Rect2(left, top, right - left, w * 0.004), Color("#6A7190"))
+	# Service tower on the far side, with a blinking beacon and an arm that
+	# reaches the hull.
+	var rocket_x := right - w * 0.09
+	var tl := left + w * 0.02
+	var tw := w * 0.026
+	var tower_top := top - w * 0.17 * 0.8
+	_diner.draw_rect(Rect2(tl, tower_top, w * 0.005, top - tower_top), steel_lit)
+	_diner.draw_rect(Rect2(tl + tw - w * 0.005, tower_top, w * 0.005, top - tower_top), steel)
+	var y := top
+	var flip := false
+	while y > tower_top + w * 0.012:
+		var y2 := y - w * 0.02
+		_diner.draw_line(Vector2(tl + (tw if flip else 0.0), y), Vector2(tl + (0.0 if flip else tw), maxf(y2, tower_top)), steel_lit, w * 0.0025)
+		y = y2
+		flip = not flip
+	_diner.draw_rect(Rect2(tl - w * 0.004, tower_top - w * 0.006, tw + w * 0.008, w * 0.007), Color("#3A3F55"))
+	var beacon := 1.0 if fmod(_t + 0.8, 1.6) < 0.18 else 0.2
+	var bp := Vector2(tl + tw * 0.5, tower_top - w * 0.011)
+	_diner.draw_circle(bp, w * 0.009 * (1.0 + beacon), Color(1.0, 0.35, 0.35, 0.22 * beacon))
+	_diner.draw_circle(bp, w * 0.0045, Color(1.0, 0.45, 0.4, 0.45 + 0.55 * beacon))
+	var arm_y := top - w * 0.17 * 0.5
+	var arm_end := rocket_x - w * 0.042 * 0.98
+	_diner.draw_rect(Rect2(tl + tw, arm_y - w * 0.004, arm_end - tl - tw, w * 0.008), Color("#3A3F55"))
+	_diner.draw_rect(Rect2(tl + tw, arm_y - w * 0.004, arm_end - tl - tw, w * 0.0025), steel_lit)
+	_diner.draw_rect(Rect2(arm_end - w * 0.004, arm_y - w * 0.009, w * 0.005, w * 0.018), Palette.COIN_GOLD.darkened(0.1))
+	# Deck lights chasing toward the rocket.
+	var n := 7
+	for i in n:
+		var lx := lerpf(left + w * 0.012, right - w * 0.012, float(i) / float(n - 1))
+		var on := pow(1.0 - fposmod(_t * 0.9 - float(i) / float(n), 1.0), 6.0)
+		_diner.draw_circle(Vector2(lx, top + w * 0.002), w * 0.006 * (0.6 + on), Color(1.0, 0.85, 0.4, 0.2 * on))
+		_diner.draw_circle(Vector2(lx, top + w * 0.002), w * 0.0022, Color(1.0, 0.9, 0.55, 0.35 + 0.65 * on))
+	return Vector2(rocket_x, top)
+
+
 ## Body profile of the boot-screen rocket: (height 0..1, radius 0..1).
 const ROCKET_PROFILE := [
 	Vector2(0.0, 0.82), Vector2(0.08, 0.96), Vector2(0.3, 1.0), Vector2(0.52, 0.97),
@@ -235,18 +326,16 @@ const ROCKET_PROFILE := [
 func _draw_boot_rocket(rp: Vector2, w: float) -> void:
 	var rh := w * 0.17
 	var rw := w * 0.042
-	# Pad with legs and a warning stripe.
-	_diner.draw_rect(Rect2(rp + Vector2(-w * 0.07, -w * 0.006), Vector2(w * 0.14, w * 0.014)), Color("#3A3F55"))
-	_diner.draw_rect(Rect2(rp + Vector2(-w * 0.07, -w * 0.006), Vector2(w * 0.14, w * 0.004)), Palette.COIN_GOLD)
-	var bob := sin(_t * 2.0) * w * 0.0015
-	var rb := rp + Vector2(0, -w * 0.02 + bob)
-	# Idle exhaust glow under the engine.
+	# Standing on the deck: the fin tips (rh * 0.03 below rb) touch rp.
+	var rb := rp + Vector2(0, -rh * 0.03)
+	# Idle engine glow spread flat across the deck under the bell.
 	var g := 0.6 + 0.4 * sin(_t * 9.0) * sin(_t * 5.3)
-	_diner.draw_circle(rb + Vector2(0, w * 0.006), rw * (1.1 + 0.15 * g), Color(1.0, 0.55, 0.2, 0.18))
-	_diner.draw_colored_polygon(PackedVector2Array([rb + Vector2(-rw * 0.38, 0), rb + Vector2(rw * 0.38, 0),
-		rb + Vector2(0, rw * (0.7 + 0.35 * g))]), Color(1.0, 0.72, 0.3, 0.85))
-	_diner.draw_colored_polygon(PackedVector2Array([rb + Vector2(-rw * 0.2, 0), rb + Vector2(rw * 0.2, 0),
-		rb + Vector2(0, rw * (0.4 + 0.2 * g))]), Color(1.0, 0.95, 0.75, 0.95))
+	_diner.draw_set_transform(rp, 0.0, Vector2(1.0, 0.3))
+	_diner.draw_circle(Vector2.ZERO, rw * (1.5 + 0.2 * g), Color(1.0, 0.55, 0.2, 0.16))
+	_diner.draw_circle(Vector2.ZERO, rw * (0.8 + 0.12 * g), Color(1.0, 0.75, 0.35, 0.3))
+	_diner.draw_set_transform(Vector2.ZERO)
+	_diner.draw_colored_polygon(PackedVector2Array([rb + Vector2(-rw * 0.3, rw * 0.04), rb + Vector2(rw * 0.3, rw * 0.04),
+		rb + Vector2(0, rw * (0.08 + 0.04 * g))]), Color(1.0, 0.8, 0.45, 0.7))
 	# Engine bell.
 	_diner.draw_colored_polygon(PackedVector2Array([rb + Vector2(-rw * 0.45, rw * 0.05), rb + Vector2(rw * 0.45, rw * 0.05),
 		rb + Vector2(rw * 0.3, -rw * 0.3), rb + Vector2(-rw * 0.3, -rw * 0.3)]), Color("#4A4F66"))
