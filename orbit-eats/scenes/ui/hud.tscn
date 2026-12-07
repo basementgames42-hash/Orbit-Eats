@@ -348,6 +348,19 @@ theme = ExtResource("3")
 theme_override_font_sizes/font_size = 56
 text = "?"
 
+[node name="Badge" type="Panel" parent="Help"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -30.0
+offset_top = -6.0
+offset_right = 4.0
+offset_bottom = 28.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("badge_style")
+
 [node name="HintBubble" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -449,26 +462,6 @@ theme_override_font_sizes/font_size = 36
 text = "Upgrades"
 
 [node name="Badge" type="Panel" parent="BottomBar/UpgradesButton"]
-visible = false
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -30.0
-offset_top = -10.0
-offset_right = 10.0
-offset_bottom = 30.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("badge_style")
-
-[node name="CodexButton" type="Button" parent="BottomBar"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(196, 130)
-layout_mode = 2
-theme_override_font_sizes/font_size = 36
-text = "Codex"
-
-[node name="Badge" type="Panel" parent="BottomBar/CodexButton"]
 visible = false
 layout_mode = 1
 anchors_preset = 1

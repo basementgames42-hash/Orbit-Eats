@@ -2,13 +2,16 @@ class_name Customer
 extends Node3D
 ## Alien customer. State machine:
 ##   WALK_IN -> (OUTSIDE ->) QUEUE -> ORDERING -> (TO_SEAT -> EATING ->) LEAVING -> despawn
-## The Counter owns the queue and tells customers where to stand.
+## Table customers skip the counter and order from their seat:
+##   WALK_IN -> TO_SEAT -> TABLE_WAIT -> EATING -> LEAVING -> despawn
+## The Counter owns the queue and tells customers where to stand; the Dining
+## room owns table orders, which Waiter-bots bring straight to the seat.
 
 signal order_completed(customer: Customer, payment: int)
 signal gave_up(customer: Customer)
 signal despawned(customer: Customer)
 
-enum State { IDLE, WALK_IN, OUTSIDE, QUEUE, ORDERING, TO_SEAT, EATING, LEAVING }
+enum State { IDLE, WALK_IN, OUTSIDE, QUEUE, ORDERING, TO_SEAT, EATING, LEAVING, TABLE_WAIT }
 
 const SCENE_PATH := "res://scenes/actors/customer.tscn"
 
@@ -46,6 +49,9 @@ var _seat_payment: int = 0
 var _eat_left: float = 0.0
 var _route_out: Array[Vector3] = []
 var _floats: bool = false  # Floatlings drift instead of walking
+var _orders_at_table: bool = false
+## The Waiter-bot bringing this table order (so two bots don't both go).
+var claimed_by: Node = null
 
 
 func _ready() -> void:
@@ -70,6 +76,8 @@ func start(p_species_id: String, p_order: Array[String], spawn_pos: Vector3, p_e
 	_floats = bool(species.get("floats", false))
 	visual_root.scale = Vector3.ONE
 	bubble.visible = false
+	_orders_at_table = false
+	claimed_by = null
 	state = State.WALK_IN
 
 
@@ -78,6 +86,7 @@ func _show_species() -> void:
 		v.visible = false
 	if not _species_visuals.has(species_id):
 		var v := ModelFactory.species(species_id)
+		ModelFactory.make_character(v)
 		visual_root.add_child(v)
 		_species_visuals[species_id] = v
 	_species_visuals[species_id].visible = true
@@ -151,6 +160,56 @@ func sit_at(table: Table, seat: int, route_in: Array[Vector3], route_out: Array[
 	_walk(table.seat_position(seat), _on_seated, route_in)
 
 
+## Table service: walk to the reserved seat and order from there.
+func order_at_table(table: Table, seat: int, route_in: Array[Vector3], route_out: Array[Vector3]) -> void:
+	state = State.TO_SEAT
+	_orders_at_table = true
+	_table = table
+	_seat = seat
+	_route_out = route_out
+	# In through the entrance first: customers have no collision.
+	var via: Array[Vector3] = [entry_pos]
+	via.append_array(route_in)
+	_walk(table.seat_position(seat), _on_table_seated, via)
+
+
+func _on_table_seated() -> void:
+	state = State.TABLE_WAIT
+	_face(_table.global_position - global_position)
+	# Robots need longer than the counter, so table patience is longer.
+	patience_total *= float(BalanceDB.get_planet_value("seating", {}).get("table_patience_multiplier", 2.0))
+	patience_left = patience_total
+	_begin_ordering(State.TABLE_WAIT)
+
+
+## True while seated at a table waiting for food.
+func is_waiting_at_table() -> bool:
+	return state == State.TABLE_WAIT and _path.is_empty() and not order.is_empty()
+
+
+## The table order is complete: eat, then leave the payment on the table.
+func eat_at_table(payment: int) -> void:
+	bubble.visible = false
+	_seat_payment = payment
+	_on_seated()
+
+
+## A table customer who gave up: free the seat and walk out.
+func leave_table() -> void:
+	if _table:
+		_table.release_seat(_seat)
+	_table = null
+	_seat = -1
+	leave(false, _route_out)
+
+
+## Where a Waiter-bot stands to hand food over (beside the seat).
+func table_serve_spot() -> Vector3:
+	if _table == null:
+		return global_position
+	return _table.serve_spot(_seat)
+
+
 func _on_seated() -> void:
 	state = State.EATING
 	_face(_table.global_position - global_position)
@@ -160,8 +219,8 @@ func _on_seated() -> void:
 
 # --- Internals -------------------------------------------------------------
 
-func _begin_ordering() -> void:
-	state = State.ORDERING
+func _begin_ordering(new_state: State = State.ORDERING) -> void:
+	state = new_state
 	time_at_front = 0.0
 	bubble.visible = true
 	bubble.scale = Vector3.ONE * 0.1
@@ -211,7 +270,7 @@ func _process(delta: float) -> void:
 		return
 	_update_movement(delta)
 	match state:
-		State.ORDERING:
+		State.ORDERING, State.TABLE_WAIT:
 			if _path.is_empty() and not order.is_empty():
 				time_at_front += delta
 				patience_left -= delta
@@ -244,6 +303,10 @@ func _update_movement(delta: float) -> void:
 	if _path.is_empty():
 		var rest := 0.35 + sin(_bob_time) * 0.12 if _floats else 0.0
 		visual_root.position.y = lerpf(visual_root.position.y, rest, clampf(delta * 10.0, 0.0, 1.0))
+		# Idle breathing.
+		_bob_time += delta * 2.2 if not _floats else 0.0
+		var b := sin(_bob_time) * 0.025
+		visual_root.scale = visual_root.scale.lerp(Vector3(1.0 - b * 0.5, 1.0 + b, 1.0 - b * 0.5), clampf(delta * 8.0, 0.0, 1.0))
 		return
 	var target: Vector3 = _path[0]
 	var to := target - global_position
@@ -264,6 +327,9 @@ func _update_movement(delta: float) -> void:
 	else:
 		_bob_time += delta * 10.0
 		visual_root.position.y = absf(sin(_bob_time)) * 0.1
+		# Squash on each footfall, stretch at the top of the hop.
+		var h := absf(sin(_bob_time))
+		visual_root.scale = Vector3(1.06 - h * 0.08, 0.92 + h * 0.13, 1.06 - h * 0.08)
 
 
 func _on_pool_acquire() -> void:
@@ -273,6 +339,8 @@ func _on_pool_acquire() -> void:
 
 func _on_pool_release() -> void:
 	state = State.IDLE
+	claimed_by = null
+	_orders_at_table = false
 	visual_root.scale = Vector3.ONE
 	group = []
 	_table = null

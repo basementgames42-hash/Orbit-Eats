@@ -5,4 +5,4 @@
 
 [node name="CodexMenu" instance=ExtResource("1")]
 script = ExtResource("2")
-title = "Alien Codex"
+title = "Help & Codex"

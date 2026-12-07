@@ -132,7 +132,8 @@ void fragment() {
 ## Floor looks: base colours, seams, dents, sparkle.
 const STYLES := {
 	"moon": {"a": "#9EA7B8", "b": "#909AAD", "grout": "#737C8F", "grout_strength": 0.35, "dents": 0.1},
-	"snow": {"a": "#EEF5FA", "b": "#DFEAF2", "grout": "#BCCBD8", "grout_strength": 0.28, "sparkle": 1.0},
+	"snow": {"a": "#D6E2EE", "b": "#C9D7E5", "grout": "#93A8BF", "grout_strength": 0.4, "sparkle": 1.0,
+		"patch": "#4FA6DB", "patch_edge": "#CFF1FF"},
 	"basalt": {"a": "#3B3544", "b": "#322D3A", "grout": "#211E27", "grout_strength": 0.5, "dents": 0.12},
 }
 
@@ -167,6 +168,9 @@ static func build(parent: Node3D, style_id: String, size_tiles: Vector2i, tile_s
 	mat.set_shader_parameter("grout_strength", float(st.get("grout_strength", 0.3)))
 	mat.set_shader_parameter("dents", float(st.get("dents", 0.0)))
 	mat.set_shader_parameter("sparkle", float(st.get("sparkle", 0.0)))
+	if st.has("patch"):
+		mat.set_shader_parameter("patch_color", Color(st["patch"]))
+		mat.set_shader_parameter("patch_edge", Color(st["patch_edge"]))
 	if mode == 2:
 		mat.render_priority = 1  # draw over the base floor
 	mi.material_override = mat

@@ -24,12 +24,12 @@
 [ext_resource type="Script" path="res://scripts/planets/glass_walls.gd" id="glass_walls"]
 [sub_resource type="Environment" id="env"]
 background_mode = 1
-background_color = Color(0.16, 0.12, 0.26, 1)
+background_color = Color(0.1, 0.08, 0.2, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.82, 0.9, 1, 1)
-ambient_light_energy = 0.4
+ambient_light_energy = 0.35
 tonemap_mode = 2
-tonemap_white = 1.4
+tonemap_white = 2.2
 glow_enabled = true
 glow_hdr_threshold = 1.2
 
@@ -47,7 +47,7 @@ rings = 2
 
 
 [sub_resource type="StandardMaterial3D" id="mat_outside"]
-albedo_color = Color(0.86, 0.92, 0.97, 1)
+albedo_color = Color(0.5, 0.62, 0.78, 1)
 
 
 [sub_resource type="CylinderMesh" id="big_crater_mesh"]
@@ -59,7 +59,7 @@ rings = 1
 
 
 [sub_resource type="StandardMaterial3D" id="mat_crater_out"]
-albedo_color = Color(0.95, 0.98, 1, 1)
+albedo_color = Color(0.64, 0.75, 0.88, 1)
 
 
 [sub_resource type="BoxShape3D" id="wall_ns_shape"]
@@ -127,7 +127,7 @@ environment = SubResource("env")
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.819152, 0.469846, -0.32899, 0, 0.573576, 0.819152, 0.573576, -0.67101, 0.469846, 0, 10, 0)
 light_color = Color(1, 0.97, 0.92, 1)
-light_energy = 1.1
+light_energy = 0.9
 shadow_enabled = true
 shadow_blur = 1.5
 directional_shadow_max_distance = 40.0
@@ -168,7 +168,7 @@ camera_path = NodePath("../CameraRig/Camera3D")
 
 [node name="Walls" type="Node3D" parent="." groups=["navmesh_source"]]
 script = ExtResource("glass_walls")
-glass_tint = Color(0.78, 0.9, 1, 1)
+glass_tint = Color(0.42, 0.68, 0.92, 1)
 
 [node name="North" type="StaticBody3D" parent="Walls"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -8.2)

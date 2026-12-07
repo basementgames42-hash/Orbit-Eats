@@ -66,6 +66,24 @@ func seat_position(index: int) -> Vector3:
 	return (seats_root.get_child(index) as Node3D).global_position
 
 
+## Frees a reserved seat without paying (a table customer who gave up).
+func release_seat(index: int) -> void:
+	if index >= 0 and index < _occupants.size():
+		_occupants[index] = null
+
+
+## Where a Waiter-bot stands to hand food to the customer in a seat: just
+## beside the seat, along the table edge.
+func serve_spot(index: int) -> Vector3:
+	var seat := seat_position(index)
+	var out := seat - global_position
+	out.y = 0.0
+	if out.length() < 0.01:
+		out = Vector3.BACK
+	var side := out.normalized().cross(Vector3.UP)
+	return seat + side * 0.85 + out.normalized() * 0.2
+
+
 func place_food(index: int, product_ids: Array) -> void:
 	var seat := seats_root.get_child(index) as Node3D
 	var toward := (global_position - seat.global_position)

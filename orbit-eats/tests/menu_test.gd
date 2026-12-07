@@ -68,14 +68,14 @@ func _labels_text(menu: Control) -> String:
 
 
 func _run() -> void:
-	var codex_badge: Control = hud.get_node("%CodexButton/Badge")
+	var codex_badge: Control = hud.get_node("%Help/Badge")
 	var upgrades_badge: Control = hud.get_node("%UpgradesButton/Badge")
 
 	# --- Codex ---
 	check(not codex_badge.visible, "no codex badge before serving anyone")
 	GameState.mark_served("blorp")
 	await _frames(2)
-	check(codex_badge.visible, "serving a new species shows the codex badge")
+	check(codex_badge.visible, "serving a new species shows the badge on the ? button")
 	hud.open_menu(hud.codex_menu)
 	await _frames(3)
 	check(get_tree().paused, "opening a menu pauses the game")

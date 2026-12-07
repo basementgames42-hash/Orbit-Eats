@@ -72,7 +72,7 @@ func show_interstitial(placement: String) -> void:
 
 ## What each rewarded placement gives, shown on the ad card.
 const REWARDS := {
-	"boost": "+3 min of ×2 earnings",
+	"boost": "+5 min of boosted earnings",
 	"offline_x3": "×3 offline earnings",
 	"vip_tip": "×3 VIP tip",
 	"staff_boost": "Faster robots for 2 min",

@@ -76,7 +76,7 @@ func _run() -> void:
 	check(not Analytics.events_named("session_start").is_empty(), "session_start logged")
 	check(not Analytics.events_named("planet_reached").is_empty(), "planet_reached logged on first visit")
 
-	# --- Boost (×2 earnings, +3 minutes per ad) ---
+	# --- Boost (×2 earnings, +5 minutes per ad) ---
 	await _wait_ready()
 	check(AdsManager.is_rewarded_ready() and boost.visible, "boost button shows once an ad is loaded")
 	var base := Economy.customer_payment({"tip": [0, 0]}, [{"product": "cosmic_soda"}], 0.0)
@@ -92,7 +92,7 @@ func _run() -> void:
 	await _frames(2)
 	check(not mock.is_showing() and not get_tree().paused, "ad closes and the game resumes")
 	check(is_equal_approx(Economy.income_multiplier(), 2.0), "boost doubles earnings")
-	check(Economy.boost_seconds_left() > 170 and Economy.boost_seconds_left() <= 180, "one ad gives 3 minutes")
+	check(Economy.boost_seconds_left() > 290 and Economy.boost_seconds_left() <= 300, "one ad gives 5 minutes")
 	check(Economy.customer_payment({"tip": [0, 0]}, [{"product": "cosmic_soda"}], 0.0) == base * 2, "payments are doubled while boosted")
 	check(boost.text.contains(":"), "boost button shows a countdown (%s)" % boost.text.replace("\n", " "))
 	check(GameState.to_dict()["boost_until"] > 0, "boost end time is saved")

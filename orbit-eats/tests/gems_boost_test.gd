@@ -51,10 +51,10 @@ func _run() -> void:
 	# --- Boost stacking ---
 	GameState.boost_until = 0
 	Economy.start_boost()
-	check(Economy.boost_seconds_left() == 180, "an ad gives 3 minutes")
+	check(Economy.boost_seconds_left() == 300, "an ad gives 5 minutes")
 	Economy.start_boost()
-	check(Economy.boost_seconds_left() == 360, "a second ad stacks another 3 minutes")
-	check(Economy.buy_boost_with_gems(0) and GameState.gems == 5 and Economy.boost_seconds_left() == 360 + 1800,
+	check(Economy.boost_seconds_left() == 600, "a second ad stacks another 5 minutes")
+	check(Economy.buy_boost_with_gems(0) and GameState.gems == 5 and Economy.boost_seconds_left() == 600 + 1800,
 		"10 gems add 30 minutes")
 	check(not Economy.buy_boost_with_gems(1) and GameState.gems == 5, "can't buy an option you can't afford")
 	GameState.add_gems(1000)

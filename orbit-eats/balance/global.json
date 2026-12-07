@@ -104,8 +104,9 @@
     "mock_ad_seconds": 3.0,
     "mock_load_seconds": 1.0,
     "boost_multiplier": 2.0,
-    "boost_seconds": 180,
+    "boost_seconds": 300,
     "boost_max_seconds": 14400,
+    "boost_upgrade": { "step": 0.1, "base_cost": 20, "cost_growth": 1.25, "max_level": 30 },
     "boost_gem_options": [
       { "gems": 10, "seconds": 1800 },
       { "gems": 25, "seconds": 5400 }
@@ -135,9 +136,9 @@
       "Seated customers pay 20% more.",
       "Zippers tip big if you're quick.",
       "Gloomers only order combos, but pay double.",
-      "Stand on a station's blue pad to level it up. Keep standing to buy more levels!",
-      "Station levels 10, 25, 50, 75 and 100 give big bonuses.",
-      "Boost time stacks: watch a video or spend Star Gems for up to 4 hours of ×2.",
+      "Level up stations in Upgrades: every level makes their food worth more.",
+      "Every 50 upgrade levels earns a Star Token.",
+      "Boost time stacks: watch a video or spend Star Gems for up to 4 hours of boosted earnings.",
       "Captain Gear is kept forever, even through a Franchise reset.",
       "Duplicate gear levels your items up."
     ]
@@ -157,15 +158,18 @@
     "cost_growth": 1.08,
     "price_per_level": 0.1,
     "milestones": [
-      { "level": 5, "effect": "time", "value": -0.25, "label": "Faster" },
+      { "level": 5, "effect": "price", "value": 1.5, "label": "Value x1.5" },
       { "level": 10, "effect": "capacity", "value": 10, "label": "Bigger pile" },
-      { "level": 25, "effect": "price", "value": 2.0, "label": "Price x2" },
-      { "level": 40, "effect": "time", "value": -0.2, "label": "Faster" },
-      { "level": 50, "effect": "price", "value": 2.0, "label": "Price x2" },
+      { "level": 25, "effect": "price", "value": 2.0, "label": "Value x2" },
+      { "level": 40, "effect": "price", "value": 1.5, "label": "Value x1.5" },
+      { "level": 50, "effect": "price", "value": 2.0, "label": "Value x2" },
       { "level": 75, "effect": "capacity", "value": 14, "label": "Huge pile" },
-      { "level": 100, "effect": "price", "value": 3.0, "label": "Price x3" }
+      { "level": 100, "effect": "price", "value": 3.0, "label": "Value x3" }
     ],
-    "legacy_tier_levels": [1, 5, 10, 25]
+    "legacy_tier_levels": [1, 5, 10, 25],
+    "levels_per_star": 50,
+    "fuel_min_level": 25,
+    "fuel_level_step": 10
   },
   "robots": {
     "pickup_time": 0.3,

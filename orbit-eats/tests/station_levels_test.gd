@@ -39,12 +39,13 @@ func _run() -> void:
 	GameState.station_levels["grill"] = 4
 	check(is_equal_approx(GameState.station_time_multiplier("grill"), 1.0), "no speed bonus before Lv 5")
 	GameState.station_levels["grill"] = 5
-	check(is_equal_approx(GameState.station_time_multiplier("grill"), 0.75), "Lv 5 milestone: 25% faster")
+	check(is_equal_approx(GameState.station_time_multiplier("grill"), 1.0), "levels never change cooking speed")
+	check(is_equal_approx(GameState.product_price_multiplier("space_burger"), (1.0 + ppl * 4) * 1.5), "Lv 5 milestone: value ×1.5")
 	GameState.station_levels["grill"] = 10
 	check(GameState.station_capacity("grill", 6) == 10, "Lv 10 milestone: pile of 10")
 	GameState.station_levels["grill"] = 25
-	check(is_equal_approx(GameState.product_price_multiplier("space_burger"), (1.0 + ppl * 24) * 2.0),
-		"Lv 25: per-level price plus the ×2 milestone")
+	check(is_equal_approx(GameState.product_price_multiplier("space_burger"), (1.0 + ppl * 24) * 1.5 * 2.0),
+		"Lv 25: per-level value plus the ×1.5 and ×2 milestones")
 	check(int(GameState.next_station_milestone("grill")["level"]) == 40, "next milestone after 25 is 40")
 	GameState.station_levels["grill"] = GameState.station_max_level()
 	check(GameState.next_station_milestone("grill").is_empty(), "no milestone left at max level")
@@ -83,7 +84,7 @@ func _run() -> void:
 	GameState.from_dict(saved)
 	check(GameState.station_level("grill") == 25, "station_levels round-trip")
 
-	# --- In the world: pad chaining and the station applying levels ---
+	# --- In the world: no floor pad, the station applies menu levels ---
 	GameState.reset()
 	GameState.intros_seen["moon"] = true
 	GameState.title_seen = true
@@ -93,27 +94,14 @@ func _run() -> void:
 	add_child(moon)
 	await get_tree().create_timer(0.5).timeout
 	var grill: Station = moon.get_node("Stations/Grill")
-	var captain: Node3D = moon.get_node("Captain")
-	check(grill.upgrade_pad.visible and grill.upgrade_pad.title == "Lv 2", "grill pad sells Lv 2")
+	check(grill.get_node_or_null("UpgradePad") == null, "stations have no floor upgrade pad (levels are in the Upgrades menu)")
 	check((grill.get_node("LevelBadge") as Label3D).text == "Lv 1", "level badge shows Lv 1")
-	var three_levels := GameState.station_level_cost("grill", 1) + GameState.station_level_cost("grill", 2) \
-		+ GameState.station_level_cost("grill", 3)
-	GameState.add_credits(three_levels)
-	captain.global_position = grill.upgrade_pad.global_position
-	var t := 0.0
-	while GameState.station_level("grill") < 4 and t < 10.0:
-		await get_tree().physics_frame
-		t += get_physics_process_delta_time()
-	check(GameState.station_level("grill") == 4, "standing on the pad chains 3 levels (%.1fs)" % t)
-	check(grill.upgrade_pad.title == "Lv 5: Faster", "pad names the milestone it sells")
-	GameState.add_credits(GameState.station_level_cost("grill", 4))
-	t = 0.0
-	while GameState.station_level("grill") < 5 and t < 5.0:
-		await get_tree().physics_frame
-		t += get_physics_process_delta_time()
-	check(is_equal_approx(grill.production_time, 3.0 * 0.75), "Lv 5 grill cooks 25% faster")
-	captain.global_position = Vector3(-2, 0, -1)
+	check(GameState.any_upgrade_affordable() == false, "nothing affordable when broke")
+	GameState.add_credits(GameState.station_level_cost("grill", 1))
+	check(GameState.any_upgrade_affordable(), "an affordable station level badges the Upgrades button")
 	GameState.add_credits(100000)
+	GameState.buy_station_levels("grill", 4)
+	check(is_equal_approx(grill.production_time, 3.0), "Lv 5 grill cooks at the same speed")
 	GameState.buy_station_levels("grill", 5)
 	check(grill.capacity == 10 and (grill.get_node("LevelBadge") as Label3D).text == "Lv 10",
 		"menu buy to Lv 10 updates the station (pile 10, badge)")

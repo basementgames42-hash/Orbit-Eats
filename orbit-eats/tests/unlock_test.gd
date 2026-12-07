@@ -46,11 +46,11 @@ func _ready() -> void:
 		{"name": "soda unlocked", "until": func() -> bool: return GameState.is_unlocked("soda")},
 		{"name": "change returned correctly", "until": func() -> bool: return GameState.credits == 10},
 		{"name": "soda station active", "until": func() -> bool: return moon.get_node("Stations/Soda/Visual").visible},
-		{"name": "waiter pad shown", "until": func() -> bool: return moon.get_node("UnlockPads/Pad_waiter_bot").visible},
-		{"name": "debug-buy waiter", "do": func() -> void: EventBus.debug_unlock_next_requested.emit()},
 		{"name": "tables pad shown", "until": func() -> bool: return moon.get_node("UnlockPads/Pad_tables_1").visible},
 		{"name": "debug-buy tables 1-2", "do": func() -> void: EventBus.debug_unlock_next_requested.emit()},
 		{"name": "tables active", "until": func() -> bool: return table1.active and table2.active and GameState.is_unlocked("table_2")},
+		{"name": "waiter pad shown", "until": func() -> bool: return moon.get_node("UnlockPads/Pad_waiter_bot").visible},
+		{"name": "debug-buy waiter", "do": func() -> void: EventBus.debug_unlock_next_requested.emit()},
 		{"name": "walk to grill", "goto": grill_zone},
 		{"name": "pick up burgers", "until": func() -> bool: return captain.carry.count() == captain.carry.capacity},
 		{"name": "walk to counter", "goto": serve_zone},
@@ -60,7 +60,7 @@ func _ready() -> void:
 			var t := table1 if table1.cash_pile.total > 0 else table2
 			return t.global_position + Vector3(0, 0, 0.8)},
 		{"name": "collect table cash", "until": func() -> bool: return table1.cash_pile.total + table2.cash_pile.total == 0},
-		{"name": "debug-buy fryer..combo", "do": func() -> void: _debug_buy_until("tables_3")},
+		{"name": "debug-buy tables 3-4..combo", "do": func() -> void: _debug_buy_until("combo")},
 		{"name": "combo active", "until": func() -> bool: return GameState.is_unlocked("combo") and moon.get_node("Stations/Combo/InputZone").visible},
 		{"name": "load tray with burger + fries", "do": func() -> void:
 			while captain.carry.count() > 0:
@@ -72,6 +72,13 @@ func _ready() -> void:
 		{"name": "moon meal discovered", "until": func() -> bool: return GameState.discovered_recipes.has("moon_meal")},
 		{"name": "walk to combo pickup", "goto": combo_pickup},
 		{"name": "picked up a moon meal", "until": func() -> bool: return captain.carry.has_product("moon_meal")},
+		{"name": "fuel waits for every station at Lv 25", "until": func() -> bool:
+			return GameState.next_unlock_entry().get("id", "") == "fuel_1" and not moon.get_node("UnlockPads/Pad_fuel_1").visible and not GameState.fuel_unlocked()},
+		{"name": "levelling every station to 25 puts fuel on sale", "do": func() -> void:
+			for st: Dictionary in BalanceDB.get_planet_value("stations", []):
+				while GameState.station_level(st["id"]) < 25:
+					GameState.upgrade_station(st["id"])},
+		{"name": "fuel pad shown", "until": func() -> bool: return moon.get_node("UnlockPads/Pad_fuel_1").visible},
 		{"name": "debug-buy rest", "do": func() -> void: _debug_buy_until("")},
 		{"name": "planet complete", "until": func() -> bool: return GameState.planet_complete},
 	]

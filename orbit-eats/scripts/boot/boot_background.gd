@@ -190,18 +190,8 @@ func _draw_diner() -> void:
 	var moon_r := w * 0.95
 	var base := Vector2(w * 0.5, moon_c.y - moon_r + w * 0.012)
 	# Rocket on a little pad to the left.
-	var rp := base + Vector2(-w * 0.24, w * 0.02)
-	_diner.draw_rect(Rect2(rp + Vector2(-w * 0.05, -w * 0.008), Vector2(w * 0.1, w * 0.012)), Color("#3A3F55"))
-	var rh := w * 0.13
-	var rw := w * 0.034
-	var bob := sin(_t * 2.0) * w * 0.002
-	var rb := rp + Vector2(0, -w * 0.008 + bob)
-	_diner.draw_colored_polygon(PackedVector2Array([rb + Vector2(-rw * 1.6, 0), rb + Vector2(-rw, -rh * 0.35), rb + Vector2(-rw, 0)]), Palette.DINER_RED)
-	_diner.draw_colored_polygon(PackedVector2Array([rb + Vector2(rw * 1.6, 0), rb + Vector2(rw, -rh * 0.35), rb + Vector2(rw, 0)]), Palette.DINER_RED)
-	_diner.draw_rect(Rect2(rb + Vector2(-rw, -rh * 0.8), Vector2(rw * 2.0, rh * 0.8)), Palette.CREAM)
-	_diner.draw_colored_polygon(PackedVector2Array([rb + Vector2(-rw, -rh * 0.8), rb + Vector2(rw, -rh * 0.8), rb + Vector2(0, -rh * 1.15)]), Palette.DINER_RED)
-	_diner.draw_circle(rb + Vector2(0, -rh * 0.55), rw * 0.5, Color("#457B9D"))
-	_diner.draw_circle(rb + Vector2(-rw * 0.15, -rh * 0.58), rw * 0.18, Color(1, 1, 1, 0.7))
+	var rp := base + Vector2(-w * 0.25, w * 0.02)
+	_draw_boot_rocket(rp, w)
 	# Diner building.
 	var bw := w * 0.24
 	var bh := w * 0.085
@@ -231,3 +221,80 @@ func _draw_diner() -> void:
 	_diner.draw_colored_polygon(dome, Color(Palette.DOME_BLUE, 0.22))
 	_diner.draw_arc(base, dome_r, PI, TAU, 48, Color(Palette.DOME_BLUE, 0.7), w * 0.004)
 	_diner.draw_arc(base, dome_r * 0.86, PI * 1.12, PI * 1.38, 16, Color(1, 1, 1, 0.45), w * 0.006)
+
+
+## Body profile of the boot-screen rocket: (height 0..1, radius 0..1).
+const ROCKET_PROFILE := [
+	Vector2(0.0, 0.82), Vector2(0.08, 0.96), Vector2(0.3, 1.0), Vector2(0.52, 0.97),
+	Vector2(0.66, 0.86), Vector2(0.78, 0.68), Vector2(0.88, 0.45), Vector2(0.95, 0.22), Vector2(1.0, 0.0)]
+
+
+## The rocket on its pad: a rounded hull with shading, a red nose, swept fins,
+## a porthole with a glint, stripes, a blinking tip light and a soft idle
+## exhaust glow.
+func _draw_boot_rocket(rp: Vector2, w: float) -> void:
+	var rh := w * 0.17
+	var rw := w * 0.042
+	# Pad with legs and a warning stripe.
+	_diner.draw_rect(Rect2(rp + Vector2(-w * 0.07, -w * 0.006), Vector2(w * 0.14, w * 0.014)), Color("#3A3F55"))
+	_diner.draw_rect(Rect2(rp + Vector2(-w * 0.07, -w * 0.006), Vector2(w * 0.14, w * 0.004)), Palette.COIN_GOLD)
+	var bob := sin(_t * 2.0) * w * 0.0015
+	var rb := rp + Vector2(0, -w * 0.02 + bob)
+	# Idle exhaust glow under the engine.
+	var g := 0.6 + 0.4 * sin(_t * 9.0) * sin(_t * 5.3)
+	_diner.draw_circle(rb + Vector2(0, w * 0.006), rw * (1.1 + 0.15 * g), Color(1.0, 0.55, 0.2, 0.18))
+	_diner.draw_colored_polygon(PackedVector2Array([rb + Vector2(-rw * 0.38, 0), rb + Vector2(rw * 0.38, 0),
+		rb + Vector2(0, rw * (0.7 + 0.35 * g))]), Color(1.0, 0.72, 0.3, 0.85))
+	_diner.draw_colored_polygon(PackedVector2Array([rb + Vector2(-rw * 0.2, 0), rb + Vector2(rw * 0.2, 0),
+		rb + Vector2(0, rw * (0.4 + 0.2 * g))]), Color(1.0, 0.95, 0.75, 0.95))
+	# Engine bell.
+	_diner.draw_colored_polygon(PackedVector2Array([rb + Vector2(-rw * 0.45, rw * 0.05), rb + Vector2(rw * 0.45, rw * 0.05),
+		rb + Vector2(rw * 0.3, -rw * 0.3), rb + Vector2(-rw * 0.3, -rw * 0.3)]), Color("#4A4F66"))
+	# Swept fins behind the hull (back fin as a sliver, side fins).
+	for side in [-1.0, 1.0]:
+		var fin := PackedVector2Array([rb + Vector2(side * rw * 0.8, -rh * 0.38), rb + Vector2(side * rw * 1.85, -rh * 0.02),
+			rb + Vector2(side * rw * 1.75, rh * 0.03), rb + Vector2(side * rw * 0.7, -rh * 0.06)])
+		_diner.draw_colored_polygon(fin, Palette.DINER_RED.darkened(0.15 if side > 0 else 0.0))
+	# Hull with shading.
+	var hull := PackedVector2Array()
+	var shade := PackedVector2Array()
+	for p: Vector2 in ROCKET_PROFILE:
+		hull.append(rb + Vector2(-p.y * rw, -p.x * rh))
+	for i in range(ROCKET_PROFILE.size() - 1, -1, -1):
+		var p: Vector2 = ROCKET_PROFILE[i]
+		hull.append(rb + Vector2(p.y * rw, -p.x * rh))
+	for p: Vector2 in ROCKET_PROFILE:
+		shade.append(rb + Vector2(p.y * rw * 0.35, -p.x * rh))
+	for i in range(ROCKET_PROFILE.size() - 1, -1, -1):
+		var p: Vector2 = ROCKET_PROFILE[i]
+		shade.append(rb + Vector2(p.y * rw, -p.x * rh))
+	_diner.draw_colored_polygon(hull, Palette.CREAM)
+	_diner.draw_colored_polygon(shade, Palette.CREAM.darkened(0.14))
+	# Red nose (the hull above 66%).
+	var nose := PackedVector2Array()
+	for p: Vector2 in ROCKET_PROFILE:
+		if p.x >= 0.66:
+			nose.append(rb + Vector2(-p.y * rw, -p.x * rh))
+	for i in range(ROCKET_PROFILE.size() - 1, -1, -1):
+		var p: Vector2 = ROCKET_PROFILE[i]
+		if p.x >= 0.66:
+			nose.append(rb + Vector2(p.y * rw, -p.x * rh))
+	_diner.draw_colored_polygon(nose, Palette.DINER_RED)
+	# Stripes.
+	_diner.draw_rect(Rect2(rb + Vector2(-rw * 0.97, -rh * 0.2), Vector2(rw * 1.94, rh * 0.045)), Palette.DINER_RED)
+	# Highlight down the lit side.
+	_diner.draw_rect(Rect2(rb + Vector2(-rw * 0.62, -rh * 0.62), Vector2(rw * 0.16, rh * 0.5)), Color(1, 1, 1, 0.45))
+	# Porthole: chrome rim, glass, glint.
+	var ph := rb + Vector2(0, -rh * 0.47)
+	_diner.draw_circle(ph, rw * 0.5, Color("#B8C2D6"))
+	_diner.draw_circle(ph, rw * 0.38, Color("#2E6F95"))
+	_diner.draw_circle(ph + Vector2(rw * 0.06, rw * 0.06), rw * 0.26, Color("#457B9D"))
+	_diner.draw_circle(ph + Vector2(-rw * 0.13, -rw * 0.13), rw * 0.11, Color(1, 1, 1, 0.8))
+	# Front fin over the hull.
+	_diner.draw_colored_polygon(PackedVector2Array([rb + Vector2(-rw * 0.1, -rh * 0.3), rb + Vector2(rw * 0.1, -rh * 0.3),
+		rb + Vector2(rw * 0.12, rh * 0.03), rb + Vector2(-rw * 0.12, rh * 0.03)]), Palette.DINER_RED.lightened(0.08))
+	# Blinking tip light.
+	var blink := 1.0 if fmod(_t, 1.6) < 0.18 else 0.25
+	var tip := rb + Vector2(0, -rh * 1.0 - w * 0.006)
+	_diner.draw_circle(tip, w * 0.008 * (1.0 + blink), Color(1.0, 0.35, 0.35, 0.25 * blink))
+	_diner.draw_circle(tip, w * 0.0045, Color(1.0, 0.45, 0.4, 0.5 + 0.5 * blink))

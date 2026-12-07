@@ -71,7 +71,7 @@
     { "id": "astronaut_captain", "name": "Astronaut Captain outfit" },
     { "id": "cloud_robot_skin", "name": "Cloud-white robot skin" }
   ],
-  "seating": { "bonus": 0.2, "eat_time": 6.0 },
+  "seating": { "bonus": 0.2, "eat_time": 6.0, "table_order_chance": 0.35, "table_patience_multiplier": 2.0 },
   "staff": [
     { "id": "cook_bot", "name": "Cook-bot", "hire_cost": 8000, "station": "oven", "boost": 2.0, "low_pile_fraction": 0.5 },
     { "id": "waiter_bot", "name": "Waiter-bot", "hire_cost": 12800, "speed": 3.0, "carry": 2 },
@@ -87,13 +87,13 @@
     { "id": "vapour", "name": "Vapour Tap", "cost": 2500 },
     { "id": "waiter_bot", "name": "Waiter-bot", "cost": 12800, "goal": "Hire a Waiter-bot", "toast": "Waiter-bot hired!" },
     { "id": "platform_2", "name": "Platform 2: Star Fryer + counter", "goal": "Open Platform 2", "cost": 18000, "grants": ["star_fryer", "counter_2"], "toast": "Platform 2 is open! Customers can order there too." },
+    { "id": "pack_tables", "name": "Tables 1–6 + Busser-bot", "goal": "Unlock the tables", "cost": 24000, "grants": ["table_1", "table_2", "table_3", "table_4", "table_5", "table_6", "busser_bot"] },
     { "id": "heat_lamp", "name": "Heat Lamps", "goal": "Install the Heat Lamps", "cost": 14000, "toast": "Heat Lamps on! Food on the counters stays warm." },
     { "id": "drone_bot", "name": "Drone-bot", "cost": 30000, "goal": "Hire a Drone-bot", "toast": "Drone-bot hired! It flies food to the side counters." },
     { "id": "platform_3", "name": "Platform 3: Cotton Spinner + counter", "goal": "Open Platform 3", "cost": 35000, "grants": ["spinner", "counter_3"], "toast": "Platform 3 is open!" },
     { "id": "gravity_boots", "name": "Gravity Boots", "goal": "Buy Gravity Boots", "cost": 40000, "toast": "Gravity Boots on! Quicker jumps, and nothing floats away." },
     { "id": "pack_bridges", "name": "Sky Bridges 1–2 + Cashier-bots", "goal": "Build the Sky Bridges", "cost": 54000, "grants": ["sky_bridge_1", "sky_bridge_2", "cashier_bot"], "toast": "Sky Bridges built! Cashier-bots on every counter." },
     { "id": "combo", "name": "Combo Station", "cost": 80000 },
-    { "id": "pack_tables", "name": "Tables 1–6 + Busser-bot", "goal": "Unlock the tables", "cost": 110000, "grants": ["table_1", "table_2", "table_3", "table_4", "table_5", "table_6", "busser_bot"] },
     { "id": "fuel_1", "name": "Rocket Fuel 1/3", "cost": 100000, "goal": "Fuel the rocket (1/3)", "toast": "Fuel tank 1 filled!" },
     { "id": "fuel_2", "name": "Rocket Fuel 2/3", "cost": 100000, "goal": "Fuel the rocket (2/3)", "toast": "Fuel tank 2 filled!" },
     { "id": "fuel_3", "name": "Rocket Fuel 3/3", "cost": 100000, "goal": "Fuel the rocket (3/3)", "toast": "Rocket fueled! Ready for launch!", "completes_planet": true }

@@ -54,15 +54,12 @@ func _ready() -> void:
 		lt.material_override = FloorSkin.locked_material((lt.mesh as PlaneMesh).size)
 	zone.carrier_tick.connect(_on_carrier_tick)
 	input_zone.carrier_tick.connect(_on_input_tick)
-	upgrade_pad.pad_id = GameState.station_pad_id(station_id)
-	upgrade_pad.position.x = absf(upgrade_pad.position.x) * upgrade_pad_side
-	upgrade_pad.drain_time = float(BalanceDB.get_global("unlock_pad", {}).get("upgrade_drain_time", -1.0))
-	upgrade_pad.purchased.connect(_on_upgrade_purchased)
+	# Station levels are bought in the Upgrades menu; the old floor pad goes.
+	upgrade_pad.queue_free()
+	upgrade_pad = null
 	EventBus.unlock_purchased.connect(_on_unlock_purchased)
 	EventBus.station_upgraded.connect(_on_station_upgraded)
-	EventBus.franchise_changed.connect(func() -> void:  # Hot Kitchens / Bulk Deals
-		_apply_level()
-		_refresh_upgrade_pad())
+	EventBus.franchise_changed.connect(_apply_level)  # Hot Kitchens
 	Gear.changed.connect(_apply_level)  # cooking-speed gear
 	_build_level_badge()
 	_apply_level()
@@ -173,7 +170,7 @@ func is_active() -> bool:
 	return _active
 
 
-## Where a Cook-bot stands: beside the pickup zone, opposite the upgrade pad.
+## Where a Cook-bot stands: beside the pickup zone.
 func cook_spot() -> Vector3:
 	return to_global(Vector3(-1.15 * upgrade_pad_side, 0, -0.5))
 
@@ -212,40 +209,20 @@ func _build_level_badge() -> void:
 	add_child(_level_badge)
 
 
-## Pad title: the level it buys, plus the milestone bonus if that level has one.
-func _pad_title(next_level: int) -> String:
-	var m := GameState.station_milestone_at(next_level)
-	if m.is_empty():
-		return "Lv %d" % next_level
-	return "Lv %d: %s" % [next_level, m.get("label", "")]
-
-
+## Once a station can level up, point the player at the Upgrades menu (once).
 func _refresh_upgrade_pad() -> void:
-	var level := GameState.station_level(station_id)
 	var gate: String = BalanceDB.get_planet_value("station_upgrades_after", "")
 	var gated := not gate.is_empty() and not GameState.is_unlocked(gate)
-	if not _active or gated or level >= GameState.station_max_level():
-		upgrade_pad.hide_pad()
-		return
-	upgrade_pad.setup(GameState.station_level_cost(station_id, level), _pad_title(level + 1))
-	if not upgrade_pad.visible:
-		upgrade_pad.show_pad()
+	if _active and not gated and GameState.station_level(station_id) < GameState.station_max_level():
 		EventBus.onboarding_hint.emit("station_levels",
-			"Stand on the blue pad by a station to level it up. Keep standing to buy more levels!")
+			"Level up your stations in Upgrades: every level makes their food worth more!")
 
 
-## The pad is fully paid: add a level. A captain still standing on it keeps
-## paying into the next level straight away.
-func _on_upgrade_purchased(_pad: UnlockPad) -> void:
-	GameState.upgrade_station(station_id)
-
-
-## Fires for pad and menu purchases alike.
+## Fires for every level bought.
 func _on_station_upgraded(id: String, level: int) -> void:
 	if id != station_id:
 		return
 	_apply_level()
-	_refresh_upgrade_pad()
 	var badge_tw := _level_badge.create_tween()
 	_level_badge.scale = Vector3.ONE * 1.6
 	badge_tw.tween_property(_level_badge, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

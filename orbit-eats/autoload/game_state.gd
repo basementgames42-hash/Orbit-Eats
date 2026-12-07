@@ -87,6 +87,9 @@ var weekly: Dictionary = {}            # weekly event: {"week", "progress", "cla
 var equipped: Dictionary = {}          # Wardrobe: slot -> cosmetic id
 var purchases: Dictionary = {}         # in-app purchases owned: product id -> true
 var daily: Dictionary = {}             # Daily quests, login track and Mystery Crate (see Daily)
+var upgrade_levels_total: int = 0      # every station, captain and robot level ever bought (never reset)
+var upgrade_stars_awarded: int = 0     # Star Tokens already given for those levels
+var ad_boost_level: int = 0            # permanent ad boost upgrades bought with Star Tokens (never reset)
 
 
 static func _fresh_planet_state() -> Dictionary:
@@ -146,6 +149,9 @@ func reset() -> void:
 	equipped = {}
 	purchases = {}
 	daily = {}
+	upgrade_levels_total = 0
+	upgrade_stars_awarded = 0
+	ad_boost_level = 0
 	settings = (BalanceDB.get_global("default_settings", {}) as Dictionary).duplicate()
 	_grant_free_entries()
 
@@ -246,6 +252,9 @@ func to_dict() -> Dictionary:
 		"equipped": equipped,
 		"purchases": purchases.keys(),
 		"daily": daily,
+		"upgrade_levels_total": upgrade_levels_total,
+		"upgrade_stars_awarded": upgrade_stars_awarded,
+		"ad_boost_level": ad_boost_level,
 	}
 
 
@@ -348,6 +357,16 @@ func from_dict(d: Dictionary) -> void:
 	weekly = wk if wk is Dictionary else {}
 	var dl: Variant = d.get("daily", {})
 	daily = dl if dl is Dictionary else {}
+	ad_boost_level = int(d.get("ad_boost_level", 0))
+	upgrade_stars_awarded = int(d.get("upgrade_stars_awarded", 0))
+	if d.has("upgrade_levels_total"):
+		upgrade_levels_total = int(d["upgrade_levels_total"])
+	else:
+		# Saves from before upgrade Stars: count the station levels already bought.
+		upgrade_levels_total = 0
+		for id: String in planets:
+			for sid: String in planets[id]["station_levels"]:
+				upgrade_levels_total += maxi(0, int(planets[id]["station_levels"][sid]) - 1)
 	purchases = {}
 	for id in d.get("purchases", []):
 		purchases[str(id)] = true
@@ -593,12 +612,123 @@ func buy_station_levels(station_id: String, count: int) -> int:
 	return int(quote["levels"])
 
 
-## Adds one level (the pad or the menu has already been paid).
+## Adds one level (the menu has already been paid).
 func upgrade_station(station_id: String) -> void:
 	if station_level(station_id) >= station_max_level():
 		return
 	station_levels[station_id] = station_level(station_id) + 1
 	EventBus.station_upgraded.emit(station_id, station_levels[station_id])
+	count_upgrade_levels(1)
+
+
+# --- Upgrade Stars ---------------------------------------------------------
+
+## Upgrade levels per Star Token (station, captain and robot levels all count).
+func levels_per_star() -> int:
+	return maxi(1, int(_station_levels_cfg().get("levels_per_star", 50)))
+
+
+## Levels still to buy before the next upgrade Star.
+func levels_to_next_star() -> int:
+	return levels_per_star() - upgrade_levels_total % levels_per_star()
+
+
+## Counts bought upgrade levels; every levels_per_star of them gives a Star Token.
+func count_upgrade_levels(n: int) -> void:
+	upgrade_levels_total += maxi(n, 0)
+	var due := upgrade_levels_total / levels_per_star() - upgrade_stars_awarded
+	if due > 0:
+		upgrade_stars_awarded += due
+		add_star_tokens(due)
+		EventBus.toast_requested.emit("★ +%d Star Token%s for %d upgrade levels!" % [due, "s" if due > 1 else "", upgrade_stars_awarded * levels_per_star()])
+		EventBus.sfx_requested.emit("unlock")
+		Analytics.log_event("upgrade_star", {"levels": upgrade_levels_total})
+
+
+## Spendable Star Tokens that don't count toward the franchise total (so they
+## never shrink a later franchise reward).
+func add_star_tokens(amount: int) -> void:
+	if amount <= 0:
+		return
+	star_tokens += amount
+	EventBus.star_tokens_changed.emit(star_tokens, amount)
+	EventBus.franchise_changed.emit()
+
+
+func try_spend_star_tokens(amount: int) -> bool:
+	if amount < 0 or amount > star_tokens:
+		return false
+	star_tokens -= amount
+	EventBus.star_tokens_changed.emit(star_tokens, -amount)
+	EventBus.franchise_changed.emit()
+	return true
+
+
+# --- Ad boost upgrades -----------------------------------------------------
+
+func _boost_upgrade_cfg() -> Dictionary:
+	return BalanceDB.get_global("ads", {}).get("boost_upgrade", {})
+
+
+func ad_boost_max_level() -> int:
+	return int(_boost_upgrade_cfg().get("max_level", 30))
+
+
+## Star Token cost of the next ad boost upgrade, or -1 when maxed.
+func ad_boost_upgrade_cost(level: int = -1) -> int:
+	var lv := ad_boost_level if level < 0 else level
+	if lv >= ad_boost_max_level():
+		return -1
+	var cfg := _boost_upgrade_cfg()
+	return roundi(float(cfg.get("base_cost", 20)) * pow(float(cfg.get("cost_growth", 1.25)), lv))
+
+
+## The rewarded-ad boost multiplier at an upgrade level (2.0, 2.1, 2.2...).
+func ad_boost_multiplier_at(level: int) -> float:
+	var base := float(BalanceDB.get_global("ads", {}).get("boost_multiplier", 2.0))
+	return base + float(_boost_upgrade_cfg().get("step", 0.1)) * level
+
+
+func buy_ad_boost_upgrade() -> bool:
+	var cost := ad_boost_upgrade_cost()
+	if cost < 0 or not try_spend_star_tokens(cost):
+		return false
+	ad_boost_level += 1
+	EventBus.boost_changed.emit()
+	Analytics.log_event("ad_boost_upgrade", {"level": ad_boost_level})
+	return true
+
+
+# --- Rocket fuel gate ------------------------------------------------------
+
+## Every station must reach this level before a planet's rocket fuel goes on
+## sale: 25 on the first planet, then +10 per planet (35, 45, 55...).
+func fuel_level_required(planet_id: String = "") -> int:
+	var id := planet_id if not planet_id.is_empty() else current_planet
+	var cfg := _station_levels_cfg()
+	var index := maxi(0, BalanceDB.planet_ids().find(id))
+	return mini(station_max_level(), int(cfg.get("fuel_min_level", 25)) + int(cfg.get("fuel_level_step", 10)) * index)
+
+
+## [stations at the required level, all stations] on the current planet.
+func fuel_level_progress() -> Vector2i:
+	var need := fuel_level_required()
+	var stations: Array = BalanceDB.get_planet_value("stations", [])
+	var done := 0
+	for st: Dictionary in stations:
+		if station_level(st["id"]) >= need:
+			done += 1
+	return Vector2i(done, stations.size())
+
+
+func fuel_unlocked() -> bool:
+	var p := fuel_level_progress()
+	return p.x >= p.y
+
+
+## True for unlock entries that fill the rocket (they wait for fuel_unlocked).
+static func is_fuel_entry(entry: Dictionary) -> bool:
+	return str(entry.get("id", "")).begins_with("fuel_")
 
 
 ## Production-time multiplier from the station's "time" milestones.
@@ -692,6 +822,7 @@ func buy_captain_upgrade(stat: String) -> bool:
 		return false
 	captain_levels[stat] = captain_level(stat) + 1
 	EventBus.captain_upgraded.emit(stat, captain_levels[stat])
+	count_upgrade_levels(1)
 	return true
 
 
@@ -712,14 +843,21 @@ func buy_robot_upgrade(staff_id: String) -> bool:
 	if cost < 0 or not try_spend(cost):
 		return false
 	upgrade_robot(staff_id)
+	count_upgrade_levels(1)
 	return true
 
 
-## True if any captain or robot upgrade is affordable right now, or a gear
-## item can level up (HUD badge).
+## True if any captain, robot or station upgrade is affordable right now, or
+## a gear item can level up (HUD badge).
 func any_upgrade_affordable() -> bool:
 	if Gear.any_level_up():
 		return true
+	var gate: String = BalanceDB.get_planet_value("station_upgrades_after", "")
+	if gate.is_empty() or is_unlocked(gate):
+		for st: Dictionary in BalanceDB.get_planet_value("stations", []):
+			if is_unlocked(st["id"]) and station_level(st["id"]) < station_max_level() \
+					and int(station_upgrade_quote(st["id"], 1)["cost"]) <= credits:
+				return true
 	for stat: String in captain_levels:
 		var c := captain_upgrade_cost(stat)
 		if c >= 0 and c <= credits:

@@ -342,3 +342,62 @@ static func fuel_tank(full: bool) -> Node3D:
 		t.material_override = Palette.mat(Palette.COIN_GOLD, 0.8)
 	root.add_child(t)
 	return root
+
+
+# --- Character look --------------------------------------------------------
+
+## Customers, the captain and robots: the palette texture with a little extra
+## colour and a warm rim light, so they read clearly against bright floors
+## (Frostbite's snow) on small phone screens. One shader, cheap on mobile.
+const CHARACTER_SHADER := """
+shader_type spatial;
+render_mode cull_back;
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap;
+uniform vec4 rim_color : source_color = vec4(1.0, 0.96, 0.88, 1.0);
+uniform float rim_strength = 0.45;
+uniform float saturation = 1.18;
+void fragment() {
+	vec3 c = texture(albedo_tex, UV).rgb;
+	float l = dot(c, vec3(0.299, 0.587, 0.114));
+	ALBEDO = mix(vec3(l), c, saturation);
+	ROUGHNESS = 0.55;
+	SPECULAR = 0.4;
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	EMISSION = rim_color.rgb * rim * rim_strength;
+}
+"""
+static var _char_shader: Shader
+static var _char_mats: Dictionary = {}  # Texture2D -> ShaderMaterial
+
+
+static func character_material(tex: Texture2D) -> ShaderMaterial:
+	if _char_mats.has(tex):
+		return _char_mats[tex]
+	if _char_shader == null:
+		_char_shader = Shader.new()
+		_char_shader.code = CHARACTER_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = _char_shader
+	m.set_shader_parameter("albedo_tex", tex)
+	_char_mats[tex] = m
+	return m
+
+
+## The palette texture of an asset material (plain or character), or null.
+static func palette_texture_of(m: Material) -> Texture2D:
+	if m is StandardMaterial3D:
+		return (m as StandardMaterial3D).albedo_texture
+	if m is ShaderMaterial and (m as ShaderMaterial).shader == _char_shader and _char_shader != null:
+		return (m as ShaderMaterial).get_shader_parameter("albedo_tex")
+	return null
+
+
+## Gives every palette-textured mesh under `root` the character look.
+static func make_character(root: Node) -> void:
+	var meshes := root.find_children("*", "MeshInstance3D", true, false)
+	if root is MeshInstance3D:
+		meshes.append(root)
+	for mi: MeshInstance3D in meshes:
+		var tex := palette_texture_of(mi.material_override)
+		if tex:
+			mi.material_override = character_material(tex)

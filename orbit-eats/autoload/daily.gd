@@ -142,7 +142,7 @@ func grant(r: Dictionary) -> String:
 			var got := Gear.open_crate("gear_crate")
 			text = "a Gear Crate: %s%s" % [Gear.item(got["item"]).get("name", ""), " (new!)" if got["new"] else ""]
 		"star_token":
-			GameState.star_tokens += int(r.get("amount", 1))
+			GameState.add_star_tokens(int(r.get("amount", 1)))
 			state()["crate_bonus"] = int(state().get("crate_bonus", 0)) + int(r.get("crate", 0))
 	if str(r.get("type", "")) != "gems":
 		GameState.add_gems(int(r.get("gems", 0)))
@@ -351,6 +351,7 @@ func _roll() -> String:
 			break
 	var text := grant(chosen)
 	Analytics.log_event("mystery_crate", {"reward": chosen.get("type", "")})
+	EventBus.crate_opened.emit(text, chosen)
 	changed.emit()
 	return text
 

@@ -1,18 +1,23 @@
 class_name CodexMenu
 extends MenuPanel
-## The Alien Codex, with three tabs:
+## The help menu (the HUD "?" button), with three tabs in this order:
+##  Field Manual  – the current planet's twists first ("how this planet
+##                  works"), then every other twist the player has met, with
+##                  its card and animation; unmet twists stay hidden.
 ##  Aliens        – one card per species on this planet. Served species show a
 ##                  turning 3D portrait, their trait and lore; the rest are
 ##                  black silhouettes.
-##  Field Manual  – every twist the player has met, with its card and
-##                  animation; unmet twists stay hidden.
 ##  Wardrobe      – outfits, hats, extras, trays and robot skins earned from
 ##                  Codex rewards and Weekly Events, with a 3D preview.
 ## Viewing a tab clears its part of the "new card" badge.
 
 enum Tab { ALIENS, FIELD_MANUAL, WARDROBE }
 
-var tab: Tab = Tab.ALIENS
+## Tabs as they appear, left to right.
+const TAB_ORDER: Array[Tab] = [Tab.FIELD_MANUAL, Tab.ALIENS, Tab.WARDROBE]
+const TAB_NAMES := {Tab.FIELD_MANUAL: "Field Manual", Tab.ALIENS: "Aliens", Tab.WARDROBE: "Wardrobe"}
+
+var tab: Tab = Tab.FIELD_MANUAL
 
 const PORTRAIT_SIZE := Vector2i(220, 220)
 
@@ -20,11 +25,8 @@ static var _silhouette_mat: StandardMaterial3D
 
 
 func open() -> void:
-	# Jump straight to whichever tab has something new.
-	if GameState.codex_new.is_empty() and not GameState.field_manual_new.is_empty():
-		tab = Tab.FIELD_MANUAL
-	elif not GameState.codex_new.is_empty():
-		tab = Tab.ALIENS
+	# The Field Manual comes first, unless only an alien card is new.
+	tab = Tab.ALIENS if not GameState.codex_new.is_empty() and GameState.field_manual_new.is_empty() else Tab.FIELD_MANUAL
 	super()
 
 
@@ -46,10 +48,10 @@ func _build() -> void:
 func _build_tabs() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
-	for t: Tab in [Tab.ALIENS, Tab.FIELD_MANUAL, Tab.WARDROBE]:
+	for t: Tab in TAB_ORDER:
 		var b := Button.new()
 		b.name = "Tab%d" % t
-		b.text = ["Aliens", "Field Manual", "Wardrobe"][t]
+		b.text = TAB_NAMES[t]
 		b.toggle_mode = true
 		b.theme_type_variation = &"ToggleButton"
 		b.button_pressed = tab == t
@@ -68,13 +70,23 @@ func _build_tabs() -> void:
 
 
 func _build_field_manual() -> void:
+	# This planet's twists first: what the old "?" Twist Guide showed.
+	var here := TwistManager.active_twists()
+	add_section("On %s" % BalanceDB.get_planet_value("display_name", "this planet"))
+	if here.is_empty():
+		content.add_child(make_label("No twists on this planet. Enjoy the calm!", &"MutedLabel", true))
+	for id in here:
+		content.add_child(TwistCard.make(id, "NEW TWIST" if TwistManager.is_new_twist(id) else "RETURNING"))
 	var ids := TwistManager.all_twist_ids()
 	var seen := 0
 	for id in ids:
 		if GameState.field_manual.has(id):
 			seen += 1
+	add_section("Field Manual")
 	content.add_child(make_label("%d / %d twists discovered" % [seen, ids.size()], &"TitleLabel", true))
 	for id in ids:
+		if here.has(id):
+			continue
 		if GameState.field_manual.has(id):
 			var card := TwistCard.make(id, "NEW!" if GameState.field_manual_new.has(id) else "")
 			content.add_child(card)

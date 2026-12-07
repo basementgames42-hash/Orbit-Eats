@@ -1,15 +1,17 @@
 class_name BoostMenu
 extends MenuPanel
-## ×2 earnings boost: shows the time left and lets the player stack more,
-## either by watching a rewarded ad (+boost_seconds each) or by spending
-## Star Gems (global.json ads.boost_gem_options). Time stacks up to
-## boost_max_seconds.
+## Earnings boost: shows the time left and lets the player stack more,
+## either by watching a rewarded ad (+boost_seconds each, 5 minutes) or by
+## spending Star Gems (global.json ads.boost_gem_options). Time stacks up to
+## boost_max_seconds. Star Tokens buy permanent upgrades to the multiplier:
+## ×2 → ×2.1 → ×2.2... (ads.boost_upgrade).
 
 
 func _ready() -> void:
 	super()
 	EventBus.boost_changed.connect(_refresh_if_open)
 	EventBus.gems_changed.connect(func(_g: int, _d: int) -> void: _refresh_if_open())
+	EventBus.star_tokens_changed.connect(func(_t: int, _d: int) -> void: _refresh_if_open())
 	AdsManager.rewarded_ready_changed.connect(func(_ok: bool) -> void: _refresh_if_open())
 
 
@@ -33,12 +35,15 @@ func _time_text() -> String:
 	return "Time left: " + HUD.format_clock(left)
 
 
+static func _ad_minutes() -> int:
+	return int(BalanceDB.get_global("ads", {}).get("boost_seconds", 300)) / 60
+
+
 func _build() -> void:
-	var cfg: Dictionary = BalanceDB.get_global("ads", {})
 	var head := make_card()
 	var hcol := VBoxContainer.new()
 	head.add_child(hcol)
-	hcol.add_child(make_label("Earn ×%s Credits while it runs." % ("%.2f" % float(cfg.get("boost_multiplier", 2.0))).rstrip("0").rstrip("."), &"TitleLabel", true))
+	hcol.add_child(make_label("Earn %s Credits while it runs." % Economy.ad_boost_text(), &"TitleLabel", true))
 	var left := make_label(_time_text(), &"", true)
 	left.name = "TimeLeft"
 	hcol.add_child(left)
@@ -47,9 +52,9 @@ func _build() -> void:
 
 	var full := Economy.boost_room() <= 0
 	add_section("Watch an ad")
-	var ad_minutes := int(cfg.get("boost_seconds", 180)) / 60
 	if AdsManager.is_rewarded_ready():
-		_add_option("+%d minutes" % ad_minutes, "Free, with a short video.", "Watch ad", "WatchAd", not full, _watch_ad)
+		_add_option("+%d minutes of %s" % [_ad_minutes(), Economy.ad_boost_text()], "Free, with a short video.",
+			"Watch ad", "WatchAd", not full, _watch_ad)
 	else:
 		content.add_child(make_label("No video available right now. Try again in a moment.", &"MutedLabel", true))
 
@@ -63,6 +68,24 @@ func _build() -> void:
 			not full and GameState.gems >= gems, _buy_gems.bind(i))
 	if full:
 		content.add_child(make_label("Your boost is full. Come back when it has run down a little.", &"MutedLabel", true))
+
+	_build_upgrade()
+
+
+## Permanent multiplier upgrades, bought with Star Tokens.
+func _build_upgrade() -> void:
+	add_section("Permanent upgrade")
+	content.add_child(make_label("You have ★ %d Star Tokens. Earn one every %d upgrade levels (%d to go), from Day 7 rewards, the Mystery Crate and Franchise resets." % [
+		GameState.star_tokens, GameState.levels_per_star(), GameState.levels_to_next_star()], &"MutedLabel", true))
+	var level := GameState.ad_boost_level
+	var cost := GameState.ad_boost_upgrade_cost()
+	var now := Economy.ad_boost_text()
+	if cost < 0:
+		_add_option("Boost %s" % now, "Fully upgraded!", "MAX", "BoostUpgrade", false, func() -> void: pass)
+		return
+	var next := "×" + ("%.1f" % GameState.ad_boost_multiplier_at(level + 1)).trim_suffix(".0")
+	_add_option("Boost %s  →  %s" % [now, next], "Lv %d/%d. Every ad boost pays more, forever." % [level, GameState.ad_boost_max_level()],
+		"★ %d" % cost, "BoostUpgrade", GameState.star_tokens >= cost, _buy_upgrade)
 
 
 func _add_option(title_text: String, detail: String, button_text: String, button_name: String,
@@ -91,7 +114,7 @@ func _add_option(title_text: String, detail: String, button_text: String, button
 func _watch_ad() -> void:
 	if await AdsManager.show_rewarded("boost"):
 		Economy.start_boost()
-		EventBus.toast_requested.emit("Boost +%d minutes!" % (int(BalanceDB.get_global("ads", {}).get("boost_seconds", 180)) / 60))
+		EventBus.toast_requested.emit("Boost +%d minutes!" % _ad_minutes())
 	_refresh_if_open()
 
 
@@ -100,4 +123,11 @@ func _buy_gems(index: int) -> void:
 	if Economy.buy_boost_with_gems(index):
 		EventBus.sfx_requested.emit("unlock")
 		EventBus.toast_requested.emit("Boost +%s!" % HUD.format_duration(int(opt["seconds"])))
+	_refresh_if_open()
+
+
+func _buy_upgrade() -> void:
+	if GameState.buy_ad_boost_upgrade():
+		EventBus.sfx_requested.emit("unlock")
+		EventBus.toast_requested.emit("Ad boost upgraded to %s!" % Economy.ad_boost_text())
 	_refresh_if_open()

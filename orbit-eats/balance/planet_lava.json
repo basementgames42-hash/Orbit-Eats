@@ -80,7 +80,7 @@
     { "id": "fire_chef", "name": "Fire Chef outfit" },
     { "id": "molten_robot_skin", "name": "Molten robot skin" }
   ],
-  "seating": { "bonus": 0.2, "eat_time": 6.0 },
+  "seating": { "bonus": 0.2, "eat_time": 6.0, "table_order_chance": 0.35, "table_patience_multiplier": 2.0 },
   "staff": [
     { "id": "cook_bot", "name": "Cook-bot", "hire_cost": 32000, "station": "lava_grill", "boost": 2.0, "low_pile_fraction": 0.5 },
     { "id": "waiter_bot", "name": "Waiter-bot", "hire_cost": 51200, "speed": 3.0, "carry": 2 },
@@ -95,15 +95,15 @@
     { "id": "lava_grill", "name": "Lava Grill", "cost": 0, "grants": ["lava_grill", "counter"] },
     { "id": "press", "name": "Obsidian Press", "cost": 10000 },
     { "id": "waiter_bot", "name": "Waiter-bot", "cost": 51200, "goal": "Hire a Waiter-bot", "toast": "Waiter-bot hired! It waits for hot lanes to cool." },
-    { "id": "cooling_pipe_1", "name": "Cooling Pipe 1", "cost": 120000, "goal": "Lay Cooling Pipe 1", "toast": "Cooling Pipe laid! That lane stays cool." },
     { "id": "oven_pack", "name": "Fire Oven + Tables 1–2", "goal": "Unlock the Fire Oven", "cost": 75000, "grants": ["fire_oven", "table_1", "table_2"] },
+    { "id": "cooling_pipe_1", "name": "Cooling Pipe 1", "cost": 120000, "goal": "Lay Cooling Pipe 1", "toast": "Cooling Pipe laid! That lane stays cool." },
     { "id": "snow_mats", "name": "Snow Mats (2)", "goal": "Lay the Snow Mats", "cost": 120000, "grants": ["snow_mat_1", "snow_mat_2"], "toast": "Snow Mats laid on the ice patches!" },
     { "id": "smokehouse", "name": "Smokehouse", "cost": 150000 },
+    { "id": "pack_final", "name": "Tables 3–6, Busser-bot, Cooling Pipe 4", "goal": "Unlock the last pack", "cost": 220000, "grants": ["table_3", "table_4", "table_5", "table_6", "busser_bot", "cooling_pipe_4"] },
     { "id": "golem_bot", "name": "Golem-bot", "cost": 200000, "goal": "Hire a Golem-bot", "toast": "Golem-bot hired! It stomps straight over hot tiles." },
     { "id": "heat_shield_boots", "name": "Heat Shield Boots", "goal": "Buy Heat Shield Boots", "cost": 250000, "toast": "Heat Shield Boots on! Hot tiles only slow you down now." },
     { "id": "pack_pipes", "name": "Cooling Pipes 2–3 + Cashier-bot", "goal": "Lay Cooling Pipes 2–3", "cost": 340000, "grants": ["cooling_pipe_2", "cooling_pipe_3", "cashier_bot"] },
     { "id": "combo", "name": "Combo Station", "cost": 350000 },
-    { "id": "pack_final", "name": "Tables 3–6, Busser-bot, Cooling Pipe 4", "goal": "Unlock the last pack", "cost": 500000, "grants": ["table_3", "table_4", "table_5", "table_6", "busser_bot", "cooling_pipe_4"] },
     { "id": "hq_beacon", "name": "Galactic HQ Beacon", "goal": "Light the Galactic HQ beacon", "cost": 1000000, "toast": "Galactic HQ is online! Franchise Mode is open on the Galaxy Map.", "completes_planet": true }
   ]
 }

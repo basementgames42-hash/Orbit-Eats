@@ -52,7 +52,7 @@
     { "id": "parka_captain", "name": "Parka Captain outfit" },
     { "id": "frosty_robot_skin", "name": "Frosty robot skin" }
   ],
-  "seating": { "bonus": 0.2, "eat_time": 6.0 },
+  "seating": { "bonus": 0.2, "eat_time": 6.0, "table_order_chance": 0.35, "table_patience_multiplier": 2.0 },
   "staff": [
     { "id": "cook_bot", "name": "Cook-bot", "hire_cost": 2000, "station": "ramen", "boost": 2.0, "low_pile_fraction": 0.5 },
     { "id": "waiter_bot", "name": "Waiter-bot", "hire_cost": 3200, "speed": 3.0, "carry": 2 },
@@ -80,13 +80,13 @@
   "unlock_order": [
     { "id": "ramen", "name": "Ramen Pot", "cost": 0, "grants": ["ramen", "counter"] },
     { "id": "freezer", "name": "Frost Freezer", "cost": 600 },
+    { "id": "tables_1", "name": "Tables 1–2 + Heat Lamp", "goal": "Unlock Tables 1–2 + Heat Lamp", "cost": 2500, "grants": ["table_1", "table_2", "heat_lamp"] },
     { "id": "waiter_bot", "name": "Waiter-bot", "cost": 3200, "goal": "Hire a Waiter-bot", "toast": "Waiter-bot hired!" },
     { "id": "cocoa", "name": "Cocoa Kettle", "cost": 4500 },
     { "id": "snow_mat_1", "name": "Snow Mat", "cost": 2000, "goal": "Lay a Snow Mat", "toast": "Snow Mat laid! No more sliding there." },
-    { "id": "tables_1", "name": "Tables 1–2 + Heat Lamp", "goal": "Unlock Tables 1–2 + Heat Lamp", "cost": 6000, "grants": ["table_1", "table_2", "heat_lamp"] },
     { "id": "plow_bot", "name": "Plow-bot", "cost": 7500, "goal": "Hire a Plow-bot", "toast": "Plow-bot hired! It grits the main lane." },
-    { "id": "taco", "name": "Taco Grill", "cost": 9000 },
     { "id": "pack_2", "name": "Cashier-bot, Snow Mats 2–3, Tables 3–4", "goal": "Unlock the Cashier-bot pack", "cost": 18000, "grants": ["cashier_bot", "snow_mat_2", "snow_mat_3", "table_3", "table_4"] },
+    { "id": "taco", "name": "Taco Grill", "cost": 9000 },
     { "id": "combo", "name": "Combo Station", "cost": 20000 },
     { "id": "pack_3", "name": "Tables 5–6, Busser-bot, Snow Mat 4", "goal": "Unlock the Busser-bot pack", "cost": 30000, "grants": ["table_5", "table_6", "busser_bot", "snow_mat_4"] },
     { "id": "fuel_1", "name": "Rocket Fuel 1/3", "cost": 25000, "goal": "Fuel the rocket (1/3)", "toast": "Fuel tank 1 filled!" },

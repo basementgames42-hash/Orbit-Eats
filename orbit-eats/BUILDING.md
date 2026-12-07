@@ -80,13 +80,26 @@ godot --headless --path . res://tests/<name>.tscn
 ```
 
 `smoke_test`, `unlock_test`, `robot_test`, `save_test`, `menu_test`,
-`twist_test`, `ads_test`, `boot_test`, `planet_test`, `gas_test`, `lava_test`, `franchise_test`, `weekly_test`, `wardrobe_test`, `shop_test`, `daily_test`, `station_levels_test`, `gems_boost_test`, `gear_test`, `door_test`, `counter_test`. Saving and analytics files are disabled
+`twist_test`, `ads_test`, `boot_test`, `planet_test`, `gas_test`, `lava_test`, `franchise_test`, `weekly_test`, `wardrobe_test`, `shop_test`, `daily_test`, `station_levels_test`, `gems_boost_test`, `gear_test`, `door_test`, `counter_test`, `progression_test`. Saving and analytics files are disabled
 for anything under `res://tests/`.
 
-## Regenerating placeholder audio
+## Regenerating audio
+
+Sound effects (13 WAVs in `assets/audio/sfx`, synthesised in GDScript: FM bells,
+filters, sweeps and a small reverb):
 
 ```
-python tools/gen_audio.py
+godot --headless --path . -s res://tools/gen_sfx.gd
+```
+
+The older `python tools/gen_audio.py` still makes the Moon music loop, but its
+`sfx()` would overwrite the reworked effects with the old placeholders.
+
+Developer screenshots of each planet, the menus, the crate reveal and the boot
+screen (Compatibility renderer, like the web build):
+
+```
+godot --path . --rendering-method gl_compatibility --resolution 540x960 res://tests/dev_shots.tscn -- --shots=<dir> [--only=moon,closeup,ice,gas,lava,menus,crate,boot]
 ```
 
 ## App icon

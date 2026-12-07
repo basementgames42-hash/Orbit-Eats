@@ -41,13 +41,15 @@ func spawn_customer() -> void:
 	var counters := Counter.open_counters(get_tree())
 	if counters.is_empty():
 		counters = [counter]
-	if not counters.any(func(c: Counter) -> bool: return c.can_admit()):
-		return
 	var pick := _pick_species_and_order()
 	if pick.is_empty():
 		return
 	var sp := BalanceDB.get_species(pick["species"])
 	var group_size := int(sp.get("group_size", 1))
+	if group_size == 1 and _try_table_customer(pick):
+		return
+	if not counters.any(func(c: Counter) -> bool: return c.can_admit()):
+		return
 	var target := _choose_counter(counters, sp, group_size)
 	if target == null:
 		return  # groups only come in when the whole group fits
@@ -65,6 +67,28 @@ func spawn_customer() -> void:
 	for c in group:
 		c.group = group
 		target.admit(c)
+
+
+## Table service: once a Waiter-bot is on staff, some solo customers skip
+## the counter, sit at a free table and order from there.
+func _try_table_customer(pick: Dictionary) -> bool:
+	var dining := counter.get_node_or_null(counter.dining_path) as Dining
+	if dining == null or not Dining.has_table_staff(get_tree()):
+		return false
+	var chance := float(BalanceDB.get_planet_value("seating", {}).get("table_order_chance", 0.35))
+	if randf() >= chance or dining.find_free_seat().is_empty():
+		return false
+	var dock := counter.dock()
+	var spawn_at: Vector3 = dock[0] if not dock.is_empty() else spawn_point.global_position
+	var entry_at: Vector3 = dock[1] if not dock.is_empty() else entry_point.global_position
+	var c: Customer = Pools.acquire(CUSTOMER_SCENE, self)
+	c.start(pick["species"], pick["order"], spawn_at + Vector3(randf_range(-0.6, 0.6), 0, 0), entry_at, spawn_at)
+	c.despawned.connect(func(cust: Customer) -> void: Pools.release(cust))
+	c.group = [c] as Array[Customer]
+	if not dining.seat_table_customer(c):
+		c.despawned.emit(c)
+		return false
+	return true
 
 
 ## Which open counter a new customer heads for. Most go to the main counter

@@ -109,7 +109,7 @@ func _run() -> void:
 	check(burger.hot and burger.warmth_started and burger.is_warm(), "picked-up burger is hot and its warmth timer started")
 	check(hints.has("Serve it hot for a bonus!"), "first hot pickup shows the teaching hint")
 	check(GameState.field_manual.has("hot_food") and GameState.field_manual_new.has("hot_food"), "first hot pickup earns the Field Manual card")
-	check(hud.get_node("%CodexButton/Badge").visible, "new Field Manual card shows the codex badge")
+	check(hud.get_node("%Help/Badge").visible, "new Field Manual card shows the badge on the ? button")
 	await _shot("teaching")
 	var w0 := burger.warmth_left
 	await _seconds(1.0)
@@ -172,18 +172,13 @@ func _run() -> void:
 	hud.recap_menu.close()
 	await _frames(2)
 
-	# --- "?" twist guide ---
-	(hud.get_node("%Help") as Button).pressed.emit()
-	await _frames(2)
-	check(hud.recap_menu.is_open() and hud.recap_menu.title_label.text == "Twist Guide", "? button opens the twist guide")
-	hud.recap_menu.close()
-	await _frames(2)
-
-	# --- Field Manual tab ---
+	# --- "?" help menu: the Codex, Field Manual first ---
 	GameState.codex_new.clear()
-	hud.open_menu(hud.codex_menu)
+	(hud.get_node("%Help") as Button).pressed.emit()
 	await _frames(3)
-	check(hud.codex_menu.tab == CodexMenu.Tab.FIELD_MANUAL, "codex opens on the tab with the new card")
+	check(hud.codex_menu.is_open() and hud.codex_menu.tab == CodexMenu.Tab.FIELD_MANUAL, "? opens the Codex on the Field Manual")
+	var tabs: Array = hud.codex_menu.content.get_child(0).get_children().map(func(b: Node) -> String: return (b as Button).text.trim_suffix(" •"))
+	check(tabs == ["Field Manual", "Aliens", "Wardrobe"], "tabs go Field Manual, Aliens, Wardrobe (%s)" % [tabs])
 	var fm := _labels(hud.codex_menu)
 	check(fm.contains("Hot Food") and fm.contains("1 / 4 twists") and fm.contains("???"), "Field Manual shows hot food and hides unmet twists")
 	await _shot("field_manual")

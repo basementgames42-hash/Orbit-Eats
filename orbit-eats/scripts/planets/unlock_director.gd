@@ -19,6 +19,9 @@ var _current_pad: UnlockPad
 var _captain: Node3D
 var _arrows: GuideArrows
 var _suppressed: bool = false
+## True while the next unlock is rocket fuel but the stations are below the
+## level it needs (GameState.fuel_level_required).
+var _waiting_for_levels: bool = false
 
 
 func _ready() -> void:
@@ -39,6 +42,13 @@ func _ready() -> void:
 		_point_arrows())
 	EventBus.credits_changed.connect(func(_c: int, _d: int) -> void: _update_goal())
 	EventBus.debug_unlock_next_requested.connect(_debug_unlock_next)
+	EventBus.station_upgraded.connect(func(_id: String, _lvl: int) -> void:
+		if _waiting_for_levels:
+			if GameState.fuel_unlocked():
+				EventBus.toast_requested.emit("Every station at Lv %d: rocket fuel is on sale!" % GameState.fuel_level_required())
+				_advance()
+			else:
+				_update_goal())
 	EventBus.franchise_changed.connect(func() -> void:  # Bulk Deals changes prices
 		if _current_pad and not _current.is_empty():
 			_current_pad.setup(GameState.discounted(int(_current["cost"])), str(_current.get("name", _current["id"])))
@@ -73,9 +83,20 @@ func _refresh_side_pads() -> void:
 func _advance() -> void:
 	_current = GameState.next_unlock_entry()
 	_current_pad = null
+	_waiting_for_levels = false
 	if _current.is_empty():
 		_point_arrows()
 		_update_goal()
+		return
+	if GameState.is_fuel_entry(_current) and not GameState.fuel_unlocked():
+		# Rocket fuel waits until every station reaches the planet's level.
+		_waiting_for_levels = true
+		var waiting_pad: UnlockPad = _pads.get(_current["id"])
+		if waiting_pad:
+			waiting_pad.hide_pad()
+		_point_arrows()
+		_update_goal()
+		EventBus.onboarding_hint.emit("fuel_levels", "Rocket fuel needs every station at Lv %d. Level them up in Upgrades!" % GameState.fuel_level_required())
 		return
 	var pad: UnlockPad = _pads.get(_current["id"])
 	if pad == null:
@@ -111,6 +132,11 @@ func _on_pad_purchased(pad: UnlockPad) -> void:
 func _debug_unlock_next() -> void:
 	if _current.is_empty():
 		return
+	if _waiting_for_levels:
+		for st: Dictionary in BalanceDB.get_planet_value("stations", []):
+			while GameState.station_level(st["id"]) < GameState.fuel_level_required():
+				GameState.upgrade_station(st["id"])
+		return
 	if _current_pad:
 		GameState.pad_paid.erase(_current_pad.pad_id)
 		_on_pad_purchased(_current_pad)
@@ -123,6 +149,11 @@ func _update_goal() -> void:
 			if done_text.is_empty():
 				done_text = "Rocket fueled! Next stop: %s" % BalanceDB.get_planet_value("next_planet_name", "the stars")
 			EventBus.goal_changed.emit(done_text, -1.0)
+		return
+	if _waiting_for_levels:
+		var p := GameState.fuel_level_progress()
+		EventBus.goal_changed.emit("Level all stations to Lv %d  (%d/%d)" % [GameState.fuel_level_required(), p.x, p.y],
+			float(p.x) / float(maxi(p.y, 1)))
 		return
 	var cost := GameState.discounted(int(_current["cost"]))
 	var paid := _current_pad.paid() if _current_pad else 0

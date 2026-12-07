@@ -178,10 +178,7 @@ func _build_crate() -> void:
 	if Daily.can_roll():
 		_pulse(open)
 	open.pressed.connect(func() -> void:
-		var got := Daily.roll_crate()
-		if not got.is_empty():
-			EventBus.sfx_requested.emit("unlock")
-			EventBus.toast_requested.emit("Mystery Crate: %s!" % got))
+		Daily.roll_crate())  # the HUD plays the CrateReveal animation
 	col.add_child(open)
 	if Daily.ad_roll_available() and AdsManager.is_rewarded_ready():
 		var ad := Button.new()
@@ -189,10 +186,7 @@ func _build_crate() -> void:
 		ad.custom_minimum_size = Vector2(0, 110)
 		ad.text = "Watch ad: one more roll"
 		ad.pressed.connect(func() -> void:
-			var got := await Daily.roll_crate_with_ad()
-			if not got.is_empty():
-				EventBus.sfx_requested.emit("unlock")
-				EventBus.toast_requested.emit("Mystery Crate: %s!" % got)
+			await Daily.roll_crate_with_ad()  # the HUD plays the CrateReveal animation
 			if is_open():
 				refresh())
 		col.add_child(ad)

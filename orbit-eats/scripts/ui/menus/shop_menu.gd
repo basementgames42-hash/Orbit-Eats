@@ -75,7 +75,7 @@ func _product_card(p: Dictionary) -> void:
 		btn.disabled = true
 		if await IAPManager.buy(id):
 			EventBus.sfx_requested.emit("unlock")
-			var msg := "%s unlocked! Wear it in the Codex Wardrobe." % p.get("name", id)
+			var msg := "%s unlocked! Wear it from the ? menu (Wardrobe)." % p.get("name", id)
 			if id == "remove_ads":
 				msg = "Thank you! %s is active." % p.get("name", id)
 			elif IAPManager.is_consumable(id):

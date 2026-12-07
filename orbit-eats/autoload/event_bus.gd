@@ -58,4 +58,6 @@ signal franchise_unlocked
 signal franchise_changed
 signal franchise_menu_requested
 signal cosmetics_changed
+signal star_tokens_changed(tokens: int, delta: int)
+signal crate_opened(reward_text: String, reward: Dictionary)
 @warning_ignore_restore("unused_signal")

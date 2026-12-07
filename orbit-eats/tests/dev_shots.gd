@@ -1,0 +1,197 @@
+extends Node
+## Developer screenshots for checking visuals (not part of the test suite):
+##   godot --path . --rendering-method gl_compatibility res://tests/dev_shots.tscn -- --shots=<dir> [--only=a,b]
+## Saves 540×960 PNGs of each planet mid-game, menus and the crate reveal.
+
+const PLANETS := {
+	"moon": "res://scenes/planets/moon.tscn",
+	"ice": "res://scenes/planets/ice.tscn",
+	"gas": "res://scenes/planets/gas.tscn",
+	"lava": "res://scenes/planets/lava.tscn",
+}
+
+var shots_dir := ""
+var only: Array = []
+var scene: Node3D
+var vp: SubViewport
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shots="):
+			shots_dir = arg.trim_prefix("--shots=")
+		elif arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=").split(",")
+	vp = SubViewport.new()
+	vp.size = Vector2i(1080, 1920)
+	vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(vp)
+	if _want("moon"):
+		await _planet("moon", "moon")
+	if _want("closeup"):
+		await _closeup("closeup")
+	if _want("ice"):
+		await _planet("ice", "ice")
+	if _want("gas"):
+		await _planet("gas", "gas")
+	if _want("lava"):
+		await _planet("lava", "lava")
+	if _want("menus"):
+		await _menus()
+	if _want("crate"):
+		await _crate()
+	if _want("boot"):
+		await _boot()
+	print("DEV SHOTS DONE")
+	get_tree().quit(0)
+
+
+func _want(n: String) -> bool:
+	return only.is_empty() or only.has(n)
+
+
+func _seconds(s: float) -> void:
+	await get_tree().create_timer(s, true, false, true).timeout
+
+
+func _setup_state(planet: String) -> void:
+	GameState.reset()
+	GameState.title_seen = true
+	GameState.tutorial_done = true
+	for p in PLANETS:
+		GameState.intros_seen[p] = true
+		GameState.hints_seen["practice_" + p] = true
+	GameState.hints_seen["heat_warning"] = true
+	GameState.hints_seen["shop_opened"] = true
+	for p in ["ice", "gas", "lava"]:
+		GameState.switch_planet(p)
+		if p == planet:
+			break
+	if planet == "moon":
+		GameState.switch_planet("moon")
+	var order: Array = BalanceDB.get_planet_value("unlock_order", [])
+	for i in order.size() - 3:
+		GameState.unlock_entry(order[i])
+	GameState.credits = 48250
+	for id in TwistManager.all_twist_ids():
+		GameState.field_manual[id] = true
+	for p in PLANETS:
+		for sp: Dictionary in BalanceDB.planet_config(p).get("customers", []):
+			GameState.codex_seen[sp["id"]] = true
+	GameState.codex_new = {}
+	GameState.field_manual_new = {}
+	GameState.weekly = {"week": WeeklyEvents.week_index(), "progress": 0, "claimed": true}
+
+
+func _load(planet: String) -> void:
+	if scene:
+		scene.queue_free()
+		await get_tree().process_frame
+	get_tree().paused = false
+	scene = (load(PLANETS[planet]) as PackedScene).instantiate()
+	vp.add_child(scene)
+	await get_tree().process_frame
+	var hud: HUD = scene.get_node("HUD")
+	hud.debug_button.visible = false
+	hud.debug_panel.visible = false
+
+
+func _planet(planet: String, shot: String) -> void:
+	_setup_state(planet)
+	await _load(planet)
+	var spawner: CustomerSpawner = scene.get_node("CustomerSpawner")
+	for i in 6:
+		spawner.spawn_customer()
+		await _seconds(0.4)
+	await _seconds(7.0)
+	await _capture(shot)
+
+
+## Camera pulled in on the captain and the queue, to judge models.
+func _closeup(shot: String) -> void:
+	_setup_state("moon")
+	await _load("moon")
+	var spawner: CustomerSpawner = scene.get_node("CustomerSpawner")
+	for i in 6:
+		spawner.spawn_customer()
+		await _seconds(0.3)
+	await _seconds(5.0)
+	var cam := vp.get_camera_3d()
+	var captain: Node3D = scene.get_node("Captain")
+	var counter: Node3D = scene.get_node("Counter")
+	var rig := cam.get_parent()
+	rig.set_process(false)
+	rig.set_physics_process(false)
+	var focus := captain.global_position.lerp(counter.global_position, 0.5)
+	cam.global_position = focus + Vector3(0, 3.2, 4.2)
+	cam.look_at(focus + Vector3(0, 0.6, 0))
+	await _seconds(0.5)
+	await _capture(shot)
+	# The rocket too.
+	var rocket := scene.find_child("RocketPad", true, false) as Node3D
+	if rocket:
+		cam.global_position = rocket.global_position + Vector3(0, 3.5, 6.5)
+		cam.look_at(rocket.global_position + Vector3(0, 1.5, 0))
+		await _seconds(0.3)
+		await _capture(shot + "_rocket")
+
+
+func _menus() -> void:
+	_setup_state("moon")
+	GameState.star_tokens = 23
+	await _load("moon")
+	var hud: HUD = scene.get_node("HUD")
+	(hud.get_node("%Help") as Button).pressed.emit()
+	await _seconds(1.0)
+	await _capture("menu_help")
+	hud.open_menu(hud.upgrades_menu)
+	await _seconds(1.0)
+	await _capture("menu_upgrades")
+	hud.open_menu(hud.boost_menu)
+	await _seconds(1.0)
+	await _capture("menu_boost")
+	hud.open_menu(hud.quests_menu)
+	await _seconds(1.0)
+	await _capture("menu_quests")
+	hud.quests_menu.close()
+	await _seconds(0.5)
+	await _capture("hud")
+
+
+func _crate() -> void:
+	_setup_state("moon")
+	await _load("moon")
+	var hud: HUD = scene.get_node("HUD")
+	hud.open_menu(hud.quests_menu)
+	await _seconds(0.5)
+	CrateReveal.play(hud, "a Star Token", {"type": "star_token", "amount": 1})
+	await _seconds(0.45)
+	await _capture("crate_1_drop")
+	await _seconds(0.75)
+	await _capture("crate_2_shake")
+	await _seconds(0.75)
+	await _capture("crate_3_burst")
+	await _seconds(1.4)
+	await _capture("crate_4_reward")
+
+
+func _boot() -> void:
+	if scene:
+		scene.queue_free()
+		scene = null
+	var boot: Node = (load("res://scenes/boot/boot.tscn") as PackedScene).instantiate()
+	vp.add_child(boot)
+	await _seconds(1.2)
+	await _capture("boot_1")
+	await _seconds(1.5)
+	await _capture("boot_2")
+
+
+func _capture(shot: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := vp.get_texture().get_image()
+	img.resize(540, 960, Image.INTERPOLATE_LANCZOS)
+	img.save_png(shots_dir.path_join(shot + ".png"))
+	print("captured ", shot)

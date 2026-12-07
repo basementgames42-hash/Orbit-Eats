@@ -26,6 +26,7 @@ func _ready() -> void:
 
 
 func _build() -> void:
+	_build_stations()
 	_build_gear_card()
 	add_section("Captain")
 	var max_level := GameState.captain_max_level()
@@ -38,8 +39,6 @@ func _build() -> void:
 			detail = "%s  →  %s" % [now, _fmt(s, GameState.captain_stat_at(stat, level + 1))]
 		_add_row("%s   Lv %d/%d" % [s["name"], level, max_level], detail,
 			GameState.captain_upgrade_cost(stat), GameState.buy_captain_upgrade.bind(stat))
-
-	_build_stations()
 
 	var hired: Array[Dictionary] = []
 	for staff: Dictionary in BalanceDB.get_planet_value("staff", []):
@@ -93,8 +92,9 @@ func _build_gear_card() -> void:
 	content.add_child(card)
 
 
-## Station levels: the same levels the pads beside each station sell, with
-## a ×1 / ×10 / Max buy amount.
+## Station levels, with a ×1 / ×10 / Max buy amount. Every level makes the
+## station's food worth more; milestones multiply it. Also shows the rocket
+## fuel requirement and progress to the next upgrade Star.
 func _build_stations() -> void:
 	var active: Array[Dictionary] = []
 	var gate: String = BalanceDB.get_planet_value("station_upgrades_after", "")
@@ -105,6 +105,17 @@ func _build_stations() -> void:
 	if active.is_empty():
 		return
 	add_section("Stations")
+	var info := make_card()
+	var icol := VBoxContainer.new()
+	info.add_child(icol)
+	var fuel := GameState.fuel_level_progress()
+	var need := GameState.fuel_level_required()
+	if GameState.is_unlocked("fuel_1") or not BalanceDB.get_planet_value("unlock_order", []).any(GameState.is_fuel_entry):
+		icol.add_child(make_label("Each level raises the value of that station's food.", &"MutedLabel", true))
+	else:
+		icol.add_child(make_label("Rocket fuel: every station to Lv %d  (%d / %d done)" % [need, fuel.x, fuel.y], &"TitleLabel", true))
+	icol.add_child(make_label("★ Next Star Token in %d upgrade levels." % GameState.levels_to_next_star(), &"MutedLabel", true))
+	content.add_child(info)
 	var modes := HBoxContainer.new()
 	modes.name = "BuyModes"
 	modes.add_theme_constant_override("separation", 12)
@@ -126,7 +137,7 @@ func _build_stations() -> void:
 	for st in active:
 		var id: String = st["id"]
 		var level := GameState.station_level(id)
-		var detail := "Price ×%s" % _short(GameState.station_price_multiplier(id))
+		var detail := "Value ×%s" % _short(GameState.station_price_multiplier(id))
 		var next := GameState.next_station_milestone(id)
 		if not next.is_empty():
 			detail += "   ·   Lv %d: %s" % [int(next["level"]), next.get("label", "")]

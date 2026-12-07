@@ -11,6 +11,11 @@ func _init() -> void:
 	fly_direct = true
 
 
+## Drone-bots keep the side counters stocked; table orders are for the others.
+func serves_tables() -> bool:
+	return false
+
+
 func _ready() -> void:
 	super()
 	_propeller = model.find_child("propeller", true, false) as Node3D

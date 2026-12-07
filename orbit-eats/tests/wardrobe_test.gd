@@ -58,9 +58,9 @@ func _swatch(mat: StandardMaterial3D, name: String) -> Color:
 func _art_materials(root: Node) -> Array:
 	var out: Array = []
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
-		var m := (mi as MeshInstance3D).material_override as StandardMaterial3D
-		if m and m.albedo_texture and not mi.get_meta(Cosmetics.ACCESSORY_META, false):
-			out.append(m)
+		var t := ModelFactory.palette_texture_of((mi as MeshInstance3D).material_override)
+		if t and not mi.get_meta(Cosmetics.ACCESSORY_META, false):
+			out.append(t)
 	return out
 
 
@@ -94,7 +94,7 @@ func _run() -> void:
 	var captain: Captain = scene.get_node("Captain")
 	await _frames(8)
 	var cap_art := captain.model.find_child("captain", false, false)
-	check(cap_art != null and _art_materials(cap_art).all(func(m: StandardMaterial3D) -> bool: return m == mat), "the captain wears the Parka outfit and Golden Tray")
+	check(cap_art != null and _art_materials(cap_art).all(func(t: Texture2D) -> bool: return t == mat.albedo_texture), "the captain wears the Parka outfit and Golden Tray")
 	check(Cosmetics.equip("hat", "volcano_crown") and Cosmetics.equip("extra", "snowflake_scarf"), "equip a hat and an extra")
 	await _frames(2)
 	check(captain.model.find_child("Accessory_crown", true, false) != null and captain.model.find_child("Accessory_scarf", true, false) != null, "the crown and scarf appear on the captain")
@@ -112,11 +112,11 @@ func _run() -> void:
 	var robot_art := waiter.model.get_child(waiter.model.get_child_count() - 1)
 	var robot_ok := true
 	for mi in waiter.model.find_children("*", "MeshInstance3D", true, false):
-		var m := (mi as MeshInstance3D).material_override as StandardMaterial3D
-		if m and m.albedo_texture and robot_art.is_ancestor_of(mi):
-			robot_ok = robot_ok and m == robot_mat
+		var t := ModelFactory.palette_texture_of((mi as MeshInstance3D).material_override)
+		if t and robot_art.is_ancestor_of(mi):
+			robot_ok = robot_ok and t == robot_mat.albedo_texture
 	check(robot_ok and _swatch(robot_mat, "teal").is_equal_approx(Color("#FF6B35")), "robots switch to the Molten skin")
-	check(_art_materials(item).all(func(m: StandardMaterial3D) -> bool: return m == ModelFactory.palette_material()), "food on the tray keeps its own colours")
+	check(_art_materials(item).all(func(t: Texture2D) -> bool: return t == ModelFactory.palette_material().albedo_texture), "food on the tray keeps its own colours")
 	Cosmetics.equip("hat", "")
 	await _frames(2)
 	check(captain.model.find_child("Accessory_halo", true, false) == null and Cosmetics.equipped("hat") == "", "back to no hat")

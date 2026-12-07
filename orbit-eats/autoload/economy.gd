@@ -99,10 +99,20 @@ func staff_boost_seconds_left() -> int:
 	return maxi(0, GameState.staff_boost_until - _now())
 
 
-## ×2 earnings while the boost is running, times the Galactic Income
-## franchise boost.
+## The rewarded-ad boost multiplier: ×2, plus 0.1 per permanent Star Token
+## upgrade (GameState.ad_boost_level).
+func ad_boost_multiplier() -> float:
+	return GameState.ad_boost_multiplier_at(GameState.ad_boost_level)
+
+
+## "×2" / "×2.3" for buttons and labels.
+func ad_boost_text() -> String:
+	return "×" + ("%.1f" % ad_boost_multiplier()).trim_suffix(".0")
+
+
+## The ad boost while it runs, times the Galactic Income franchise boost.
 func income_multiplier() -> float:
-	var ad := float(BalanceDB.get_global("ads", {}).get("boost_multiplier", 2.0)) if boost_seconds_left() > 0 else 1.0
+	var ad := ad_boost_multiplier() if boost_seconds_left() > 0 else 1.0
 	return ad * (1.0 + GameState.franchise_value("income")) * (1.0 + Gear.bonus("income"))
 
 
@@ -123,7 +133,7 @@ func offline_cap_hours(planet_id: String = "") -> float:
 ## Watching a boost ad (or a daily reward) adds boost_seconds on top of
 ## whatever is left, up to boost_max_seconds.
 func start_boost() -> void:
-	add_boost_seconds(int(BalanceDB.get_global("ads", {}).get("boost_seconds", 180)))
+	add_boost_seconds(int(BalanceDB.get_global("ads", {}).get("boost_seconds", 300)))
 
 
 func boost_max_seconds() -> int:
@@ -186,7 +196,7 @@ func offline_earnings(seconds_away: float) -> int:
 	var total := 0.0
 	var share := float(BalanceDB.get_global("previous_planet_share", 0.5))
 	var boosted_min := offline_boosted_seconds(seconds_away) / 60.0
-	var extra := float(BalanceDB.get_global("ads", {}).get("boost_multiplier", 2.0)) - 1.0
+	var extra := ad_boost_multiplier() - 1.0
 	for planet_id: String in GameState.planets:
 		var cfg: Dictionary = BalanceDB.planet_config(planet_id).get("offline", {})
 		var minutes := minf(maxf(seconds_away, 0.0) / 60.0, offline_cap_hours(planet_id) * 60.0)

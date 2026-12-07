@@ -76,7 +76,9 @@ static func _recolour(root: Node, swaps: Dictionary) -> void:
 			continue
 		var m := (mi as MeshInstance3D).material_override
 		# Only palette-textured meshes (Blender assets), not greybox colours.
-		if m is StandardMaterial3D and (m as StandardMaterial3D).albedo_texture != null:
+		if m is ShaderMaterial and ModelFactory.palette_texture_of(m) != null:
+			(mi as MeshInstance3D).material_override = ModelFactory.character_material(mat.albedo_texture)
+		elif m is StandardMaterial3D and (m as StandardMaterial3D).albedo_texture != null:
 			(mi as MeshInstance3D).material_override = mat
 
 
@@ -87,6 +89,7 @@ static func apply_captain(model: Node3D, head: Node3D) -> void:
 	# Recolour only the art (the tray's carried food lives under the model too).
 	if art:
 		_recolour(art, captain_swaps())
+		ModelFactory.make_character(art)
 	for n in model.find_children("*", "Node3D", true, false):
 		if n.get_meta(ACCESSORY_META, false) and n.get_parent() and not n.get_parent().get_meta(ACCESSORY_META, false):
 			n.get_parent().remove_child(n)
@@ -111,6 +114,7 @@ static func apply_captain(model: Node3D, head: Node3D) -> void:
 ## its carry stack).
 static func apply_robot(art: Node3D) -> void:
 	_recolour(art, robot_swaps())
+	ModelFactory.make_character(art)
 
 
 static func _mark(n: Node3D) -> Node3D:

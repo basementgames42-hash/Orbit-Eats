@@ -64,7 +64,7 @@ func _ready() -> void:
 		_update_badges())
 	EventBus.hint_requested.connect(show_hint)
 	EventBus.cosmetic_unlocked.connect(func(_id: String, display_name: String) -> void:
-		show_toast("Codex complete! Unlocked: %s. Wear it in the Codex Wardrobe." % display_name))
+		show_toast("Codex complete! Unlocked: %s. Wear it from the ? menu (Wardrobe)." % display_name))
 	EventBus.cash_collected.connect(_fly_coins)
 	EventBus.tutorial_instruction.connect(_show_tutorial)
 	EventBus.tutorial_finished.connect(func() -> void:
@@ -95,6 +95,8 @@ func _ready() -> void:
 		if d > 0:
 			_onboard("gems", "Star Gems! Spend them on ×2 boost time or Gear Crates (Upgrades → Gear)."))
 	EventBus.onboarding_hint.connect(_onboard)
+	EventBus.crate_opened.connect(func(text: String, reward: Dictionary) -> void:
+		CrateReveal.play(self, text, reward))
 	%VipOffer.pressed.connect(_watch_vip)
 	for sig: Signal in [EventBus.codex_viewed, EventBus.unlock_purchased,
 			EventBus.captain_upgraded, EventBus.robot_upgraded]:
@@ -337,12 +339,10 @@ func _setup_menus() -> void:
 	for m in _menus:
 		m.closed.connect(_on_menu_closed)
 	%UpgradesButton.pressed.connect(open_menu.bind(upgrades_menu))
-	%CodexButton.pressed.connect(open_menu.bind(codex_menu))
 	%GalaxyButton.pressed.connect(open_menu.bind(galaxy_menu))
 	%Gear.pressed.connect(open_menu.bind(settings_menu))
-	%Help.pressed.connect(func() -> void:
-		recap_menu.show_mode(RecapMenu.Mode.GUIDE)
-		open_menu(recap_menu))
+	# The "?" button is the help menu: the Codex, Field Manual first.
+	%Help.pressed.connect(open_menu.bind(codex_menu))
 	pause_menu.settings_requested.connect(open_menu.bind(settings_menu))
 
 
@@ -391,7 +391,7 @@ func _back_pressed() -> void:
 
 
 func _update_badges() -> void:
-	_set_badge(%CodexButton.get_node("Badge"), not GameState.codex_new.is_empty() or not GameState.field_manual_new.is_empty())
+	_set_badge(%Help.get_node("Badge"), not GameState.codex_new.is_empty() or not GameState.field_manual_new.is_empty())
 	_set_badge(%UpgradesButton.get_node("Badge"), GameState.any_upgrade_affordable())
 	_set_badge(%ShopButton.get_node("Badge"), not GameState.hints_seen.has("shop_opened"))
 	_set_badge(%QuestsButton.get_node("Badge"), Daily.has_claimable())
@@ -436,7 +436,7 @@ func _show_welcome(amount: int, seconds_away: float) -> void:
 		away_text += " (earnings cap: %s)" % format_duration(cap_h * 3600.0)
 	var boosted := SaveManager.pending_offline_boosted
 	if boosted >= 60.0:
-		away_text += "\nYour ×2 boost doubled %s of it!" % format_duration(boosted)
+		away_text += "\nYour %s boost covered %s of it!" % [Economy.ad_boost_text(), format_duration(boosted)]
 	%Away.text = away_text
 	%WatchAd.text = "Watch ad: ×%d" % int(BalanceDB.get_global("ads", {}).get("offline_multiplier", 3))
 	_update_ad_buttons()
@@ -581,10 +581,11 @@ func _update_ad_buttons() -> void:
 	boost.visible = ready or left > 0 or _gems_can_boost()
 	boost.disabled = false
 	if boost.visible:
-		_onboard("boost", "Tap ×2 Boost to double your earnings. Watch a video or spend Star Gems, and the time stacks!")
+		_onboard("boost", "Tap Boost to multiply your earnings. Watch a video or spend Star Gems, and the time stacks!")
 		if not was_visible and not _cinematic:
 			_slide_in(boost)
-	boost.text = ("×2\n%s" % format_clock(left)) if left > 0 else "×2\nBoost"
+	var mult := Economy.ad_boost_text()
+	boost.text = ("%s\n%s" % [mult, format_clock(left)]) if left > 0 else "%s\nBoost" % mult
 	if not _boost_styles.is_empty() and (left > 0) != bool(boost.get_meta("active", false)):
 		boost.set_meta("active", left > 0)
 		_apply_boost_style(left > 0)
@@ -823,6 +824,9 @@ func _layout_bottom_bar() -> void:
 			badge.offset_top = 8.0
 			badge.offset_bottom = 38.0
 			badge.add_theme_stylebox_override("panel", badge_sb)
+	var help_badge := get_node_or_null("%Help/Badge") as Control
+	if help_badge:
+		help_badge.add_theme_stylebox_override("panel", badge_sb)
 	# The dock: a rounded dark strip just behind the buttons.
 	var dock := Panel.new()
 	dock.name = "BottomDock"
@@ -847,7 +851,7 @@ func _layout_bottom_bar() -> void:
 ## settings buttons become round.
 func _style_buttons() -> void:
 	_layout_bottom_bar()
-	var icons := {"UpgradesButton": "upgrades", "CodexButton": "codex", "QuestsButton": "quests",
+	var icons := {"UpgradesButton": "upgrades", "QuestsButton": "quests",
 		"ShopButton": "shop", "GalaxyButton": "galaxy"}
 	for button_name: String in icons:
 		var b := get_node_or_null("%" + button_name) as Button
@@ -1204,8 +1208,8 @@ var _weekly_label: Label
 
 
 func _setup_weekly() -> void:
-	# Galaxy button badge (a copy of the Codex one) for a claimable reward.
-	var badge := %CodexButton.get_node("Badge").duplicate() as Control
+	# Galaxy button badge (a copy of the Upgrades one) for a claimable reward.
+	var badge := %UpgradesButton.get_node("Badge").duplicate() as Control
 	badge.visible = false
 	%GalaxyButton.add_child(badge)
 	# Small teal pill while on the event planet.
@@ -1236,7 +1240,7 @@ func _setup_weekly() -> void:
 		_update_travel_buttons()
 		_update_badges())
 	WeeklyEvents.claimed.connect(func(ev: Dictionary) -> void:
-		show_toast("Unlocked: %s! Wear it in the Codex Wardrobe." % ev.get("reward", {}).get("name", "reward"))
+		show_toast("Unlocked: %s! Wear it from the ? menu (Wardrobe)." % ev.get("reward", {}).get("name", "reward"))
 		_update_weekly_pill()
 		_update_badges())
 	_update_weekly_pill()
