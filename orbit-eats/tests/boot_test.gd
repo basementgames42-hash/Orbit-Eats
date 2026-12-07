@@ -158,7 +158,8 @@ func _run_title_and_tutorial() -> void:
 	await _walk_to(counter.cash_pile.global_position)
 	check(await _wait_for(func() -> bool: return tut.step == "buy", 5.0), "collecting the cash advances to step 5 (buy)")
 	check(director.current_entry().get("id", "") == "cashier_bot", "the first thing to buy is the Cashier-bot")
-	check(hud.get_node("%TutorialLabel").text.contains("Keep serving") and hud.get_node("%TutorialLabel").text.contains("Cashier-bot"), "explains how to afford the Cashier-bot")
+	check(not hud.tutorial_panel.visible and hud.goal_label.text.contains("Cashier-bot"),
+		"while saving up, the big box steps aside and the goal bar shows the Cashier-bot target")
 	check(GameState.to_dict()["tutorial_step"] == "buy", "tutorial step is saved for resuming")
 	GameState.add_credits(200)
 	await _frames(2)

@@ -21,6 +21,7 @@
     { "id": "combo", "name": "Combo Station", "product": "moon_meal", "time": 2.0, "unlock_cost": 4000, "capacity": 6, "inputs": ["space_burger", "moon_fries"], "input_capacity": 6 }
   ],
   "penalties_after": "tables_1",
+  "seed_base": 200,
   "penalties": { "steal_seconds": 60, "walkout_penalty": 0.1 },
   "station_upgrades_after": "soda",
   "station_level_cost_multiplier": 0.04,
@@ -45,7 +46,7 @@
   "unlock_order": [
     { "id": "grill", "name": "Grill", "cost": 0, "grants": ["grill", "counter"] },
     { "id": "soda", "name": "Soda Machine", "cost": 0 },
-    { "id": "cashier_bot", "name": "Cashier-bot", "cost": 200, "goal": "Hire a Cashier-bot", "toast": "Cashier-bot hired! It serves the counter for you." },
+    { "id": "cashier_bot", "name": "Cashier-bot", "cost": 60, "goal": "Hire a Cashier-bot", "toast": "Cashier-bot hired! It serves the counter for you." },
     { "id": "tables_1", "name": "Tables 1–2", "goal": "Unlock Tables 1–2", "cost": 400, "grants": ["table_1", "table_2"] },
     { "id": "waiter_bot", "name": "Waiter-bot", "cost": 800, "goal": "Hire a Waiter-bot", "toast": "Waiter-bot hired! It serves customers and takes table orders." },
     { "id": "tables_2", "name": "Tables 3–4", "goal": "Unlock Tables 3–4", "cost": 1000, "grants": ["table_3", "table_4"] },

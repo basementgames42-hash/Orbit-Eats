@@ -130,8 +130,9 @@ func _run() -> void:
 		m.close()
 	get_tree().paused = false
 	var director: UnlockDirector = moon.get_node("UnlockDirector")
-	check(director.current_entry().get("id", "") == "cashier_bot" and director.price_of(director.current_entry()) == 180,
-		"the Cashier-bot is 10% off on the buy card (₡180)")
+	var full := int(director.current_entry().get("cost", 0))
+	check(director.current_entry().get("id", "") == "cashier_bot" and director.price_of(director.current_entry()) == roundi(full * 0.9),
+		"the Cashier-bot is 10%% off on the buy card (₡%d → ₡%d)" % [full, director.price_of(director.current_entry())])
 	var gems_label := hud.find_child("GemsLabel", true, false) as Label
 	check(gems_label != null and gems_label.text == HUD.format_number(GameState.gems), "the HUD shows the gem count")
 	GameState.add_gems(7)

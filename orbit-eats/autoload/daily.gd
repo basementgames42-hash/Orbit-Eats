@@ -265,7 +265,7 @@ func _count(quest_type: String, amount: int, species_id: String = "") -> void:
 			continue
 		q["progress"] = mini(int(q["progress"]) + amount, int(q["target"]))
 		any = true
-		if quest_done(q):
+		if quest_done(q) and GameState.tutorial_done:  # no distractions mid-tutorial
 			EventBus.toast_requested.emit("Quest complete: %s! Claim it in Quests." % q["text"])
 	if any:
 		changed.emit()

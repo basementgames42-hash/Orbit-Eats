@@ -96,7 +96,7 @@ var chef_xp: int = 0                   # XP toward the next Chef Rank
 
 static func _fresh_planet_state() -> Dictionary:
 	return {"unlocked": {}, "pad_paid": {}, "station_levels": {}, "robot_levels": {},
-		"cash_piles": {}, "complete": false, "avg_income": 0.0}
+		"cash_piles": {}, "complete": false, "avg_income": 0.0, "chests": []}
 
 
 func _p() -> Dictionary:
@@ -215,6 +215,7 @@ func to_dict() -> Dictionary:
 			"cash_piles": ps["cash_piles"],
 			"complete": ps["complete"],
 			"avg_income": ps["avg_income"],
+			"chests": ps.get("chests", []),
 		}
 	return {
 		"current_planet": current_planet,
@@ -291,6 +292,10 @@ func from_dict(d: Dictionary) -> void:
 		ps["cash_piles"] = _int_values(src.get("cash_piles", {}))
 		ps["complete"] = bool(src.get("complete", false))
 		ps["avg_income"] = float(src.get("avg_income", 0.0))
+		var chests: Array = []
+		for c in src.get("chests", []):
+			chests.append(int(c))
+		ps["chests"] = chests
 		planets[str(id)] = ps
 	visited = []
 	for id in d.get("visited", planets.keys()):
@@ -513,6 +518,64 @@ func planet_progress() -> float:
 		if unlocked.has(entry["id"]):
 			done += 1
 	return clampf(float(done - 1) / float(order.size() - 1), 0.0, 1.0)
+
+
+# --- Planet chests -----------------------------------------------------------
+# Rewards at points along the planet's unlock order (global "planet_chests"):
+# each opens once per planet, from the progress bar under the goal.
+
+func planet_chests() -> Array:
+	return BalanceDB.get_global("planet_chests", [])
+
+
+func chest_claimed(index: int) -> bool:
+	return (_p().get("chests", []) as Array).has(index)
+
+
+func chest_ready(index: int) -> bool:
+	var chests := planet_chests()
+	if index < 0 or index >= chests.size() or chest_claimed(index):
+		return false
+	return planet_progress() >= float((chests[index] as Dictionary).get("at", 1.0)) - 0.0001
+
+
+func any_chest_ready() -> bool:
+	for i in planet_chests().size():
+		if chest_ready(i):
+			return true
+	return false
+
+
+## What a chest gives, with its text.
+static func chest_reward_text(chest: Dictionary) -> String:
+	var parts: Array[String] = []
+	if int(chest.get("gems", 0)) > 0:
+		parts.append("+%d Star Gems" % int(chest["gems"]))
+	if int(chest.get("crate", 0)) > 0:
+		parts.append("a Mystery Crate")
+	if int(chest.get("boost_minutes", 0)) > 0:
+		parts.append("%d min of ×2 boost" % int(chest["boost_minutes"]))
+	return " + ".join(parts)
+
+
+## Opens a ready chest and pays it out. Returns the chest ({} if not ready).
+func claim_chest(index: int) -> Dictionary:
+	if not chest_ready(index):
+		return {}
+	var chest: Dictionary = planet_chests()[index]
+	if not _p().has("chests"):
+		_p()["chests"] = []
+	(_p()["chests"] as Array).append(index)
+	if int(chest.get("gems", 0)) > 0:
+		add_gems(int(chest["gems"]))
+	if int(chest.get("crate", 0)) > 0:
+		Daily.state()["crate_bonus"] = int(Daily.state().get("crate_bonus", 0)) + int(chest["crate"])
+		Daily.changed.emit()
+	if int(chest.get("boost_minutes", 0)) > 0:
+		Economy.add_boost_seconds(int(chest["boost_minutes"]) * 60)
+	Analytics.log_event("planet_chest", {"planet": current_planet, "index": index})
+	SaveManager.queue_save()
+	return chest
 
 
 # --- Stations & recipes ----------------------------------------------------
@@ -1036,12 +1099,15 @@ func franchise_value(effect: String) -> float:
 
 
 ## Seed Money: credits a planet starts with, as a multiple of its first paid
-## unlock (so it scales with the planet).
+## unlock (so it scales with the planet), or of the planet's "seed_base" when
+## set (the Moon's first unlock is kept cheap for new players).
 func seed_money(planet_id: String = "") -> int:
 	var mult := franchise_value("start_credits")
 	if mult <= 0.0:
 		return 0
 	var cfg := BalanceDB.planet_config(planet_id if not planet_id.is_empty() else current_planet)
+	if int(cfg.get("seed_base", 0)) > 0:
+		return roundi(int(cfg["seed_base"]) * mult)
 	for entry: Dictionary in cfg.get("unlock_order", []):
 		if int(entry.get("cost", 0)) > 0:
 			return roundi(int(entry["cost"]) * mult)

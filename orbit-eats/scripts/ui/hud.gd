@@ -74,7 +74,8 @@ func _ready() -> void:
 	EventBus.tutorial_finished.connect(func() -> void:
 		_tutorial_text = ""
 		_tutorial_hand = false
-		_update_tutorial_visibility())
+		_update_tutorial_visibility()
+		_update_badges())
 	%StartButton.pressed.connect(_on_title_tapped)
 	%LaunchButton.pressed.connect(func() -> void:
 		%LaunchButton.visible = false
@@ -119,7 +120,8 @@ func _ready() -> void:
 	_setup_buy_card()
 	_setup_crate_button()
 	_setup_chef_rank()
-	joystick.blockers = [%BottomBar, %Gear, %Help, %BoostButton, %VipOffer, %LaunchButton, debug_button, debug_panel, buy_card, $Goal, crate_button] as Array[Control]
+	_setup_planet_bar()
+	joystick.blockers = [%BottomBar, %Gear, %Help, %BoostButton, %VipOffer, %LaunchButton, debug_button, debug_panel, buy_card, $Goal, crate_button, planet_bar] as Array[Control]
 	_setup_weekly()
 	_update_travel_buttons()
 	_update_ad_buttons()
@@ -399,6 +401,11 @@ func _back_pressed() -> void:
 
 
 func _update_badges() -> void:
+	if not GameState.tutorial_done:
+		# The tutorial wants eyes on the grill and counter, not on red dots.
+		for b in [%Help, %UpgradesButton, %ShopButton, %QuestsButton]:
+			b.get_node("Badge").visible = false
+		return
 	_set_badge(%Help.get_node("Badge"), not GameState.codex_new.is_empty() or not GameState.field_manual_new.is_empty())
 	_set_badge(%UpgradesButton.get_node("Badge"), GameState.any_upgrade_affordable())
 	_set_badge(%ShopButton.get_node("Badge"), not GameState.hints_seen.has("shop_opened"))
@@ -1439,6 +1446,18 @@ var _streak_label: Label
 
 ## Chef Rank pill under the credits (rank + XP bar), the streak badge on the
 ## right, and the rank-up banner.
+var planet_bar: PlanetBar
+
+
+## Planet progress bar with chests, just under the goal.
+func _setup_planet_bar() -> void:
+	planet_bar = PlanetBar.new()
+	add_child(planet_bar)
+	move_child(planet_bar, $Goal.get_index() + 1)
+	planet_bar.chest_opened.connect(func(_i: int, text: String) -> void:
+		show_toast("Chest opened: %s!" % text))
+
+
 func _setup_chef_rank() -> void:
 	chef_pill = PanelContainer.new()
 	chef_pill.name = "ChefRank"

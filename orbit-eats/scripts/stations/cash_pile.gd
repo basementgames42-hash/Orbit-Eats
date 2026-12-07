@@ -289,6 +289,7 @@ func _thief_flee(empty: bool) -> void:
 	_show_timer(-1.0)
 	if empty:
 		FloatingText.spawn(get_parent(), thief.global_position + Vector3.UP * 1.5, "Too slow!", Palette.CREAM, 56)
+		AudioManager.haptic(AudioManager.HAPTIC_FIRM)
 	var from := thief.global_position
 	from.y = global_position.y
 	var away := _thief_from - from

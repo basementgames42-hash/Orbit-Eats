@@ -59,7 +59,32 @@ func _connect_events() -> void:
 			play("pickup", randf_range(0.95, 1.1)))
 	EventBus.customer_served.connect(func(_s: String, _a: int) -> void: play("happy", randf_range(0.95, 1.1)))
 	EventBus.customer_left_unhappy.connect(func(_s: String) -> void: play("sad"))
-	EventBus.cash_collected.connect(func(_a: int, _p: Vector3) -> void: haptic())
+	EventBus.cash_collected.connect(func(_a: int, _p: Vector3) -> void: haptic(HAPTIC_LIGHT))
+	# Vibration: a light tick for frequent moments, a firm buzz for purchases,
+	# a double buzz for the big ones.
+	EventBus.customer_served.connect(func(_s: String, _a: int) -> void: haptic(HAPTIC_TICK))
+	EventBus.station_upgraded.connect(func(_id: String, level: int) -> void:
+		var big := not GameState.station_milestone_at(level).is_empty()
+		if big:
+			haptic_double()
+		else:
+			haptic(HAPTIC_LIGHT))
+	EventBus.captain_upgraded.connect(func(_s: String, _l: int) -> void: haptic(HAPTIC_FIRM))
+	EventBus.robot_upgraded.connect(func(_s: String, _l: int) -> void: haptic(HAPTIC_FIRM))
+	EventBus.chef_rank_up.connect(func(_r: int, _t: String) -> void:
+		haptic_double()
+		EventBus.camera_shake.emit(0.15))
+	EventBus.streak_changed.connect(func(streak: int, broke: bool) -> void:
+		if broke:
+			haptic(HAPTIC_FIRM)
+		elif (BalanceDB.get_global("streak", {}).get("milestones", []) as Array).any(func(m: Variant) -> bool: return int(m) == streak):
+			haptic_double())
+	EventBus.cash_stolen.connect(func(_a: int, _p: Vector3) -> void: haptic_double(HAPTIC_FIRM))
+	EventBus.customer_left_unhappy.connect(func(_s: String) -> void: haptic(HAPTIC_FIRM))
+	EventBus.crate_opened.connect(func(_t: String, _r: Dictionary) -> void: haptic_double())
+	EventBus.planet_completed.connect(func(_id: String) -> void:
+		haptic(HAPTIC_BIG)
+		EventBus.camera_shake.emit(0.3))
 	EventBus.twist_success.connect(func(id: String) -> void:
 		if id == "hot_food":
 			play("toasty"))
@@ -69,7 +94,7 @@ func _connect_events() -> void:
 			if s["id"] == id:
 				is_robot = true
 		play("robot" if is_robot else "unlock")
-		haptic(40))
+		haptic(HAPTIC_FIRM))
 	for sig: Signal in [EventBus.recipe_discovered, EventBus.codex_card_unlocked, EventBus.field_manual_updated]:
 		sig.connect(func(_id: String) -> void: play("happy", 1.2))
 
@@ -164,11 +189,24 @@ func music_volume_db() -> float:
 # --- Haptics -----------------------------------------------------------------
 
 ## Light vibration on payments and unlocks (mobile only; respects settings).
-func haptic(duration_ms: int = 20) -> void:
+const HAPTIC_TICK := 10    # serves: barely there
+const HAPTIC_LIGHT := 18   # cash, station levels
+const HAPTIC_FIRM := 40    # purchases, losses
+const HAPTIC_BIG := 120    # planet complete
+
+## Vibrates the phone (native apps and phone browsers; desktops ignore it).
+## Off with the Vibration setting.
+func haptic(duration_ms: int = HAPTIC_LIGHT, amplitude: float = 0.5) -> void:
 	if not bool(GameState.get_setting("haptics", true)):
 		return
-	if OS.has_feature("mobile"):
-		Input.vibrate_handheld(duration_ms, 0.4)
+	if OS.has_feature("mobile") or OS.has_feature("web"):
+		Input.vibrate_handheld(duration_ms, amplitude)
+
+
+## Two quick buzzes, for milestones and big rewards.
+func haptic_double(duration_ms: int = 30) -> void:
+	haptic(duration_ms, 0.8)
+	get_tree().create_timer(0.11, true, false, true).timeout.connect(func() -> void: haptic(duration_ms, 0.8))
 
 
 # --- Volume --------------------------------------------------------------------

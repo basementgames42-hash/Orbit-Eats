@@ -158,6 +158,8 @@ func items() -> Array[Dictionary]:
 	var gate: String = BalanceDB.get_planet_value("station_upgrades_after", "")
 	if not gate.is_empty() and not GameState.is_unlocked(gate):
 		return out
+	if _saving_for_unlock():
+		return out
 	var stations: Array[Dictionary] = []
 	for st: Dictionary in BalanceDB.get_planet_value("stations", []):
 		var id := str(st["id"])
@@ -176,6 +178,22 @@ func items() -> Array[Dictionary]:
 	stations.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["level"]) < int(b["level"]))
 	out.append_array(stations.slice(0, MAX_STATION_ROWS))
 	return out
+
+
+## Saving mode: with at least half the price of the next unlock in hand,
+## station levels step aside so a tap-happy player saves up for the new
+## thing instead of spending every credit on levels.
+const SAVE_FROM := 0.5
+
+
+func _saving_for_unlock() -> bool:
+	if director == null:
+		return false
+	var next: Dictionary = director.current_entry()
+	if next.is_empty() or GameState.is_unlocked(str(next["id"])):
+		return false
+	var price: int = director.price_of(next)
+	return GameState.credits < price and GameState.credits >= int(price * SAVE_FROM)
 
 
 func _unlock_sub(e: Dictionary) -> String:

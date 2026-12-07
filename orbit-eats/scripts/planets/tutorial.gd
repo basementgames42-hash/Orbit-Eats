@@ -84,10 +84,10 @@ func _announce() -> void:
 		"buy":
 			var entry_name := str(_buy_entry.get("name", "next upgrade"))
 			var cost := GameState.discounted(int(_buy_entry.get("cost", 0)))
+			# While saving up, the goal bar (with its progress) says what to
+			# earn; the big box comes back once it can be bought.
 			if GameState.credits >= cost:
 				text = "Tap Buy on the card to get the %s" % entry_name
-			else:
-				text = "Keep serving to earn %s for the %s" % [MenuPanel.money(cost), entry_name]
 	EventBus.tutorial_instruction.emit(text, step == "move")
 
 

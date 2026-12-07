@@ -15,6 +15,7 @@ var seated := 0
 var shots_dir := ""
 var director: UnlockDirector
 var hud: HUD
+var _paid_from := -1
 var _wait := 0.0
 
 
@@ -60,8 +61,10 @@ func _ready() -> void:
 		{"name": "the buy card shows an enabled Buy button", "until": func() -> bool:
 			var b := hud.buy_card.find_child("Buy_cashier_bot", true, false) as Button
 			return hud.buy_card.visible and b != null and not b.disabled},
-		{"name": "tap Buy", "do": func() -> void: (hud.buy_card.find_child("Buy_cashier_bot", true, false) as Button).pressed.emit()},
-		{"name": "Cashier-bot hired, change kept", "until": func() -> bool: return GameState.is_unlocked("cashier_bot") and GameState.credits == 10},
+		{"name": "tap Buy", "do": func() -> void:
+			_paid_from = GameState.credits - director.price_of(director.current_entry())
+			(hud.buy_card.find_child("Buy_cashier_bot", true, false) as Button).pressed.emit()},
+		{"name": "Cashier-bot hired, change kept", "until": func() -> bool: return GameState.is_unlocked("cashier_bot") and GameState.credits == _paid_from},
 		{"name": "tables offered next", "until": func() -> bool: return director.current_entry().get("id", "") == "tables_1"},
 		{"name": "debug-buy tables 1-2", "do": func() -> void: EventBus.debug_unlock_next_requested.emit()},
 		{"name": "tables active", "until": func() -> bool: return table1.active and table2.active and GameState.is_unlocked("table_2")},
