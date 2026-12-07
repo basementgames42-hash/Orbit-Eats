@@ -111,6 +111,7 @@ func _run() -> void:
 	EventBus.customer_served.emit("floatling", 5000)
 	check(WeeklyEvents.progress() == 5000, "earn goals count Credits from orders")
 	_go_to_event("toasty_week")
+	Economy.streak = 0
 	check(Economy.customer_payment({"tip": [0.0, 0.0]}, [{"product": "fizzy_fog"}], 0.0) == 50, "the bonus ends with its week")
 	GameState.switch_planet("ice")
 	check(is_equal_approx(TwistManager.hot_food().warmth_time(), 30.0), "Toasty Week: hot food stays warm 50% longer (20 → 30 s)")
