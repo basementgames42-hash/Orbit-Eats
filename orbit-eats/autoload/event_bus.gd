@@ -60,4 +60,9 @@ signal franchise_menu_requested
 signal cosmetics_changed
 signal star_tokens_changed(tokens: int, delta: int)
 signal crate_opened(reward_text: String, reward: Dictionary)
+signal customer_complained(species_id: String)
+signal chef_rank_up(rank: int, reward_text: String)
+signal chef_xp_changed(xp: int, needed: int)
+signal streak_changed(streak: int, broke: bool)
+signal cash_stolen(amount: int, world_pos: Vector3)
 @warning_ignore_restore("unused_signal")

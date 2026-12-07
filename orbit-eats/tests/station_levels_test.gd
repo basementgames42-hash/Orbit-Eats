@@ -32,8 +32,13 @@ func _run() -> void:
 	check(GameState.station_level("grill") == 1, "stations start at Lv 1")
 	var mult := float(BalanceDB.get_planet_value("station_level_cost_multiplier", 1.0))
 	var ppl := float(BalanceDB.get_global("station_levels", {}).get("price_per_level", 0.1))
-	check(GameState.station_level_cost("grill", 1) == maxi(1, roundi(100 * mult)), "Lv 1 -> 2 costs the base cost × the planet's multiplier")
-	check(GameState.station_level_cost("combo", 10) == roundi(4000 * mult * pow(1.08, 9)), "costs grow by cost_growth per level")
+	var lv_cfg: Dictionary = BalanceDB.get_global("station_levels", {})
+	var first := float(lv_cfg.get("first_level_multiplier", 0.75))
+	var growth := float(lv_cfg.get("cost_growth", 1.11))
+	check(GameState.station_level_cost("grill", 1) == maxi(1, roundi(100 * mult * first)), "Lv 1 -> 2 costs the starter station's base × the planet's multiplier, lowered")
+	check(GameState.station_level_cost("combo", 1) == GameState.station_level_cost("grill", 1)
+		and GameState.station_level_cost("fryer", 7) == GameState.station_level_cost("soda", 7), "every station costs the same at the same level")
+	check(GameState.station_level_cost("combo", 10) == roundi(100 * mult * first * pow(growth, 9)), "costs grow by cost_growth per level")
 	check(is_equal_approx(GameState.product_price_multiplier("space_burger"), 1.0), "Lv 1 price ×1")
 
 	GameState.station_levels["grill"] = 4

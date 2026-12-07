@@ -253,6 +253,7 @@ func _run() -> void:
 			saw_rockjaw = true
 	check(saw_rockjaw, "Rockjaws come in once a seat is free")
 	var flare := BalanceDB.get_species("flarefly")
+	Economy.streak = 0
 	check(Economy.customer_payment(flare, [{"product": "ember_steak"}], 3.0) == 640, "a Flarefly served in under 6 s tips 100%")
 	check(Economy.customer_payment(flare, [{"product": "ember_steak"}], 8.0) == 320, "a slower Flarefly doesn't tip")
 	GameState.unlock_entry({"id": "combo", "cost": 0})

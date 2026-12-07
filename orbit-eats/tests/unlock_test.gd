@@ -1,5 +1,5 @@
 extends Node
-## Headless test for milestone 2: unlock pads, pacing chain, seating,
+## Headless test for milestone 2: the buy card (no floor pads), pacing chain, seating,
 ## combo station discovery and the rocket finale.
 ## Run: godot --headless --path . res://tests/unlock_test.tscn
 
@@ -13,6 +13,9 @@ var step := 0
 var elapsed := 0.0
 var seated := 0
 var shots_dir := ""
+var director: UnlockDirector
+var hud: HUD
+var _wait := 0.0
 
 
 func _ready() -> void:
@@ -23,12 +26,18 @@ func _ready() -> void:
 		if arg.begins_with("--shots="):
 			shots_dir = arg.trim_prefix("--shots=")
 	Engine.time_scale = 2.0 if shots_dir else 4.0
+	GameState.pad_paid["soda"] = 40  # an old save that had started paying a floor pad
 	moon = MOON.instantiate()
 	add_child(moon)
+	director = moon.get_node("UnlockDirector")
+	hud = moon.get_node("HUD")
+	# No customers until the credit checks are done (walk-outs cost money).
+	moon.get_node("CustomerSpawner").set_process(false)
 	captain = moon.get_node("Captain")
 	counter = moon.get_node("Counter")
 	var soda_pad: Vector3 = moon.get_node("UnlockPads/Pad_soda").global_position
 	var grill_zone: Vector3 = moon.get_node("Stations/Grill/PickupZone").global_position
+	var soda_zone: Vector3 = moon.get_node("Stations/Soda/PickupZone").global_position
 	var serve_zone: Vector3 = counter.serve_zone.global_position
 	var combo_input: Vector3 = moon.get_node("Stations/Combo/InputZone").global_position
 	var combo_pickup: Vector3 = moon.get_node("Stations/Combo/PickupZone").global_position
@@ -36,23 +45,33 @@ func _ready() -> void:
 	var table2: Table = moon.get_node("Dining/Table2")
 
 	steps = [
-		{"name": "only soda pad visible", "until": func() -> bool:
-			return moon.get_node("UnlockPads/Pad_soda").visible and not moon.get_node("UnlockPads/Pad_fryer").visible},
-		{"name": "give 100 credits (partial)", "do": func() -> void: GameState.add_credits(100)},
-		{"name": "walk to soda pad", "goto": soda_pad},
-		{"name": "partial payment kept", "until": func() -> bool:
-			return GameState.credits == 0 and GameState.pad_paid.get("soda", 0) == 100},
+		{"name": "start with Grill + Soda, no floor pads", "until": func() -> bool:
+			return GameState.is_unlocked("soda") and moon.get_node("Stations/Soda/Visual").visible \
+				and moon.get_node("UnlockPads").get_children().all(func(p: Node) -> bool: return not (p as Node3D).visible)},
+		{"name": "money paid into old pads is refunded", "until": func() -> bool: return GameState.credits == 40 and GameState.pad_paid.is_empty()},
+		{"name": "the buy card offers the Cashier-bot first", "until": func() -> bool:
+			return director.current_entry().get("id", "") == "cashier_bot"},
+		{"name": "give 110 credits", "do": func() -> void: GameState.add_credits(110)},
+		{"name": "walk over the old soda pad spot", "goto": soda_pad},
+		{"name": "walking never spends money", "until": func() -> bool:
+			_wait += get_physics_process_delta_time()
+			return _wait > 1.5 and GameState.credits == 150},
 		{"name": "top up 60 credits", "do": func() -> void: GameState.add_credits(60)},
-		{"name": "soda unlocked", "until": func() -> bool: return GameState.is_unlocked("soda")},
-		{"name": "change returned correctly", "until": func() -> bool: return GameState.credits == 10},
-		{"name": "soda station active", "until": func() -> bool: return moon.get_node("Stations/Soda/Visual").visible},
-		{"name": "tables pad shown", "until": func() -> bool: return moon.get_node("UnlockPads/Pad_tables_1").visible},
+		{"name": "the buy card shows an enabled Buy button", "until": func() -> bool:
+			var b := hud.buy_card.find_child("Buy_cashier_bot", true, false) as Button
+			return hud.buy_card.visible and b != null and not b.disabled},
+		{"name": "tap Buy", "do": func() -> void: (hud.buy_card.find_child("Buy_cashier_bot", true, false) as Button).pressed.emit()},
+		{"name": "Cashier-bot hired, change kept", "until": func() -> bool: return GameState.is_unlocked("cashier_bot") and GameState.credits == 10},
+		{"name": "tables offered next", "until": func() -> bool: return director.current_entry().get("id", "") == "tables_1"},
 		{"name": "debug-buy tables 1-2", "do": func() -> void: EventBus.debug_unlock_next_requested.emit()},
 		{"name": "tables active", "until": func() -> bool: return table1.active and table2.active and GameState.is_unlocked("table_2")},
-		{"name": "waiter pad shown", "until": func() -> bool: return moon.get_node("UnlockPads/Pad_waiter_bot").visible},
+		{"name": "waiter offered right after the tables", "until": func() -> bool: return director.current_entry().get("id", "") == "waiter_bot"},
 		{"name": "debug-buy waiter", "do": func() -> void: EventBus.debug_unlock_next_requested.emit()},
+		{"name": "customers start arriving", "do": func() -> void: moon.get_node("CustomerSpawner").set_process(true)},
 		{"name": "walk to grill", "goto": grill_zone},
-		{"name": "pick up burgers", "until": func() -> bool: return captain.carry.count() == captain.carry.capacity},
+		{"name": "pick up burgers", "until": func() -> bool: return captain.carry.count() >= captain.carry.capacity / 2},
+		{"name": "walk to soda machine", "goto": soda_zone},
+		{"name": "pick up sodas", "until": func() -> bool: return captain.carry.count() == captain.carry.capacity},
 		{"name": "walk to counter", "goto": serve_zone},
 		{"name": "a served customer sits down", "until": func() -> bool: return seated >= 1},
 		{"name": "cash appears on a table", "until": func() -> bool: return table1.cash_pile.total + table2.cash_pile.total > 0},
@@ -73,12 +92,12 @@ func _ready() -> void:
 		{"name": "walk to combo pickup", "goto": combo_pickup},
 		{"name": "picked up a moon meal", "until": func() -> bool: return captain.carry.has_product("moon_meal")},
 		{"name": "fuel waits for every station at Lv 25", "until": func() -> bool:
-			return GameState.next_unlock_entry().get("id", "") == "fuel_1" and not moon.get_node("UnlockPads/Pad_fuel_1").visible and not GameState.fuel_unlocked()},
+			return GameState.next_unlock_entry().get("id", "") == "fuel_1" and director.current_entry().is_empty() and not GameState.fuel_unlocked()},
 		{"name": "levelling every station to 25 puts fuel on sale", "do": func() -> void:
 			for st: Dictionary in BalanceDB.get_planet_value("stations", []):
 				while GameState.station_level(st["id"]) < 25:
 					GameState.upgrade_station(st["id"])},
-		{"name": "fuel pad shown", "until": func() -> bool: return moon.get_node("UnlockPads/Pad_fuel_1").visible},
+		{"name": "fuel offered", "until": func() -> bool: return director.current_entry().get("id", "") == "fuel_1"},
 		{"name": "debug-buy rest", "do": func() -> void: _debug_buy_until("")},
 		{"name": "planet complete", "until": func() -> bool: return GameState.planet_complete},
 	]

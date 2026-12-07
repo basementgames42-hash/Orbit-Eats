@@ -106,6 +106,7 @@ func _run() -> void:
 	# --- Other modifiers ---
 	_go_to_event("big_spenders")
 	GameState.switch_planet("gas")
+	Economy.streak = 0
 	check(Economy.customer_payment({"tip": [0.0, 0.0]}, [{"product": "fizzy_fog"}], 0.0) == 63, "Big Spenders: +25% on every order (50 → 63)")
 	EventBus.customer_served.emit("floatling", 5000)
 	check(WeeklyEvents.progress() == 5000, "earn goals count Credits from orders")

@@ -43,7 +43,7 @@
   "station_upgrades_after": "freezer",
   "station_level_cost_multiplier": 0.09,
   "customers": [
-    { "id": "blorp", "name": "Blorp", "weight": 4, "trait": "Patient. Small tips.", "lore": "Blorps are 98% jelly and 2% optimism. They will wait for a burger until the heat death of the universe, then tip you a shiny pebble.", "items": [1, 1], "orders": "single", "patience": 40, "tip": [0.0, 0.1], "unlock_after": null },
+    { "id": "blorp", "name": "Blorp", "weight": 4, "trait": "Patient. Small tips.", "lore": "Blorps are 98% jelly and 2% optimism. They will wait for a burger until the heat death of the universe, then tip you a shiny pebble.", "items": [1, 2], "orders": "any", "patience": 40, "tip": [0.0, 0.1], "unlock_after": null },
     { "id": "shiverling", "name": "Shiverling", "weight": 3, "trait": "Only orders hot food. Tips 50% if it's still warm.", "lore": "Shiverlings have never once been warm. They travel in blankets, dream of soup, and will hug any mug you put in front of them.", "items": [1, 1], "orders": "hot", "patience": 35, "tip": [0.0, 0.0], "warm_tip": 0.5, "unlock_after": null },
     { "id": "penguinoid", "name": "Penguinoid", "weight": 2, "trait": "Arrives in groups of 3. If one gives up, they all leave.", "lore": "Penguinoids do everything together: queue, order, slip on the ice, complain about the slipping. Their goggles are purely for style.", "items": [2, 3], "orders": "any", "patience": 30, "tip": [0.0, 0.1], "group_size": 3, "unlock_after": "cocoa" },
     { "id": "yeti_chef", "name": "Yeti Chef", "weight": 0.5, "trait": "VIP. Orders 3 items including a combo. Ad: ×3 tip.", "lore": "Nobody has tasted the Yeti Chef's cooking, because the Yeti Chef refuses to cook on holiday. Tips in gold-flecked snowballs.", "items": [3, 3], "orders": "combo_plus", "patience": 30, "tip": [0.0, 0.0], "ad_tip_multiplier": 3.0, "unlock_after": "taco" }
@@ -61,6 +61,7 @@
     { "id": "plow_bot", "name": "Plow-bot", "hire_cost": 7500, "speed": 2.5 }
   ],
   "side_unlocks": [
+    { "id": "cash_vacuum", "name": "Cash Vacuum", "cost": 3000, "after": "tables_1", "toast": "Cash Vacuum on! Cash is collected for you every few seconds." },
     { "id": "cook_bot", "name": "Cook-bot", "cost": 2000, "after": "waiter_bot", "toast": "Cook-bot hired!" }
   ],
   "snow_mats": [

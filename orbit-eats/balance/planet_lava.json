@@ -89,6 +89,7 @@
     { "id": "golem_bot", "name": "Golem-bot", "hire_cost": 200000, "speed": 2.0, "carry": 6, "heat_immune": true }
   ],
   "side_unlocks": [
+    { "id": "cash_vacuum", "name": "Cash Vacuum", "cost": 60000, "after": "waiter_bot", "toast": "Cash Vacuum on! Cash is collected for you every few seconds." },
     { "id": "cook_bot", "name": "Cook-bot", "cost": 32000, "after": "waiter_bot", "toast": "Cook-bot hired!" }
   ],
   "unlock_order": [

@@ -47,6 +47,10 @@ var _vip_bonus: int = 0
 var _tutorial_text: String = ""
 var _tutorial_hand: bool = false
 var _vip_tween: Tween
+var buy_card: BuyCard
+var crate_button: Button
+var _crate_tag: Label
+var _crate_pulse: Tween
 const MAX_FLYING_COINS := 12
 
 
@@ -112,7 +116,10 @@ func _ready() -> void:
 	_setup_menus()
 	_setup_debug()
 	_setup_welcome()
-	joystick.blockers = [%BottomBar, %Gear, %Help, %BoostButton, %VipOffer, %LaunchButton, debug_button, debug_panel] as Array[Control]
+	_setup_buy_card()
+	_setup_crate_button()
+	_setup_chef_rank()
+	joystick.blockers = [%BottomBar, %Gear, %Help, %BoostButton, %VipOffer, %LaunchButton, debug_button, debug_panel, buy_card, $Goal, crate_button] as Array[Control]
 	_setup_weekly()
 	_update_travel_buttons()
 	_update_ad_buttons()
@@ -202,7 +209,8 @@ func _show_recaps() -> void:
 		recap_menu.show_mode(RecapMenu.Mode.REFRESHER)
 		open_menu(recap_menu)
 	else:
-		_maybe_show_login()
+		if not _maybe_ask_notifications():
+			_maybe_show_login()
 
 
 var _login_shown: bool = false
@@ -1265,3 +1273,326 @@ func _update_weekly_pill() -> void:
 		_weekly_label.text = "%s: done! Claim on the Galaxy Map" % ev.get("name", "")
 	else:
 		_weekly_label.text = "%s  %s" % [ev.get("name", ""), WeeklyEvents.progress_text()]
+
+
+# --- Buy card -----------------------------------------------------------------
+
+## The pop-up buy card (unlocks and station levels; no floor pads), drawn
+## under the menus. Tapping the goal bar opens it.
+func _setup_buy_card() -> void:
+	buy_card = BuyCard.new()
+	add_child(buy_card)
+	move_child(buy_card, %BottomBar.get_index() + 1)
+	var goal: Control = $Goal
+	goal.mouse_filter = Control.MOUSE_FILTER_STOP
+	goal.gui_input.connect(func(event: InputEvent) -> void:
+		var tapped: bool = (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed)
+		if tapped:
+			goal.accept_event()
+			if buy_card.is_expanded():
+				buy_card.collapse()
+			else:
+				EventBus.sfx_requested.emit("popup")
+				buy_card.expand(true))
+
+
+# --- Daily crate button -----------------------------------------------------------
+
+## A gold "Free crate" button above the Boost button while today's free
+## Mystery Crate (or a bonus roll) is waiting; after that it offers the
+## second daily crate for a rewarded ad, then hides until tomorrow.
+func _setup_crate_button() -> void:
+	crate_button = Button.new()
+	crate_button.name = "CrateButton"
+	crate_button.anchor_left = 0.0
+	crate_button.anchor_right = 0.0
+	crate_button.anchor_top = 0.5
+	crate_button.anchor_bottom = 0.5
+	crate_button.offset_left = AD_LEFT
+	crate_button.offset_right = AD_LEFT + 184.0
+	crate_button.offset_top = -470.0
+	crate_button.offset_bottom = -310.0
+	crate_button.add_theme_font_size_override("font_size", 32)
+	var sb := _ad_style(Color("#B57CF2"))
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		crate_button.add_theme_stylebox_override(state, sb)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
+		crate_button.add_theme_color_override(c, Color.WHITE)
+	_crate_tag = _ad_tag(crate_button, "FREE", Palette.CASH_GREEN)
+	add_child(crate_button)
+	move_child(crate_button, %BoostButton.get_index() + 1)
+	crate_button.pressed.connect(_on_crate_pressed)
+	Daily.changed.connect(_update_crate_button)
+	AdsManager.rewarded_ready_changed.connect(func(_ok: bool) -> void: _update_crate_button())
+	EventBus.tutorial_finished.connect(_update_crate_button)
+	var t := Timer.new()
+	t.wait_time = 30.0
+	t.autostart = true
+	t.timeout.connect(_update_crate_button)  # a new day brings a new free crate
+	add_child(t)
+	_update_crate_button()
+
+
+func _update_crate_button() -> void:
+	if crate_button == null:
+		return
+	var free := Daily.can_roll()
+	var ad := Daily.ad_roll_available() and AdsManager.is_rewarded_ready()
+	crate_button.visible = GameState.tutorial_done and (free or ad)
+	crate_button.text = "Free\ncrate" if free else "Crate"
+	_crate_tag.text = "FREE" if free else "▶ AD"
+	(_crate_tag.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = Palette.CASH_GREEN if free else Palette.DINER_RED
+	if free and crate_button.visible:
+		if _crate_pulse == null or not _crate_pulse.is_valid():
+			crate_button.pivot_offset = Vector2(92, 80)
+			_crate_pulse = crate_button.create_tween().set_loops()
+			_crate_pulse.tween_property(crate_button, "scale", Vector2.ONE * 1.07, 0.5).set_trans(Tween.TRANS_SINE)
+			_crate_pulse.tween_property(crate_button, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE)
+	elif _crate_pulse:
+		_crate_pulse.kill()
+		_crate_pulse = null
+		crate_button.scale = Vector2.ONE
+
+
+func _on_crate_pressed() -> void:
+	if Daily.can_roll():
+		Daily.roll_crate()
+	elif Daily.ad_roll_available():
+		await Daily.roll_crate_with_ad()
+	Analytics.log_event("crate_button", {"free": Daily.can_roll()})
+	_update_crate_button()
+
+
+# --- Notifications ask ------------------------------------------------------------
+
+var notif_ask: Control
+
+
+## Asks once (phones, second session on) whether the player wants "come
+## back" notifications, before the OS prompt. Returns true if it's showing.
+func _maybe_ask_notifications(force: bool = false) -> bool:
+	if notif_ask or any_menu_open() or not (force or (Notifier.should_ask() and SaveManager.enabled)):
+		return false
+	notif_ask = Control.new()
+	notif_ask.name = "NotificationAsk"
+	notif_ask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	notif_ask.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0.04, 0.03, 0.12, 0.6)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	notif_ask.add_child(dim)
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"Card"
+	card.anchor_left = 0.5
+	card.anchor_right = 0.5
+	card.anchor_top = 0.5
+	card.anchor_bottom = 0.5
+	card.offset_left = -440
+	card.offset_right = 440
+	card.offset_top = -300
+	card.offset_bottom = 300
+	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	notif_ask.add_child(card)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 24)
+	card.add_child(col)
+	var title := Label.new()
+	title.text = "Want a heads-up, Captain?"
+	title.theme_type_variation = &"TitleLabel"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(title)
+	var body := Label.new()
+	body.text = "We'll let you know when your diner is full of cash, your free crate is ready, or an event is ending. Never more than 2 a day, never at night."
+	body.theme_type_variation = &"MutedLabel"
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(760, 0)
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(body)
+	for yes in [true, false]:
+		var b := Button.new()
+		b.name = "Yes" if yes else "No"
+		b.text = "Yes please" if yes else "Not now"
+		b.custom_minimum_size = Vector2(0, 100)
+		if not yes:
+			b.theme_type_variation = &"ToggleButton"
+		b.pressed.connect(func() -> void:
+			Notifier.answer_ask(yes)
+			EventBus.sfx_requested.emit("popup" if yes else "drop")
+			notif_ask.queue_free()
+			notif_ask = null
+			_maybe_show_login())
+		col.add_child(b)
+	add_child(notif_ask)
+	EventBus.sfx_requested.emit("popup")
+	return true
+
+
+# --- Chef Rank and streak -----------------------------------------------------------
+
+var chef_pill: PanelContainer
+var _chef_label: Label
+var _chef_bar: ProgressBar
+var streak_badge: PanelContainer
+var _streak_label: Label
+
+
+## Chef Rank pill under the credits (rank + XP bar), the streak badge on the
+## right, and the rank-up banner.
+func _setup_chef_rank() -> void:
+	chef_pill = PanelContainer.new()
+	chef_pill.name = "ChefRank"
+	chef_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chef_pill.offset_left = 32
+	chef_pill.offset_top = 180
+	chef_pill.offset_right = 226
+	chef_pill.offset_bottom = 244
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.09, 0.2, 0.78)
+	sb.set_corner_radius_all(20)
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 8
+	chef_pill.add_theme_stylebox_override("panel", sb)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chef_pill.add_child(col)
+	_chef_label = Label.new()
+	_chef_label.add_theme_font_size_override("font_size", 26)
+	_chef_label.add_theme_color_override("font_color", Color("#FFE38A"))
+	col.add_child(_chef_label)
+	_chef_bar = ProgressBar.new()
+	_chef_bar.show_percentage = false
+	_chef_bar.custom_minimum_size = Vector2(0, 12)
+	_chef_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(1, 1, 1, 0.18)
+	track.set_corner_radius_all(6)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("#FFC93C")
+	fill.set_corner_radius_all(6)
+	_chef_bar.add_theme_stylebox_override("background", track)
+	_chef_bar.add_theme_stylebox_override("fill", fill)
+	col.add_child(_chef_bar)
+	add_child(chef_pill)
+	move_child(chef_pill, $Credits.get_index() + 1)
+
+	streak_badge = PanelContainer.new()
+	streak_badge.name = "Streak"
+	streak_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	streak_badge.anchor_left = 1.0
+	streak_badge.anchor_right = 1.0
+	streak_badge.offset_left = -236
+	streak_badge.offset_right = -32
+	streak_badge.offset_top = 316
+	streak_badge.offset_bottom = 380
+	streak_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	var ssb := StyleBoxFlat.new()
+	ssb.bg_color = Color("#E63946")
+	ssb.set_corner_radius_all(24)
+	ssb.border_width_bottom = 6
+	ssb.border_color = Color("#A4161A")
+	ssb.content_margin_left = 14
+	ssb.content_margin_right = 14
+	streak_badge.add_theme_stylebox_override("panel", ssb)
+	_streak_label = Label.new()
+	_streak_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_streak_label.add_theme_font_size_override("font_size", 30)
+	_streak_label.add_theme_color_override("font_color", Color.WHITE)
+	streak_badge.add_child(_streak_label)
+	streak_badge.visible = false
+	add_child(streak_badge)
+	move_child(streak_badge, $Credits.get_index() + 1)
+
+	EventBus.chef_xp_changed.connect(func(_x: int, _n: int) -> void: _update_chef_pill())
+	EventBus.chef_rank_up.connect(_on_chef_rank_up)
+	EventBus.streak_changed.connect(_on_streak_changed)
+	EventBus.tutorial_finished.connect(_update_chef_pill)
+	_update_chef_pill()
+
+
+func _update_chef_pill() -> void:
+	chef_pill.visible = GameState.tutorial_done
+	_chef_label.text = "Chef Rank %d" % GameState.chef_rank
+	_chef_bar.max_value = GameState.chef_xp_needed()
+	_chef_bar.value = GameState.chef_xp
+
+
+func _on_streak_changed(streak: int, broke: bool) -> void:
+	var min_show := int(BalanceDB.get_global("streak", {}).get("min_show", 3))
+	if broke:
+		if not streak_badge.visible:
+			return
+		_streak_label.text = "Streak lost!"
+		(streak_badge.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color("#5C6178")
+		var tw := streak_badge.create_tween()
+		tw.tween_interval(1.0)
+		tw.tween_property(streak_badge, "modulate:a", 0.0, 0.35)
+		tw.tween_callback(func() -> void:
+			streak_badge.visible = false
+			streak_badge.modulate.a = 1.0)
+		return
+	if streak < min_show:
+		streak_badge.visible = false
+		return
+	streak_badge.visible = true
+	_streak_label.text = "×%d streak  +%d%%" % [streak, roundi(Economy.streak_bonus() * 100.0)]
+	# Hotter colour and a bigger pop as it grows.
+	var heat := clampf(float(streak) / 25.0, 0.0, 1.0)
+	(streak_badge.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color("#E63946").lerp(Color("#FF9F1C"), heat)
+	streak_badge.pivot_offset = streak_badge.size * 0.5
+	streak_badge.scale = Vector2.ONE * (1.15 + 0.15 * heat)
+	streak_badge.create_tween().tween_property(streak_badge, "scale", Vector2.ONE, 0.25) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Big centre banner: "Chef Rank 4!" with its reward.
+func _on_chef_rank_up(rank: int, reward_text: String) -> void:
+	_update_chef_pill()
+	EventBus.sfx_requested.emit("unlock")
+	var banner := PanelContainer.new()
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#2B1A4A")
+	sb.set_corner_radius_all(36)
+	sb.border_width_bottom = 8
+	sb.border_color = Color("#FFC93C")
+	sb.content_margin_left = 40
+	sb.content_margin_right = 40
+	sb.content_margin_top = 20
+	sb.content_margin_bottom = 24
+	sb.shadow_color = Color(0, 0, 0, 0.35)
+	sb.shadow_size = 16
+	banner.add_theme_stylebox_override("panel", sb)
+	var col := VBoxContainer.new()
+	banner.add_child(col)
+	var t := Label.new()
+	t.text = "Chef Rank %d!" % rank
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_font_size_override("font_size", 64)
+	t.add_theme_color_override("font_color", Color("#FFC93C"))
+	col.add_child(t)
+	var r := Label.new()
+	r.text = reward_text
+	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	r.add_theme_font_size_override("font_size", 34)
+	r.add_theme_color_override("font_color", Color.WHITE)
+	col.add_child(r)
+	add_child(banner)
+	move_child(banner, %BottomBar.get_index() + 1)
+	await get_tree().process_frame
+	var vp := get_viewport().get_visible_rect().size
+	banner.position = Vector2((vp.x - banner.size.x) * 0.5, vp.y * 0.3)
+	banner.pivot_offset = banner.size * 0.5
+	banner.scale = Vector2(0.3, 0.3)
+	var tw := banner.create_tween()
+	tw.tween_property(banner, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(2.0)
+	tw.tween_property(banner, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(banner.queue_free)
+	# Pulse the pill too.
+	chef_pill.pivot_offset = chef_pill.size * 0.5
+	chef_pill.scale = Vector2.ONE * 1.25
+	chef_pill.create_tween().tween_property(chef_pill, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

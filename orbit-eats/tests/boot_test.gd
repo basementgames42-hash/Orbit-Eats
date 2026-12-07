@@ -143,7 +143,7 @@ func _run_title_and_tutorial() -> void:
 	var tut: Tutorial = moon.get_node_or_null("Tutorial")
 	check(tut != null and tut.step == "move", "tutorial starts at step 1 (move)")
 	check(hud.tutorial_panel.visible and hud.tutorial_hand.visible and hud.get_node("%TutorialLabel").text.contains("Drag"), "hand icon and 'drag to move' shown")
-	check(director._arrows.target() == null, "unlock arrow hidden while the tutorial points elsewhere")
+	check(not hud.buy_card.visible, "no buy card while there is nothing to buy")
 	await _shot("tutorial_move")
 
 	await _walk_to(captain.global_position + Vector3(1, 0, 1.5))
@@ -156,20 +156,23 @@ func _run_title_and_tutorial() -> void:
 	await _walk_to(counter.serve_zone.global_position)
 	check(await _wait_for(func() -> bool: return tut.step == "cash", 40.0), "serving the first Blorp advances to step 4 (cash)")
 	await _walk_to(counter.cash_pile.global_position)
-	check(await _wait_for(func() -> bool: return tut.step == "soda", 5.0), "collecting the cash advances to step 5 (soda)")
-	check(director._arrows.target() != null and director._arrows.target().name == "Pad_soda", "the Soda Machine pad is highlighted again")
-	check(hud.get_node("%TutorialLabel").text.contains("Keep serving"), "explains how to afford the Soda Machine")
-	check(GameState.to_dict()["tutorial_step"] == "soda", "tutorial step is saved for resuming")
+	check(await _wait_for(func() -> bool: return tut.step == "buy", 5.0), "collecting the cash advances to step 5 (buy)")
+	check(director.current_entry().get("id", "") == "cashier_bot", "the first thing to buy is the Cashier-bot")
+	check(hud.get_node("%TutorialLabel").text.contains("Keep serving") and hud.get_node("%TutorialLabel").text.contains("Cashier-bot"), "explains how to afford the Cashier-bot")
+	check(GameState.to_dict()["tutorial_step"] == "buy", "tutorial step is saved for resuming")
 	GameState.add_credits(200)
 	await _frames(2)
-	check(hud.get_node("%TutorialLabel").text.contains("Stand on the glowing pad"), "once affordable: stand on the pad")
-	await _shot("tutorial_soda")
-	await _walk_to(moon.get_node("UnlockPads/Pad_soda").global_position)
-	check(await _wait_for(func() -> bool: return GameState.tutorial_done, 6.0), "buying the Soda Machine finishes the tutorial")
+	check(hud.get_node("%TutorialLabel").text.contains("Tap Buy"), "once affordable: tap Buy on the card")
+	var buy := hud.buy_card.find_child("Buy_cashier_bot", true, false) as Button
+	check(hud.buy_card.visible and hud.buy_card.is_expanded() and buy != null and not buy.disabled, "the buy card pops up with the Cashier-bot")
+	await _shot("tutorial_buy")
+	if buy:
+		buy.pressed.emit()
+	check(await _wait_for(func() -> bool: return GameState.tutorial_done, 6.0), "hiring the Cashier-bot finishes the tutorial")
 	await _frames(3)
 	check(not hud.tutorial_panel.visible and moon.get_node_or_null("Tutorial") == null, "tutorial UI goes away; the goal hint takes over")
 	check(Analytics.events_named("tutorial_step").filter(func(e: Dictionary) -> bool:
-		return ["move", "grill", "counter", "cash", "soda"].has(e["params"].get("step", ""))).size() == 5, "each of the 5 tutorial steps is logged")
+		return ["move", "grill", "counter", "cash", "buy"].has(e["params"].get("step", ""))).size() == 5, "each of the 5 tutorial steps is logged")
 	check(Analytics.events_named("tutorial_complete").size() == 1, "tutorial_complete logged")
 
 

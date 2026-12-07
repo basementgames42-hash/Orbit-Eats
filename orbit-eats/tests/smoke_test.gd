@@ -1,6 +1,6 @@
 extends Node
 ## Headless smoke test for the milestone 1 loop. Drives the captain through
-## grill -> counter -> cash pile and checks credits were earned.
+## grill -> soda machine -> counter -> cash pile and checks credits were earned.
 ## Run: godot --headless --path . res://tests/smoke_test.tscn
 
 const MOON := preload("res://scenes/planets/moon.tscn")
@@ -27,6 +27,7 @@ func _ready() -> void:
 	captain = moon.get_node("Captain")
 	counter = moon.get_node("Counter")
 	var grill_zone: Vector3 = moon.get_node("Stations/Grill/PickupZone").global_position
+	var soda_zone: Vector3 = moon.get_node("Stations/Soda/PickupZone").global_position
 	var serve_zone: Vector3 = counter.serve_zone.global_position
 	var cash: Vector3 = counter.cash_pile.global_position
 	EventBus.customer_served.connect(func(_s: String, amount: int) -> void:
@@ -34,7 +35,10 @@ func _ready() -> void:
 		print("served customer, paid ", amount))
 	steps = [
 		{"name": "walk to grill", "goto": grill_zone},
-		{"name": "pick up burgers", "until": func() -> bool: return captain.carry.count() == captain.carry.capacity},
+		{"name": "pick up burgers", "until": func() -> bool: return captain.carry.count() >= captain.carry.capacity / 2},
+		# Customers order burgers and sodas (both stations are open from the start).
+		{"name": "walk to soda machine", "goto": soda_zone},
+		{"name": "pick up sodas", "until": func() -> bool: return captain.carry.count() == captain.carry.capacity},
 		{"name": "walk to counter", "goto": serve_zone},
 		{"name": "serve a customer", "until": func() -> bool: return served >= 1},
 		{"name": "walk to cash pile", "goto": cash},

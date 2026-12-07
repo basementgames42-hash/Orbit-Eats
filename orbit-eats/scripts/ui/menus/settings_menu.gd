@@ -12,7 +12,7 @@ func _build() -> void:
 	_add_slider("Sound effects", "sfx_volume")
 	add_section("Options")
 	_add_toggle("Vibration", "haptics")
-	_add_toggle("Notifications", "notifications")
+	_add_toggle("Notifications (max 2 a day)", "notifications")
 	_add_toggle("Reduce screen shake & flashing", "reduce_motion")
 	_add_toggle("Battery saver (30 fps)", "battery_saver")
 	add_section("Privacy")
@@ -104,6 +104,9 @@ func _add_toggle(text: String, key: String) -> void:
 	btn.text = "On" if btn.button_pressed else "Off"
 	btn.toggled.connect(func(on: bool) -> void:
 		btn.text = "On" if on else "Off"
-		GameState.set_setting(key, on))
+		if key == "notifications":
+			Notifier.set_wanted(on)  # also asks the OS for permission
+		else:
+			GameState.set_setting(key, on))
 	row.add_child(btn)
 	content.add_child(card)

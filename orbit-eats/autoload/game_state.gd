@@ -90,6 +90,8 @@ var daily: Dictionary = {}             # Daily quests, login track and Mystery C
 var upgrade_levels_total: int = 0      # every station, captain and robot level ever bought (never reset)
 var upgrade_stars_awarded: int = 0     # Star Tokens already given for those levels
 var ad_boost_level: int = 0            # permanent ad boost upgrades bought with Star Tokens (never reset)
+var chef_rank: int = 1                 # Chef Rank from serving customers (never reset)
+var chef_xp: int = 0                   # XP toward the next Chef Rank
 
 
 static func _fresh_planet_state() -> Dictionary:
@@ -152,6 +154,8 @@ func reset() -> void:
 	upgrade_levels_total = 0
 	upgrade_stars_awarded = 0
 	ad_boost_level = 0
+	chef_rank = 1
+	chef_xp = 0
 	settings = (BalanceDB.get_global("default_settings", {}) as Dictionary).duplicate()
 	_grant_free_entries()
 
@@ -255,6 +259,8 @@ func to_dict() -> Dictionary:
 		"upgrade_levels_total": upgrade_levels_total,
 		"upgrade_stars_awarded": upgrade_stars_awarded,
 		"ad_boost_level": ad_boost_level,
+		"chef_rank": chef_rank,
+		"chef_xp": chef_xp,
 	}
 
 
@@ -358,6 +364,8 @@ func from_dict(d: Dictionary) -> void:
 	var dl: Variant = d.get("daily", {})
 	daily = dl if dl is Dictionary else {}
 	ad_boost_level = int(d.get("ad_boost_level", 0))
+	chef_rank = maxi(1, int(d.get("chef_rank", 1)))
+	chef_xp = maxi(0, int(d.get("chef_xp", 0)))
 	upgrade_stars_awarded = int(d.get("upgrade_stars_awarded", 0))
 	if d.has("upgrade_levels_total"):
 		upgrade_levels_total = int(d["upgrade_levels_total"])
@@ -556,13 +564,22 @@ func station_milestone_at(level: int) -> Dictionary:
 
 
 ## Price of going from `level` to `level + 1` (before any partial pad payment).
+## Every station on a planet costs the same at the same level ("same_price"),
+## so the player picks which to level; same_price false gives per-station prices.
 func station_level_cost(station_id: String, level: int) -> int:
-	var cfg := BalanceDB.get_station(station_id)
-	# Each planet scales its level prices (tuned with tools/pacing_sim.gd).
-	var base := float(cfg.get("upgrade_base_cost", cfg.get("unlock_cost", 0))) \
-		* float(BalanceDB.get_planet_value("station_level_cost_multiplier", 1.0))
-	var growth := float(_station_levels_cfg().get("cost_growth", 1.08))
-	return discounted(maxi(1, roundi(base * pow(growth, level - 1))))
+	var base := planet_level_base_cost()
+	if not bool(_station_levels_cfg().get("same_price", true)):
+		var cfg := BalanceDB.get_station(station_id)
+		base = float(cfg.get("upgrade_base_cost", cfg.get("unlock_cost", 0))) \
+			* float(BalanceDB.get_planet_value("station_level_cost_multiplier", 1.0))
+	var lv := _station_levels_cfg()
+	var growth := float(lv.get("cost_growth", 1.08))
+	# Cheap early levels, a steeper climb past steep_from_level (Lv 25).
+	var knee := int(lv.get("steep_from_level", 0))
+	var mult := pow(growth, level - 1)
+	if knee > 0 and level > knee:
+		mult = pow(growth, knee - 1) * pow(float(lv.get("steep_growth", growth)), level - knee)
+	return discounted(maxi(1, roundi(base * mult)))
 
 
 func station_pad_id(station_id: String) -> String:
@@ -630,17 +647,36 @@ func levels_per_star() -> int:
 
 ## Levels still to buy before the next upgrade Star.
 func levels_to_next_star() -> int:
-	return levels_per_star() - upgrade_levels_total % levels_per_star()
+	return _star_threshold(stars_for_levels(upgrade_levels_total) + 1) - upgrade_levels_total
+
+
+## Star Tokens earned by `total` upgrade levels: the first early_stars come
+## every early_star_levels (25), then one every levels_per_star (50).
+func stars_for_levels(total: int) -> int:
+	var e_lv := maxi(1, int(_station_levels_cfg().get("early_star_levels", levels_per_star())))
+	var e_n := int(_station_levels_cfg().get("early_stars", 0))
+	if total <= e_lv * e_n:
+		return total / e_lv
+	return e_n + (total - e_lv * e_n) / levels_per_star()
+
+
+## Total upgrade levels needed for the `n`th Star Token.
+func _star_threshold(n: int) -> int:
+	var e_lv := maxi(1, int(_station_levels_cfg().get("early_star_levels", levels_per_star())))
+	var e_n := int(_station_levels_cfg().get("early_stars", 0))
+	if n <= e_n:
+		return n * e_lv
+	return e_lv * e_n + (n - e_n) * levels_per_star()
 
 
 ## Counts bought upgrade levels; every levels_per_star of them gives a Star Token.
 func count_upgrade_levels(n: int) -> void:
 	upgrade_levels_total += maxi(n, 0)
-	var due := upgrade_levels_total / levels_per_star() - upgrade_stars_awarded
+	var due := stars_for_levels(upgrade_levels_total) - upgrade_stars_awarded
 	if due > 0:
 		upgrade_stars_awarded += due
 		add_star_tokens(due)
-		EventBus.toast_requested.emit("★ +%d Star Token%s for %d upgrade levels!" % [due, "s" if due > 1 else "", upgrade_stars_awarded * levels_per_star()])
+		EventBus.toast_requested.emit("★ +%d Star Token%s for %d upgrade levels!" % [due, "s" if due > 1 else "", upgrade_levels_total])
 		EventBus.sfx_requested.emit("unlock")
 		Analytics.log_event("upgrade_star", {"levels": upgrade_levels_total})
 
@@ -1072,3 +1108,79 @@ func franchise_reset() -> int:
 	EventBus.credits_changed.emit(credits, 0)
 	EventBus.franchise_changed.emit()
 	return gained
+
+
+## Level 1→2 price shared by every station on this planet: the starter
+## station's price (scaled per planet), lowered by first_level_multiplier.
+func planet_level_base_cost() -> float:
+	var stations: Array = BalanceDB.get_planet_value("stations", [])
+	var first: Dictionary = stations[0] if not stations.is_empty() else {}
+	return float(first.get("upgrade_base_cost", first.get("unlock_cost", 0))) \
+		* float(BalanceDB.get_planet_value("station_level_cost_multiplier", 1.0)) \
+		* float(_station_levels_cfg().get("first_level_multiplier", 0.75))
+
+
+## Complaints, walk-out penalties and cash theft start only after the
+## tutorial and once the planet's "penalties_after" unlock is owned (the
+## Moon waits for its first tables; later planets start with them on).
+func penalties_active() -> bool:
+	if not tutorial_done:
+		return false
+	var gate := str(BalanceDB.get_planet_value("penalties_after", ""))
+	return gate.is_empty() or is_unlocked(gate)
+
+
+# --- Chef Rank -------------------------------------------------------------------
+
+func _chef_cfg() -> Dictionary:
+	return BalanceDB.get_global("chef_rank", {})
+
+
+## XP needed to go from `rank` to the next one.
+func chef_xp_needed(rank: int = -1) -> int:
+	var r := chef_rank if rank < 0 else rank
+	var cfg := _chef_cfg()
+	return maxi(1, roundi(float(cfg.get("base_xp", 15)) * pow(float(cfg.get("xp_growth", 1.18)), r - 1)))
+
+
+## What reaching `rank` gives: {"gems", "crate", "earnings"} and its text.
+func chef_reward(rank: int) -> Dictionary:
+	var cfg := _chef_cfg()
+	var r := {"gems": int(cfg.get("gems", 3)), "crate": 0, "earnings": 0.0}
+	if rank % int(cfg.get("big_every", 5)) == 0:
+		r["gems"] = int(cfg.get("big_gems", 10))
+		r["earnings"] = float(cfg.get("big_earnings", 0.03))
+	elif rank % int(cfg.get("crate_every", 3)) == 0:
+		r["gems"] = int(cfg.get("crate_gems", 5))
+		r["crate"] = 1
+	var parts: Array[String] = ["+%d gems" % r["gems"]]
+	if r["crate"] > 0:
+		parts.append("a Mystery Crate")
+	if r["earnings"] > 0.0:
+		parts.append("+%d%% earnings forever" % roundi(float(r["earnings"]) * 100.0))
+	r["text"] = " + ".join(parts)
+	return r
+
+
+## Permanent earnings bonus from Chef Ranks (every big_every ranks).
+func chef_earnings_bonus() -> float:
+	var cfg := _chef_cfg()
+	return float(chef_rank / int(cfg.get("big_every", 5))) * float(cfg.get("big_earnings", 0.03))
+
+
+## XP for serving customers; ranks up (and pays the rewards) as it fills.
+func add_chef_xp(amount: int) -> void:
+	if amount <= 0 or not tutorial_done:
+		return
+	chef_xp += amount
+	while chef_xp >= chef_xp_needed():
+		chef_xp -= chef_xp_needed()
+		chef_rank += 1
+		var r := chef_reward(chef_rank)
+		add_gems(int(r["gems"]))
+		if int(r["crate"]) > 0:
+			Daily.state()["crate_bonus"] = int(Daily.state().get("crate_bonus", 0)) + int(r["crate"])
+			Daily.changed.emit()
+		EventBus.chef_rank_up.emit(chef_rank, str(r["text"]))
+		Analytics.log_event("chef_rank", {"rank": chef_rank})
+	EventBus.chef_xp_changed.emit(chef_xp, chef_xp_needed())

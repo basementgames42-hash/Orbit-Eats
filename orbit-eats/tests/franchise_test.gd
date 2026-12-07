@@ -93,7 +93,7 @@ func _run() -> void:
 	check(gained == 10 and GameState.star_tokens == 10 and GameState.tokens_earned_total == 10 and GameState.franchise_count == 1, "franchising awards the Star Tokens")
 	check(GameState.current_planet == "moon" and GameState.visited == ["moon"] and GameState.planets.keys() == ["moon"], "all planets restart from the Moon")
 	check(GameState.credits == int(BalanceDB.get_global("starting_credits", 0)) and GameState.captain_levels["move_speed"] == 0, "Credits and captain upgrades restart")
-	check(GameState.is_unlocked("grill") and not GameState.is_unlocked("soda"), "the Moon starts fresh")
+	check(GameState.is_unlocked("grill") and GameState.is_unlocked("soda") and not GameState.is_unlocked("cashier_bot"), "the Moon starts fresh (Grill + Soda only)")
 	check(GameState.codex_seen.has("emberkin") and GameState.cosmetics.has("parka_captain") and GameState.field_manual.has("heat_tiles") and GameState.discovered_recipes.has("moon_meal"),
 		"Codex, outfits, Field Manual and recipes are kept")
 	check(GameState.planets_reached.size() == 4, "the Codex still knows every planet reached")

@@ -73,7 +73,7 @@
     "outside_wait_time": 20.0
   },
   "customer_walk_speed": 2.2,
-  "cash": {
+  "cash": { "steal_seconds": 45.0, "vacuum_seconds": 6.0, "steal_warning_seconds": 15.0, "steal_fraction": 0.5,
     "bill_value": 5,
     "max_visible_bills": 40,
     "collect_interval": 0.03
@@ -82,7 +82,7 @@
     "music_volume": 0.8,
     "sfx_volume": 1.0,
     "haptics": true,
-    "notifications": true,
+    "notifications": false,
     "reduce_motion": false,
     "battery_saver": false
   },
@@ -153,9 +153,17 @@
     "coin_interval": 0.06,
     "upgrade_drain_time": 0.7
   },
+  "notifications": { "ask_from_session": 2, "max_per_day": 2, "quiet_start_hour": 21, "quiet_end_hour": 9, "crate_hour": 10, "weekly_warn_hours": 6 },
+  "chef_rank": { "base_xp": 15, "xp_growth": 1.18, "gems": 3, "crate_every": 3, "crate_gems": 5, "big_every": 5, "big_gems": 10, "big_earnings": 0.03 },
+  "streak": { "min_show": 3, "bonus_per_serve": 0.01, "max_bonus": 0.25, "milestones": [10, 25, 50, 100] },
+  "unlock_showcase": { "distance": 9.0, "seconds": 1.6 },
+  "complaints": { "complain_fraction": 0.35, "late_pay_multiplier": 0.75, "walkout_penalty": 0.25,
+    "lines": ["Hurry up!", "Where's my food?!", "I'm starving!", "Any day now..."] },
   "station_levels": {
     "max_level": 100,
-    "cost_growth": 1.08,
+    "cost_growth": 1.11, "steep_from_level": 25, "steep_growth": 1.15, "same_price": true, "first_level_multiplier": 0.75,
+    "early_star_levels": 25, "early_stars": 5,
+    "trims": [ { "level": 25, "name": "silver", "color": "#D7DEE8" }, { "level": 50, "name": "gold", "color": "#FFC93C", "glow": 0.6 }, { "level": 100, "name": "starlight", "color": "#FFE38A", "glow": 2.5 } ],
     "price_per_level": 0.1,
     "milestones": [
       { "level": 5, "effect": "price", "value": 1.5, "label": "Value x1.5" },

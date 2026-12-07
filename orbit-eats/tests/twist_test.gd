@@ -25,12 +25,14 @@ func _ready() -> void:
 			shots_dir = arg.trim_prefix("--shots=")
 	EventBus.hint_requested.connect(func(t: String, _d: float) -> void: hints.append(t))
 	EventBus.customer_served.connect(func(_s: String, a: int) -> void: payments.append(a))
+	GameState.unlocked.erase("soda")  # burgers only: this test is about hot food
 	moon = MOON.instantiate()
 	add_child(moon)
 	hud = moon.get_node("HUD")
 	captain = moon.get_node("Captain")
 	counter = moon.get_node("Counter")
 	await _frames(5)
+	GameState.unlocked.erase("soda")  # the Moon starts with soda: take it away again
 	await _run()
 	if failures.is_empty():
 		print("TWIST TEST PASSED")

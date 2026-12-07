@@ -78,6 +78,8 @@ func _set_active(active: bool) -> void:
 	_active = active
 	for n: Node3D in [visual_root, pile_root, progress_bar, input_root, _level_badge]:
 		n.visible = active
+	if _trim:
+		_trim.visible = active and not _trim_tier(GameState.station_level(station_id)).is_empty()
 	locked_tile.visible = not active
 	zone.visible = active
 	zone.monitoring = active
@@ -192,6 +194,7 @@ func _apply_level() -> void:
 	production_time = base_time * GameState.station_time_multiplier(station_id)
 	capacity = GameState.station_capacity(station_id, int(_cfg["capacity"]))
 	_level_badge.text = "Lv %d" % GameState.station_level(station_id)
+	_update_trim(GameState.station_level(station_id))
 
 
 ## A small "Lv N" tag floating above the progress bar.
@@ -233,6 +236,77 @@ func _on_station_upgraded(id: String, level: int) -> void:
 	EventBus.toast_requested.emit("%s Lv %d: %s!" % [_cfg.get("name", station_id), level, m.get("label", "")])
 	EventBus.sfx_requested.emit("unlock")
 	Juice.dust_puff(get_parent(), global_position, 1.0)
+	FloatingText.spawn(get_parent(), global_position + Vector3.UP * 2.6, "Lv %d! %s" % [level, m.get("label", "")], Palette.COIN_GOLD, 84)
+	EventBus.camera_shake.emit(0.12)
+	_sparkle_burst()
+	var tier := _trim_tier(level)
+	if not tier.is_empty() and int(tier["level"]) == level:
+		EventBus.toast_requested.emit("%s earned its %s trim!" % [_cfg.get("name", station_id), tier.get("name", "new")])
 	visual_root.scale = Vector3(1.25, 0.7, 1.25)
 	visual_root.create_tween().tween_property(visual_root, "scale", Vector3.ONE, 0.5) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+# --- Mastery trims -----------------------------------------------------------------
+
+var _trim: MeshInstance3D
+
+
+## The highest trim tier reached at `level` (global station_levels "trims"), or {}.
+func _trim_tier(level: int) -> Dictionary:
+	var best := {}
+	for t: Dictionary in BalanceDB.get_global("station_levels", {}).get("trims", []):
+		if level >= int(t["level"]):
+			best = t
+	return best
+
+
+## A ring around the station's base: silver at Lv 25, gold at Lv 50, glowing at Lv 100.
+func _update_trim(level: int) -> void:
+	var tier := _trim_tier(level)
+	if tier.is_empty():
+		if _trim:
+			_trim.visible = false
+		return
+	if _trim == null:
+		_trim = MeshInstance3D.new()
+		_trim.name = "Trim"
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.95
+		torus.outer_radius = 1.12
+		torus.rings = 32
+		torus.ring_segments = 6
+		_trim.mesh = torus
+		_trim.scale = Vector3(1.0, 0.35, 1.0)
+		_trim.position = Vector3(0, 0.04, 0)
+		_trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_trim)
+	_trim.visible = _active
+	_trim.material_override = Palette.mat(Color(str(tier["color"])), float(tier.get("glow", 0.0)), 0.3)
+
+
+## Gold sparkles bursting up from the station (milestones).
+func _sparkle_burst() -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.amount = 28
+	p.lifetime = 1.0
+	p.explosiveness = 0.9
+	p.direction = Vector3.UP
+	p.spread = 50.0
+	p.initial_velocity_min = 3.0
+	p.initial_velocity_max = 6.0
+	p.gravity = Vector3(0, -7, 0)
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.2
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.06
+	mesh.height = 0.12
+	mesh.radial_segments = 6
+	mesh.rings = 3
+	mesh.material = Palette.mat(Palette.COIN_GOLD, 2.0)
+	p.mesh = mesh
+	p.position = Vector3.UP * 1.0
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(1.6).timeout.connect(p.queue_free)

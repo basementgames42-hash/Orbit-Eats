@@ -46,6 +46,8 @@ var _bubble_mat: ShaderMaterial
 var _table: Table
 var _seat: int = -1
 var _seat_payment: int = 0
+## Complained that the wait is too long (pays less when finally served).
+var complained: bool = false
 var _eat_left: float = 0.0
 var _route_out: Array[Vector3] = []
 var _floats: bool = false  # Floatlings drift instead of walking
@@ -65,6 +67,7 @@ func start(p_species_id: String, p_order: Array[String], spawn_pos: Vector3, p_e
 	order = p_order.duplicate()
 	full_order = p_order.duplicate()
 	served.clear()
+	complained = false
 	patience_total = float(species.get("patience", 40.0))
 	patience_left = patience_total
 	time_at_front = 0.0
@@ -126,6 +129,10 @@ func receive(item: FoodItem) -> void:
 	_refresh_bubble()
 	if order.is_empty():
 		var payment := Economy.customer_payment(species, served, time_at_front)
+		if complained:
+			var mult := float(_complaint_cfg().get("late_pay_multiplier", 0.75))
+			payment = maxi(1, roundi(payment * mult))
+			FloatingText.spawn(get_parent(), global_position + Vector3(0, 2.4, 0), "Late! -%d%%" % roundi((1.0 - mult) * 100.0), Palette.DINER_RED, 56)
 		order_completed.emit(self, payment)
 
 
@@ -281,7 +288,10 @@ func _process(delta: float) -> void:
 				_bubble_mat.set_shader_parameter("fill", f)
 				_bubble_mat.set_shader_parameter("ring_color",
 					Palette.CASH_GREEN.lerp(Palette.DINER_RED, 1.0 - f))
+				if not complained and f <= float(_complaint_cfg().get("complain_fraction", 0.35)):
+					_complain()
 				if patience_left <= 0.0:
+					_charge_walkout()
 					gave_up.emit(self)
 		State.OUTSIDE:
 			if _path.is_empty():
@@ -353,3 +363,39 @@ func _on_pool_release() -> void:
 		gave_up.disconnect(c["callable"])
 	for c in despawned.get_connections():
 		despawned.disconnect(c["callable"])
+
+
+# --- Complaints ------------------------------------------------------------------
+
+static func _complaint_cfg() -> Dictionary:
+	return BalanceDB.get_global("complaints", {})
+
+
+## Waiting too long: a "Hurry up!" pop-up and a shaking bubble. From now on
+## the customer pays less when served (late_pay_multiplier).
+func _complain() -> void:
+	if not GameState.penalties_active():
+		return
+	complained = true
+	var lines: Array = _complaint_cfg().get("lines", ["Hurry up!"])
+	FloatingText.spawn(get_parent(), global_position + Vector3(0, 2.4, 0), str(lines.pick_random()), Palette.DINER_RED, 60)
+	EventBus.sfx_requested.emit("sad")
+	EventBus.customer_complained.emit(species_id)
+	var tw := bubble.create_tween()
+	for i in 3:
+		tw.tween_property(bubble, "rotation:z", 0.25, 0.05)
+		tw.tween_property(bubble, "rotation:z", -0.25, 0.08)
+	tw.tween_property(bubble, "rotation:z", 0.0, 0.05)
+	EventBus.onboarding_hint.emit("complaints", "Customers complain when they wait too long, pay less, and cost you money if they walk out!")
+
+
+## Walking out on an order costs the diner a share of its value.
+func _charge_walkout() -> void:
+	if not GameState.penalties_active() or order.is_empty():
+		return
+	var penalty := roundi(Economy.order_value(full_order) * float(BalanceDB.get_planet_value("penalties", {}).get("walkout_penalty", _complaint_cfg().get("walkout_penalty", 0.25))))
+	penalty = mini(penalty, GameState.credits)
+	if penalty <= 0:
+		return
+	GameState.try_spend(penalty)
+	FloatingText.spawn(get_parent(), global_position + Vector3(0, 2.4, 0), "-%s" % MenuPanel.money(penalty), Palette.DINER_RED, 64)

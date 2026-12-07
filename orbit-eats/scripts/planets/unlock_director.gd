@@ -1,45 +1,40 @@
 class_name UnlockDirector
 extends Node3D
-## Walks the planet's unlock_order: shows only the next unlock pad, marks it
-## with GuideArrows (bouncing arrow + floor arrow by the captain), and keeps
-## the HUD goal hint up to date. The tutorial can take over the arrows while
-## it points at other things (EventBus.tutorial_guidance).
-## Optional "side_unlocks" (e.g. the Cook-bot) get their own pads that appear
-## once their "after" unlock is owned; they're never part of the guided chain.
+## Walks the planet's unlock_order and keeps the HUD goal hint up to date.
+## Unlocks are bought from the HUD's buy card (BuyCard), never by walking:
+## `offers()` lists what can be bought right now (the next unlock in the
+## chain plus any side unlocks) and `buy(id)` pays for one.
+## Optional "side_unlocks" (e.g. the Cook-bot) become available once their
+## "after" unlock is owned; they're never part of the guided chain.
+## The old floor UnlockPads stay in the scenes only as hidden markers; any
+## credits an old save had paid into them are refunded.
+
+signal offers_changed
 
 @export var pads_root_path: NodePath
 @export var captain_path: NodePath
-## Show the floor guide arrow when the captain is farther than this.
+## Kept for scene compatibility (the floor arrow is no longer used).
 @export var guide_distance: float = 4.0
 
-var _pads: Dictionary = {}  # unlock_id -> UnlockPad
 var _side_entries: Dictionary = {}  # unlock_id -> side unlock entry
 var _current: Dictionary = {}
-var _current_pad: UnlockPad
 var _captain: Node3D
-var _arrows: GuideArrows
-var _suppressed: bool = false
 ## True while the next unlock is rocket fuel but the stations are below the
 ## level it needs (GameState.fuel_level_required).
 var _waiting_for_levels: bool = false
 
 
 func _ready() -> void:
+	add_to_group("unlock_director")
 	_captain = get_node_or_null(captain_path)
 	for entry: Dictionary in BalanceDB.get_planet_value("side_unlocks", []):
 		_side_entries[entry["id"]] = entry
-	for pad in get_node(pads_root_path).get_children():
-		if pad is UnlockPad:
-			_pads[pad.unlock_id] = pad
-			pad.hide_pad()
-			pad.purchased.connect(_on_pad_purchased)
-	_arrows = GuideArrows.new()
-	_arrows.guide_distance = guide_distance
-	_arrows.captain = _captain
-	add_child(_arrows)
-	EventBus.tutorial_guidance.connect(func(active: bool) -> void:
-		_suppressed = active
-		_point_arrows())
+	var root := get_node_or_null(pads_root_path)
+	if root:
+		for pad in root.get_children():
+			if pad is UnlockPad:
+				pad.hide_pad()
+	_refund_pad_payments()
 	EventBus.credits_changed.connect(func(_c: int, _d: int) -> void: _update_goal())
 	EventBus.debug_unlock_next_requested.connect(_debug_unlock_next)
 	EventBus.station_upgraded.connect(func(_id: String, _lvl: int) -> void:
@@ -50,83 +45,87 @@ func _ready() -> void:
 			else:
 				_update_goal())
 	EventBus.franchise_changed.connect(func() -> void:  # Bulk Deals changes prices
-		if _current_pad and not _current.is_empty():
-			_current_pad.setup(GameState.discounted(int(_current["cost"])), str(_current.get("name", _current["id"])))
-			_update_goal())
-	EventBus.unlock_purchased.connect(func(_id: String) -> void:
-		_refresh_side_pads()
-		if _current_pad and not _current.is_empty() and GameState.is_unlocked(_current["id"]):
-			_current_pad.hide_pad()
-			_current_pad = null
-			_advance())
+		_update_goal()
+		offers_changed.emit())
+	EventBus.unlock_purchased.connect(func(id: String) -> void:
+		if id == str(BalanceDB.get_planet_value("penalties_after", "")):
+			EventBus.onboarding_hint.emit("penalties_on", "Busy diner! Serve customers before they get grumpy, and grab cash before it gets swiped.")
+		if not _current.is_empty() and GameState.is_unlocked(_current["id"]):
+			_advance()
+		offers_changed.emit())
 	_advance.call_deferred()
-	_refresh_side_pads.call_deferred()
 	if not AudioManager.is_music_playing():
 		AudioManager.play_music(BalanceDB.current_planet_id)
 
 
-func _refresh_side_pads() -> void:
+## Credits an old save paid into floor pads (unlock or station upgrade pads)
+## go back to the player.
+func _refund_pad_payments() -> void:
+	var total := 0
+	for k in GameState.pad_paid:
+		total += int(GameState.pad_paid[k])
+	if total <= 0:
+		return
+	GameState.pad_paid.clear()
+	GameState.credits += total
+	EventBus.credits_changed.emit(GameState.credits, total)
+
+
+func price_of(entry: Dictionary) -> int:
+	return GameState.discounted(int(entry.get("cost", 0)))
+
+
+## The next unlock in the chain ({} when done or waiting for station levels).
+func current_entry() -> Dictionary:
+	return {} if _waiting_for_levels else _current
+
+
+## Everything that can be bought right now, next chain unlock first.
+func offers() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not _current.is_empty() and not _waiting_for_levels and not GameState.is_unlocked(_current["id"]):
+		out.append(_current)
 	for id: String in _side_entries:
-		var pad: UnlockPad = _pads.get(id)
-		if pad == null:
-			continue
 		var entry: Dictionary = _side_entries[id]
-		var available := GameState.is_unlocked(str(entry.get("after", ""))) or not entry.has("after")
-		if GameState.is_unlocked(id) or not available:
-			if pad.visible:
-				pad.hide_pad()
-		elif not pad.visible:
-			pad.setup(GameState.discounted(int(entry["cost"])), str(entry.get("name", id)))
-			pad.show_pad()
+		var available := not entry.has("after") or GameState.is_unlocked(str(entry.get("after", "")))
+		if available and not GameState.is_unlocked(id):
+			out.append(entry)
+	return out
+
+
+## Pays for an offered unlock. Returns false if it isn't offered or affordable.
+func buy(unlock_id: String) -> bool:
+	for entry in offers():
+		if entry["id"] != unlock_id:
+			continue
+		if not GameState.try_spend(price_of(entry)):
+			return false
+		_complete(entry)
+		_showcase(entry)
+		return true
+	return false
+
+
+func _complete(entry: Dictionary) -> void:
+	GameState.unlock_entry(entry)
+	EventBus.sfx_requested.emit("unlock")
+	EventBus.toast_requested.emit(str(entry.get("toast", "%s unlocked!" % entry.get("name", entry["id"]))))
+	Analytics.log_event("unlock_bought", {"id": entry["id"]})
 
 
 func _advance() -> void:
 	_current = GameState.next_unlock_entry()
-	_current_pad = null
 	_waiting_for_levels = false
-	if _current.is_empty():
-		_point_arrows()
-		_update_goal()
+	if not _current.is_empty() and int(_current.get("cost", 0)) <= 0:
+		# Free entries (an old save reaching a now-free unlock) are just granted.
+		GameState.unlock_entry(_current)  # its unlock_purchased advances again
 		return
-	if GameState.is_fuel_entry(_current) and not GameState.fuel_unlocked():
+	if not _current.is_empty() and GameState.is_fuel_entry(_current) and not GameState.fuel_unlocked():
 		# Rocket fuel waits until every station reaches the planet's level.
 		_waiting_for_levels = true
-		var waiting_pad: UnlockPad = _pads.get(_current["id"])
-		if waiting_pad:
-			waiting_pad.hide_pad()
-		_point_arrows()
-		_update_goal()
 		EventBus.onboarding_hint.emit("fuel_levels", "Rocket fuel needs every station at Lv %d. Level them up in Upgrades!" % GameState.fuel_level_required())
-		return
-	var pad: UnlockPad = _pads.get(_current["id"])
-	if pad == null:
-		push_warning("UnlockDirector: no pad for '%s', skipping" % _current["id"])
-		GameState.unlock_entry(_current)
-		_advance()
-		return
-	_current_pad = pad
-	pad.setup(GameState.discounted(int(_current["cost"])), str(_current.get("name", _current["id"])))
-	pad.show_pad()
-	_point_arrows()
 	_update_goal()
-
-
-func _on_pad_purchased(pad: UnlockPad) -> void:
-	if _side_entries.has(pad.unlock_id):
-		var side: Dictionary = _side_entries[pad.unlock_id]
-		pad.hide_pad()
-		GameState.unlock_entry(side)
-		EventBus.toast_requested.emit(str(side.get("toast", "%s unlocked!" % side.get("name", side["id"]))))
-		return
-	if pad != _current_pad:
-		return
-	var entry := _current
-	pad.hide_pad()
-	_current_pad = null
-	_point_arrows()
-	GameState.unlock_entry(entry)
-	EventBus.toast_requested.emit(str(entry.get("toast", "%s unlocked!" % entry.get("name", entry["id"]))))
-	get_tree().create_timer(0.5).timeout.connect(_advance)
+	offers_changed.emit()
 
 
 func _debug_unlock_next() -> void:
@@ -137,9 +136,7 @@ func _debug_unlock_next() -> void:
 			while GameState.station_level(st["id"]) < GameState.fuel_level_required():
 				GameState.upgrade_station(st["id"])
 		return
-	if _current_pad:
-		GameState.pad_paid.erase(_current_pad.pad_id)
-		_on_pad_purchased(_current_pad)
+	_complete(_current)
 
 
 func _update_goal() -> void:
@@ -155,13 +152,49 @@ func _update_goal() -> void:
 		EventBus.goal_changed.emit("Level all stations to Lv %d  (%d/%d)" % [GameState.fuel_level_required(), p.x, p.y],
 			float(p.x) / float(maxi(p.y, 1)))
 		return
-	var cost := GameState.discounted(int(_current["cost"]))
-	var paid := _current_pad.paid() if _current_pad else 0
+	var cost := price_of(_current)
 	var symbol: String = BalanceDB.get_global("currency_symbol", "")
 	var text: String = _current.get("goal", "Unlock the %s" % _current.get("name", _current["id"]))
 	EventBus.goal_changed.emit("%s  %s%s" % [text, symbol, HUD.format_number(cost)],
-		clampf(float(GameState.credits + paid) / float(maxi(cost, 1)), 0.0, 1.0))
+		clampf(float(GameState.credits) / float(maxi(cost, 1)), 0.0, 1.0))
 
 
-func _point_arrows() -> void:
-	_arrows.point_at(null if _suppressed or _current_pad == null else _current_pad)
+## After buying from the card: the camera glides to the new station, table,
+## robot or rocket tank for a moment (it drops in with dust), then returns.
+## Off with Reduce Motion.
+func _showcase(entry: Dictionary) -> void:
+	if bool(GameState.get_setting("reduce_motion", false)):
+		return
+	await get_tree().process_frame  # robots spawn on unlock_purchased
+	var target := _showcase_target(entry)
+	var cam := get_viewport().get_camera_3d()
+	var rig := cam.get_parent() as CameraRig if cam else null
+	if target == null or rig == null or rig._cine_target != null:
+		return
+	rig.cinematic(target, float(BalanceDB.get_global("unlock_showcase", {}).get("distance", 9.0)))
+	await get_tree().create_timer(float(BalanceDB.get_global("unlock_showcase", {}).get("seconds", 1.6))).timeout
+	if is_instance_valid(rig) and rig._cine_target == target:
+		rig.cinematic(null)
+
+
+func _showcase_target(entry: Dictionary) -> Node3D:
+	var ids: Array = [str(entry["id"])]
+	ids.append_array(entry.get("grants", []))
+	for s in get_tree().get_nodes_in_group("stations"):
+		if ids.has(str(s.get("station_id"))):
+			return s
+	for t in get_tree().get_nodes_in_group("tables"):
+		if ids.has(str(t.get("table_id"))):
+			return t
+	var bay := get_parent().get_node_or_null("ChargingBay") as ChargingBay
+	if bay:
+		for id in ids:
+			if bay.robots.has(id):
+				var r: Variant = bay.robots[id]
+				if r is Array:
+					r = (r as Array).front() if not (r as Array).is_empty() else null
+				if r is Node3D:
+					return r
+	if str(entry["id"]).begins_with("fuel"):
+		return get_parent().get_node_or_null("RocketPad") as Node3D
+	return null

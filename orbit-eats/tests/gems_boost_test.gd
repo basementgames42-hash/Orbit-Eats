@@ -104,8 +104,8 @@ func _run() -> void:
 	check(is_equal_approx(GameState.franchise_value("vip_chance"), 0.25), "VIP Lounge Lv 1: +25% VIPs")
 	check(GameState.seed_money() == 0, "no Seed Money before buying it")
 	GameState.buy_franchise_boost("seed_money")
-	check(GameState.seed_money("moon") == 300 and GameState.seed_money("ice") == 1200,
-		"Seed Money Lv 1: 2× each planet's first unlock (₡300 Moon, ₡1,200 Frostbite)")
+	check(GameState.seed_money("moon") == 400 and GameState.seed_money("ice") == 1200,
+		"Seed Money Lv 1: 2× each planet's first unlock (₡400 Moon, ₡1,200 Frostbite)")
 	var credits_before := GameState.credits
 	var lifetime_before := GameState.lifetime_credits
 	GameState.switch_planet("ice")
@@ -118,9 +118,9 @@ func _run() -> void:
 	var gems_before := GameState.gems
 	var gained := GameState.franchise_reset()
 	check(gained == 2 and GameState.gems == gems_before + 10, "franchising pays 5 gems per Star Token")
-	check(GameState.credits == 300, "after a franchise the Moon starts with its Seed Money")
+	check(GameState.credits == 400, "after a franchise the Moon starts with its Seed Money")
 
-	# --- In the world: discounted pads, Boost menu, HUD gems ---
+	# --- In the world: discounted unlocks, Boost menu, HUD gems ---
 	_skip_first_launch()
 	var moon: Node3D = MOON.instantiate()
 	add_child(moon)
@@ -129,8 +129,9 @@ func _run() -> void:
 	for m in hud._menus:
 		m.close()
 	get_tree().paused = false
-	var soda_pad: UnlockPad = moon.get_node("UnlockPads/Pad_soda")
-	check(soda_pad.cost == 135, "the Soda Machine pad is 10% off (₡135)")
+	var director: UnlockDirector = moon.get_node("UnlockDirector")
+	check(director.current_entry().get("id", "") == "cashier_bot" and director.price_of(director.current_entry()) == 180,
+		"the Cashier-bot is 10% off on the buy card (₡180)")
 	var gems_label := hud.find_child("GemsLabel", true, false) as Label
 	check(gems_label != null and gems_label.text == HUD.format_number(GameState.gems), "the HUD shows the gem count")
 	GameState.add_gems(7)

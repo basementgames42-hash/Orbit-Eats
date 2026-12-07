@@ -31,6 +31,8 @@ func _ready() -> void:
 	counter = moon.get_node("Counter")
 	var grill: Station = moon.get_node("Stations/Grill")
 	var bay: ChargingBay = moon.get_node("ChargingBay")
+	var director: UnlockDirector = moon.get_node("UnlockDirector")
+	var cook_offered := func() -> bool: return director.offers().any(func(e: Dictionary) -> bool: return e["id"] == "cook_bot")
 
 	EventBus.customer_served.connect(func(_s: String, _a: int) -> void: served += 1)
 	EventBus.cash_collected.connect(func(amount: int, pos: Vector3) -> void:
@@ -40,12 +42,12 @@ func _ready() -> void:
 
 	steps = [
 		{"name": "navmesh baked", "until": func() -> bool: return (moon.get_node("Navigation") as NavBaker).is_baked},
-		{"name": "cook pad hidden before waiter", "until": func() -> bool: return not moon.get_node("UnlockPads/Pad_cook_bot").visible},
-		{"name": "debug-buy up to cashier", "do": func() -> void: _debug_buy_until("cashier_bot")},
-		{"name": "cook pad visible after waiter", "until": func() -> bool: return moon.get_node("UnlockPads/Pad_cook_bot").visible},
-		{"name": "buy cook-bot via its pad", "do": func() -> void:
+		{"name": "cook-bot not offered before the waiter", "until": func() -> bool: return not cook_offered.call()},
+		{"name": "debug-buy up to the waiter (cashier comes first now)", "do": func() -> void: _debug_buy_until("waiter_bot")},
+		{"name": "cook-bot offered after the waiter", "until": func() -> bool: return cook_offered.call()},
+		{"name": "buy cook-bot from the buy card", "do": func() -> void:
 			GameState.add_credits(500)
-			captain.global_position = moon.get_node("UnlockPads/Pad_cook_bot").global_position},
+			director.buy("cook_bot")},
 		{"name": "cook-bot hired", "until": func() -> bool: return GameState.is_unlocked("cook_bot")},
 		{"name": "captain steps aside", "do": func() -> void: captain.global_position = Vector3(-2, 0, -1)},
 		{"name": "waiter/cashier/cook spawned", "until": func() -> bool:

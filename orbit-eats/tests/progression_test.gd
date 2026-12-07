@@ -31,15 +31,22 @@ func _ready() -> void:
 
 func _run() -> void:
 	# --- Upgrade Stars ---
-	check(GameState.levels_per_star() == 50, "a Star Token every 50 upgrade levels")
-	check(GameState.star_tokens == 0 and GameState.levels_to_next_star() == 50, "start with no tokens, 50 levels to go")
-	for i in 49:
+	check(GameState.levels_per_star() == 50, "a Star Token every 50 upgrade levels…")
+	check(GameState.star_tokens == 0 and GameState.levels_to_next_star() == 25, "…but the first 5 come every 25 levels")
+	for i in 24:
 		GameState.upgrade_station("grill")
-	check(GameState.star_tokens == 0 and GameState.levels_to_next_star() == 1, "49 levels: no token yet")
+	check(GameState.star_tokens == 0 and GameState.levels_to_next_star() == 1, "24 levels: no token yet")
 	GameState.add_credits(GameState.captain_upgrade_cost("move_speed"))
 	GameState.buy_captain_upgrade("move_speed")
-	check(GameState.star_tokens == 1 and GameState.upgrade_stars_awarded == 1, "the 50th level (a captain upgrade) gives a Star Token")
+	check(GameState.star_tokens == 1 and GameState.upgrade_stars_awarded == 1, "the 25th level (a captain upgrade) gives a Star Token")
 	check(GameState.tokens_earned_total == 0, "upgrade tokens don't shrink later franchise rewards")
+	check(GameState.stars_for_levels(125) == 5 and GameState.stars_for_levels(174) == 5 and GameState.stars_for_levels(175) == 6,
+		"after 5 early tokens (125 levels) it's one per 50")
+	for i in 25:
+		GameState.upgrade_station("soda")
+	check(GameState.star_tokens == 2 and GameState.upgrade_levels_total == 50, "50 levels: 2 tokens")
+	GameState.star_tokens = 0
+	GameState.upgrade_stars_awarded = 2
 
 	# --- Ad boost upgrades ---
 	GameState.star_tokens = 19
@@ -59,13 +66,13 @@ func _run() -> void:
 	var d := GameState.to_dict()
 	GameState.reset()
 	GameState.from_dict(d)
-	check(GameState.ad_boost_level == 1 and GameState.upgrade_levels_total == 50 and GameState.upgrade_stars_awarded == 1,
+	check(GameState.ad_boost_level == 1 and GameState.upgrade_levels_total == 50 and GameState.upgrade_stars_awarded == 2,
 		"ad boost level and upgrade counts are saved")
 	var old := {"planets": {"moon": {"unlocked": ["grill", "counter"], "station_levels": {"grill": 31, "soda": 21}}}}
 	GameState.from_dict(old)
 	check(GameState.upgrade_levels_total == 50, "old saves count the station levels already bought")
 	GameState.upgrade_station("grill")
-	check(GameState.star_tokens == 1, "…and pay out the Star Token they earned on the next level")
+	check(GameState.star_tokens == 2, "…and pay out the Star Tokens they earned on the next level")
 
 	# --- Rocket fuel gate ---
 	check(GameState.fuel_level_required("moon") == 25 and GameState.fuel_level_required("ice") == 35
@@ -78,6 +85,11 @@ func _run() -> void:
 	check(GameState.fuel_unlocked(), "every station at Lv 25 opens fuel")
 	GameState.station_levels["combo"] = 24
 	check(GameState.fuel_level_progress() == Vector2i(3, 4), "progress counts stations at the level (3/4)")
+
+	# --- Orders ---
+	var mixed := CustomerSpawner._mixed(["space_burger", "cosmic_soda"] as Array[String], 2)
+	check(mixed.has("space_burger") and mixed.has("cosmic_soda"), "two-item orders mix different foods")
+	check(GameState.station_level_cost("combo", 3) == GameState.station_level_cost("grill", 3), "every station's level costs the same")
 
 	# --- Table service ---
 	GameState.reset()
@@ -121,6 +133,17 @@ func _run() -> void:
 		return total
 	await _until(func() -> bool: return table_cash.call() > 0, 15.0)
 	check(table_cash.call() > 0, "they leave the payment on the table")
+	# --- Cash left lying around gets swiped ---
+	var pile: CashPile = null
+	for t: Table in get_tree().get_nodes_in_group("tables"):
+		if t.cash_pile.total > 0:
+			pile = t.cash_pile
+	var before := pile.total if pile else 0
+	check(pile != null and pile.seconds_until_stolen() > 0.0, "table cash has a theft countdown")
+	if pile:
+		pile._steal_left = 0.2
+		await _until(func() -> bool: return pile.total < before, 3.0)
+		check(pile.total < before and pile.total >= before / 2 - 1, "when it runs out, about half the pile is swiped (%d -> %d)" % [before, pile.total])
 	Engine.time_scale = 1.0
 
 

@@ -13,7 +13,45 @@ var _second_timer: float = 0.0
 
 func _ready() -> void:
 	EventBus.customer_served.connect(func(_species: String, amount: int) -> void:
-		_earned_this_second += amount)
+		_earned_this_second += amount
+		_on_served())
+	EventBus.customer_complained.connect(func(_s: String) -> void: break_streak())
+	EventBus.customer_left_unhappy.connect(func(_s: String) -> void: break_streak())
+
+
+# --- Service streak ------------------------------------------------------------
+
+## Customers served in a row without a complaint or a walk-out.
+var streak: int = 0
+
+
+func _streak_cfg() -> Dictionary:
+	return BalanceDB.get_global("streak", {})
+
+
+## Extra pay from the current streak (+1% per serve, up to +25%).
+func streak_bonus() -> float:
+	var cfg := _streak_cfg()
+	return minf(streak * float(cfg.get("bonus_per_serve", 0.01)), float(cfg.get("max_bonus", 0.25)))
+
+
+func _on_served() -> void:
+	if not GameState.tutorial_done:
+		return
+	GameState.add_chef_xp(1)
+	streak += 1
+	EventBus.streak_changed.emit(streak, false)
+	if (_streak_cfg().get("milestones", []) as Array).has(float(streak)) or (_streak_cfg().get("milestones", []) as Array).has(streak):
+		EventBus.toast_requested.emit("%d in a row! +%d%% pay while the streak lasts" % [streak, roundi(streak_bonus() * 100.0)])
+		EventBus.sfx_requested.emit("unlock")
+
+
+func break_streak() -> void:
+	if streak <= 0:
+		return
+	var shown := streak >= int(_streak_cfg().get("min_show", 3))
+	streak = 0
+	EventBus.streak_changed.emit(0, shown)
 
 
 ## Base value of a list of product ids (including station price upgrades).
@@ -58,7 +96,8 @@ func customer_payment(species: Dictionary, served: Array, time_waited: float) ->
 		tip *= float(BalanceDB.get_planet_value("rush", {}).get("tip_multiplier", 1.0))
 	tip *= 1.0 + Gear.bonus("tips")
 	var weekly := float(WeeklyEvents.modifier("pay_multiplier", 1.0))
-	return maxi(1, roundi(base * (1.0 + tip) * income_multiplier() * weekly))
+	var bonus := (1.0 + GameState.chef_earnings_bonus()) * (1.0 + streak_bonus())
+	return maxi(1, roundi(base * (1.0 + tip) * income_multiplier() * weekly * bonus))
 
 
 ## Payment for a customer who eats at a table (seated bonus on top).

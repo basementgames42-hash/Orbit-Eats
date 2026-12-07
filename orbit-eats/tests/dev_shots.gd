@@ -143,6 +143,11 @@ func _menus() -> void:
 	GameState.star_tokens = 23
 	await _load("moon")
 	var hud: HUD = scene.get_node("HUD")
+	await _seconds(1.0)
+	hud.buy_card.expand(true)
+	await _seconds(0.6)
+	await _capture("buy_card")
+	hud.buy_card.collapse()
 	(hud.get_node("%Help") as Button).pressed.emit()
 	await _seconds(1.0)
 	await _capture("menu_help")
@@ -156,6 +161,12 @@ func _menus() -> void:
 	await _seconds(1.0)
 	await _capture("menu_quests")
 	hud.quests_menu.close()
+	await _seconds(0.5)
+	GameState.chef_rank = 4
+	GameState.chef_xp = 9
+	hud._update_chef_pill()
+	Economy.streak = 11
+	EventBus.streak_changed.emit(11, false)
 	await _seconds(0.5)
 	await _capture("hud")
 

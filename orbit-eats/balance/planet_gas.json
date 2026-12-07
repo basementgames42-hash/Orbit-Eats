@@ -80,6 +80,7 @@
     { "id": "drone_bot", "name": "Drone-bot", "hire_cost": 30000, "speed": 3.5, "carry": 3 }
   ],
   "side_unlocks": [
+    { "id": "cash_vacuum", "name": "Cash Vacuum", "cost": 15000, "after": "waiter_bot", "toast": "Cash Vacuum on! Cash is collected for you every few seconds." },
     { "id": "cook_bot", "name": "Cook-bot", "cost": 8000, "after": "waiter_bot", "toast": "Cook-bot hired!" }
   ],
   "unlock_order": [

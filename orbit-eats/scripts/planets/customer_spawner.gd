@@ -157,6 +157,8 @@ func _build_order(sp: Dictionary) -> Array[String]:
 	for pid in products:
 		if not BalanceDB.get_product(pid).has("combo"):
 			singles.append(pid)
+	if not GameState.tutorial_done and not singles.is_empty():
+		return [singles[0]] as Array[String]  # the tutorial teaches one burger at a time
 	var order: Array[String] = []
 	var hot_singles: Array[String] = []
 	for pid in singles:
@@ -167,8 +169,7 @@ func _build_order(sp: Dictionary) -> Array[String]:
 			if hot_singles.is_empty():
 				return order
 			var r: Array = sp.get("items", [1, 1])
-			for i in randi_range(int(r[0]), int(r[1])):
-				order.append(hot_singles.pick_random())
+			order.append_array(_mixed(hot_singles, randi_range(int(r[0]), int(r[1]))))
 		"combo_plus":
 			# One combo (or its parts before discovery), topped up with singles.
 			var combo_order := _build_order({"orders": "combo"})
@@ -195,6 +196,16 @@ func _build_order(sp: Dictionary) -> Array[String]:
 				return order
 			var range_items: Array = sp.get("items", [1, 1])
 			var n := randi_range(int(range_items[0]), int(range_items[1]))
-			for i in n:
-				order.append(singles.pick_random())
+			order.append_array(_mixed(singles, n))
 	return order
+
+
+## `n` items from `pool`, different ones first (a burger and a soda rather
+## than two burgers), repeating only once every kind is used.
+static func _mixed(pool: Array[String], n: int) -> Array[String]:
+	var out: Array[String] = []
+	var bag := pool.duplicate()
+	bag.shuffle()
+	for i in n:
+		out.append(bag[i % bag.size()])
+	return out

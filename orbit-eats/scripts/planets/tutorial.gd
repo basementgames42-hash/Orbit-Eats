@@ -5,12 +5,12 @@ extends Node3D
 ##  2. grill   – walk to the grill and pick up a burger
 ##  3. counter – an arrow points to the counter; serve the first Blorp
 ##  4. cash    – walk onto the cash pile to collect it
-##  5. soda    – the arrow points to the Soda Machine pad; stand on it to pay
+##  5. buy     – earn enough for the first unlock and tap Buy on the pop-up card
 ## Then the tutorial ends and the goal hint in the top bar takes over.
 ## The current step is saved, so quitting mid-tutorial resumes it.
 ## It only advances while the game is running (title/intro cards pause it).
 
-const STEPS := ["move", "grill", "counter", "cash", "soda"]
+const STEPS := ["move", "grill", "counter", "cash", "buy"]
 
 @export var captain_path: NodePath
 @export var grill_path: NodePath
@@ -24,6 +24,7 @@ var _arrows: GuideArrows
 var _start_pos: Vector3
 var _served: bool = false
 var _collected: bool = false
+var _buy_entry: Dictionary = {}
 
 
 func _ready() -> void:
@@ -39,9 +40,11 @@ func _ready() -> void:
 	EventBus.customer_served.connect(func(_s: String, _a: int) -> void: _served = true)
 	EventBus.cash_collected.connect(func(_a: int, _p: Vector3) -> void: _collected = true)
 	EventBus.credits_changed.connect(func(_c: int, _d: int) -> void:
-		if step == "soda":
+		if step == "buy":
 			_announce())
 	var resume := GameState.tutorial_step
+	if resume == "soda":  # saves from before the buy card
+		resume = "buy"
 	# Deferred so the HUD (which listens for instructions) is ready first.
 	_enter.call_deferred(resume if STEPS.has(resume) else STEPS[0])
 
@@ -61,8 +64,9 @@ func _enter(s: String) -> void:
 			_arrows.point_at(_counter.cash_pile)
 		_:
 			_arrows.point_at(null)
-	# The unlock director's arrow takes over again for the Soda Machine pad.
-	EventBus.tutorial_guidance.emit(s != "soda")
+	if s == "buy":
+		_buy_entry = GameState.next_unlock_entry()
+	EventBus.tutorial_guidance.emit(s != "buy")
 	_announce()
 
 
@@ -77,15 +81,13 @@ func _announce() -> void:
 			text = "Bring them to the counter to serve the Blorp"
 		"cash":
 			text = "Walk onto the cash to collect it!"
-		"soda":
-			var cost := 150
-			for e: Dictionary in BalanceDB.get_planet_value("unlock_order", []):
-				if e["id"] == "soda":
-					cost = GameState.discounted(int(e["cost"]))
-			if GameState.credits + int(GameState.pad_paid.get("soda", 0)) >= cost:
-				text = "Stand on the glowing pad to buy the Soda Machine"
+		"buy":
+			var entry_name := str(_buy_entry.get("name", "next upgrade"))
+			var cost := GameState.discounted(int(_buy_entry.get("cost", 0)))
+			if GameState.credits >= cost:
+				text = "Tap Buy on the card to get the %s" % entry_name
 			else:
-				text = "Keep serving to earn %s for the Soda Machine" % MenuPanel.money(cost)
+				text = "Keep serving to earn %s for the %s" % [MenuPanel.money(cost), entry_name]
 	EventBus.tutorial_instruction.emit(text, step == "move")
 
 
@@ -104,8 +106,8 @@ func _physics_process(_delta: float) -> void:
 			done = _served
 		"cash":
 			done = _collected or (_counter.cash_pile.total == 0 and GameState.credits > 0)
-		"soda":
-			done = GameState.is_unlocked("soda")
+		"buy":
+			done = _buy_entry.is_empty() or GameState.is_unlocked(str(_buy_entry["id"]))
 	if done:
 		_complete_step()
 
