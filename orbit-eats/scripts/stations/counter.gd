@@ -47,6 +47,7 @@ func _ready() -> void:
 		for c in $Visual.get_children():
 			c.visible = false
 		$Visual.add_child(art)
+	_dress_counter()
 	var cfg: Dictionary = BalanceDB.get_global("counter", {})
 	stock_capacity = int(cfg.get("stock_capacity", stock_capacity))
 	serve_interval = float(cfg.get("serve_interval", serve_interval))
@@ -87,6 +88,174 @@ func _set_open(open: bool) -> void:
 	cash_pile.visible = open
 	$Body.process_mode = Node.PROCESS_MODE_INHERIT if open else Node.PROCESS_MODE_DISABLED
 	set_physics_process(open)
+
+
+# --- Diner dressing ------------------------------------------------------------
+# Retro details on the counter (3.2 m body, top at 1.03 m; customers face +Z):
+# a checkered kick band with chrome trim, a neon strip on the top's edge, a
+# round EATS badge, and a cash register, service bell and sauce bottles on the
+# ends of the top, clear of the stock in the middle.
+
+const BODY_W := 3.2
+const FRONT_Z := 0.452
+const TOP_Y := 1.03
+
+
+func _dress_counter() -> void:
+	var v: Node3D = $Visual
+	var chrome := _mat(Palette.CHROME, 0.25, 0.6)
+	# Checkered kick band.
+	var kick := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(BODY_W - 0.02, 0.14)
+	kick.mesh = quad
+	var checker := StandardMaterial3D.new()
+	var img := Image.create(2, 2, false, Image.FORMAT_RGB8)
+	img.set_pixel(0, 0, Palette.DARK)
+	img.set_pixel(1, 1, Palette.DARK)
+	img.set_pixel(1, 0, Palette.CREAM)
+	img.set_pixel(0, 1, Palette.CREAM)
+	checker.albedo_texture = ImageTexture.create_from_image(img)
+	checker.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	checker.uv1_scale = Vector3(22, 1, 1)
+	checker.roughness = 0.7
+	kick.material_override = checker
+	kick.position = Vector3(0, 0.08, FRONT_Z + 0.004)
+	v.add_child(kick)
+	_add_box(v, Vector3(BODY_W + 0.02, 0.03, 0.03), Vector3(0, 0.165, FRONT_Z), chrome)
+	_add_box(v, Vector3(BODY_W + 0.02, 0.02, 0.03), Vector3(0, 0.01, FRONT_Z), chrome)
+	# Neon strip glowing along the front edge of the top.
+	var neon := StandardMaterial3D.new()
+	neon.albedo_color = Color("#7FE7FF")
+	neon.emission_enabled = true
+	neon.emission = Color("#5AD8FF")
+	neon.emission_energy_multiplier = 2.2
+	_add_box(v, Vector3(3.34, 0.022, 0.016), Vector3(0, 0.995, 0.532), neon).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Round badge on the front.
+	var rim := MeshInstance3D.new()
+	var rm := CylinderMesh.new()
+	rm.top_radius = 0.17
+	rm.bottom_radius = 0.17
+	rm.height = 0.03
+	rm.radial_segments = 28
+	rim.mesh = rm
+	rim.material_override = chrome
+	rim.rotation.x = PI / 2.0
+	rim.position = Vector3(0, 0.36, FRONT_Z + 0.015)
+	v.add_child(rim)
+	var face := MeshInstance3D.new()
+	var fm := CylinderMesh.new()
+	fm.top_radius = 0.14
+	fm.bottom_radius = 0.14
+	fm.height = 0.03
+	fm.radial_segments = 28
+	face.mesh = fm
+	face.material_override = _mat(Palette.CREAM)
+	face.rotation.x = PI / 2.0
+	face.position = rim.position + Vector3(0, 0, 0.008)
+	v.add_child(face)
+	var word := Label3D.new()
+	word.text = "EATS"
+	word.font_size = 64
+	word.pixel_size = 0.0019
+	word.outline_size = 0
+	word.modulate = Palette.DINER_RED
+	word.double_sided = false
+	word.position = face.position + Vector3(0, 0, 0.018)
+	v.add_child(word)
+	# Cash register on the left end.
+	var reg := Node3D.new()
+	reg.position = Vector3(-1.32, TOP_Y, -0.02)
+	v.add_child(reg)
+	var slate := _mat(Color("#3A3F55"), 0.6)
+	_add_box(reg, Vector3(0.42, 0.16, 0.36), Vector3(0, 0.08, 0), slate)
+	_add_box(reg, Vector3(0.40, 0.03, 0.02), Vector3(0, 0.06, 0.18), _mat(Palette.COIN_GOLD, 0.4, 0.3))
+	var keys := _add_box(reg, Vector3(0.34, 0.03, 0.18), Vector3(0, 0.17, 0.06), _mat(Palette.CREAM))
+	keys.rotation.x = 0.25
+	var screen_mat := StandardMaterial3D.new()
+	screen_mat.albedo_color = Color("#8CF5B0")
+	screen_mat.emission_enabled = true
+	screen_mat.emission = Color("#5CE59A")
+	screen_mat.emission_energy_multiplier = 1.4
+	var head := _add_box(reg, Vector3(0.26, 0.14, 0.05), Vector3(0, 0.27, -0.1), slate)
+	head.rotation.x = -0.35
+	var screen := _add_box(head, Vector3(0.2, 0.08, 0.01), Vector3(0, 0.0, 0.03), screen_mat)
+	screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add_box(reg, Vector3(0.05, 0.12, 0.05), Vector3(0, 0.2, -0.1), slate)
+	# Service bell and sauce bottles on the right end.
+	var bell := Node3D.new()
+	bell.position = Vector3(1.2, TOP_Y, 0.24)
+	v.add_child(bell)
+	var plate := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.1
+	pm.bottom_radius = 0.11
+	pm.height = 0.025
+	plate.mesh = pm
+	plate.material_override = _mat(Palette.DARK, 0.5)
+	plate.position.y = 0.012
+	bell.add_child(plate)
+	var dome := MeshInstance3D.new()
+	var dm := SphereMesh.new()
+	dm.radius = 0.085
+	dm.height = 0.17
+	dm.is_hemisphere = true
+	dome.mesh = dm
+	dome.material_override = _mat(Palette.COIN_GOLD, 0.2, 0.7)
+	dome.position.y = 0.025
+	bell.add_child(dome)
+	var knob := MeshInstance3D.new()
+	var km := SphereMesh.new()
+	km.radius = 0.022
+	km.height = 0.044
+	knob.mesh = km
+	knob.material_override = _mat(Palette.COIN_GOLD, 0.2, 0.7)
+	knob.position.y = 0.115
+	bell.add_child(knob)
+	for i in 2:
+		var bottle := Node3D.new()
+		bottle.position = Vector3(1.36 + i * 0.13, TOP_Y, -0.18)
+		v.add_child(bottle)
+		var col := Palette.DINER_RED if i == 0 else Color("#F2C230")
+		var body := MeshInstance3D.new()
+		var bm := CylinderMesh.new()
+		bm.top_radius = 0.045
+		bm.bottom_radius = 0.05
+		bm.height = 0.2
+		bm.radial_segments = 12
+		body.mesh = bm
+		body.material_override = _mat(col, 0.5)
+		body.position.y = 0.1
+		bottle.add_child(body)
+		var cap := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.008
+		cm.bottom_radius = 0.035
+		cm.height = 0.07
+		cm.radial_segments = 10
+		cap.mesh = cm
+		cap.material_override = _mat(Palette.CREAM)
+		cap.position.y = 0.235
+		bottle.add_child(cap)
+
+
+func _mat(color: Color, roughness: float = 0.75, metallic: float = 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = roughness
+	m.metallic = metallic
+	return m
+
+
+func _add_box(parent: Node3D, box_size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = box_size
+	mi.mesh = bm
+	mi.material_override = material
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
 
 
 ## Customer dock: [spawn, entry] positions, or [] to use the spawner's.

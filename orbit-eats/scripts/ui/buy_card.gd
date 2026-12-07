@@ -145,6 +145,8 @@ func items() -> Array[Dictionary]:
 	if director:
 		var first := true
 		for e: Dictionary in director.offers():
+			if director.has_fuel_pad(e):
+				continue  # bought by standing on its circle by the rocket
 			var cost := director.price_of(e)
 			var ok := GameState.credits >= cost
 			if ok or (first and _forced):

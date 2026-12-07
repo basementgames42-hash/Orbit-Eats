@@ -22,6 +22,14 @@ var _captain: Node3D
 ## True while the next unlock is rocket fuel but the stations are below the
 ## level it needs (GameState.fuel_level_required).
 var _waiting_for_levels: bool = false
+## True while the next unlock finishes the planet (the last rocket fuel, or
+## the HQ beacon) but side unlocks are still unbought: finishing the planet
+## is always the very last purchase.
+var _waiting_for_extras: bool = false
+## Floor pads by the rocket, one per fuel level (unlock_id -> UnlockPad). The
+## fuel level on sale shows its glowing circle; the captain stands on it to
+## pay, like the old floor pads.
+var _fuel_pads: Dictionary = {}
 
 
 func _ready() -> void:
@@ -34,6 +42,9 @@ func _ready() -> void:
 		for pad in root.get_children():
 			if pad is UnlockPad:
 				pad.hide_pad()
+				if str(pad.unlock_id).begins_with("fuel_"):
+					_fuel_pads[str(pad.unlock_id)] = pad
+					pad.purchased.connect(_on_fuel_pad_purchased)
 	_refund_pad_payments()
 	EventBus.credits_changed.connect(func(_c: int, _d: int) -> void: _update_goal())
 	EventBus.debug_unlock_next_requested.connect(_debug_unlock_next)
@@ -46,12 +57,19 @@ func _ready() -> void:
 				_update_goal())
 	EventBus.franchise_changed.connect(func() -> void:  # Bulk Deals changes prices
 		_update_goal()
+		_refresh_fuel_pads()
 		offers_changed.emit())
 	EventBus.unlock_purchased.connect(func(id: String) -> void:
 		if id == str(BalanceDB.get_planet_value("penalties_after", "")):
 			EventBus.onboarding_hint.emit("penalties_on", "Busy diner! Serve customers before they get grumpy, and grab cash before it gets swiped.")
 		if not _current.is_empty() and GameState.is_unlocked(_current["id"]):
 			_advance()
+		elif _waiting_for_extras:
+			if _unowned_extras().is_empty():
+				EventBus.toast_requested.emit("Diner complete: the last rocket fuel is on sale!")
+				_advance()
+			else:
+				_update_goal()
 		offers_changed.emit())
 	_advance.call_deferred()
 	if not AudioManager.is_music_playing():
@@ -59,14 +77,16 @@ func _ready() -> void:
 
 
 ## Credits an old save paid into floor pads (unlock or station upgrade pads)
-## go back to the player.
+## go back to the player. Fuel pads are in use, so their payments stay.
 func _refund_pad_payments() -> void:
 	var total := 0
-	for k in GameState.pad_paid:
+	for k in GameState.pad_paid.keys():
+		if _fuel_pads.has(str(k)):
+			continue
 		total += int(GameState.pad_paid[k])
+		GameState.pad_paid.erase(k)
 	if total <= 0:
 		return
-	GameState.pad_paid.clear()
 	GameState.credits += total
 	EventBus.credits_changed.emit(GameState.credits, total)
 
@@ -75,15 +95,54 @@ func price_of(entry: Dictionary) -> int:
 	return GameState.discounted(int(entry.get("cost", 0)))
 
 
+## True when this fuel level is bought by standing on its floor pad (so the
+## buy card leaves it out).
+func has_fuel_pad(entry: Dictionary) -> bool:
+	return _fuel_pads.has(str(entry.get("id", "")))
+
+
+## Shows the circle for the fuel level on sale; hides the others.
+func _refresh_fuel_pads() -> void:
+	var on_sale := current_entry()
+	for id: String in _fuel_pads:
+		var pad: UnlockPad = _fuel_pads[id]
+		if not on_sale.is_empty() and str(on_sale["id"]) == id and not GameState.is_unlocked(id):
+			pad.setup(price_of(on_sale), "Rocket Fuel %s/%d" % [id.trim_prefix("fuel_"), _fuel_pads.size()])
+			if not pad.visible:
+				pad.show_pad()
+				EventBus.onboarding_hint.emit("fuel_pad", "Rocket fuel is ready! Stand on the glowing circle by the rocket to fill it up.")
+		elif pad.visible:
+			pad.hide_pad()
+
+
+## The captain paid off a fuel pad.
+func _on_fuel_pad_purchased(pad: UnlockPad) -> void:
+	var entry := current_entry()
+	if entry.is_empty() or str(entry["id"]) != str(pad.unlock_id):
+		return
+	pad.hide_pad()
+	_complete(entry)
+	_showcase(entry)
+
+
 ## The next unlock in the chain ({} when done or waiting for station levels).
 func current_entry() -> Dictionary:
-	return {} if _waiting_for_levels else _current
+	return {} if _waiting_for_levels or _waiting_for_extras else _current
+
+
+## Side unlocks not bought yet, in config order.
+func _unowned_extras() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id: String in _side_entries:
+		if not GameState.is_unlocked(id):
+			out.append(_side_entries[id])
+	return out
 
 
 ## Everything that can be bought right now, next chain unlock first.
 func offers() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if not _current.is_empty() and not _waiting_for_levels and not GameState.is_unlocked(_current["id"]):
+	if not _current.is_empty() and not _waiting_for_levels and not _waiting_for_extras and not GameState.is_unlocked(_current["id"]):
 		out.append(_current)
 	for id: String in _side_entries:
 		var entry: Dictionary = _side_entries[id]
@@ -98,8 +157,11 @@ func buy(unlock_id: String) -> bool:
 	for entry in offers():
 		if entry["id"] != unlock_id:
 			continue
-		if not GameState.try_spend(price_of(entry)):
+		# A fuel level partly paid on its pad only costs the rest.
+		var paid := int(GameState.pad_paid.get(str(entry["id"]), 0))
+		if not GameState.try_spend(maxi(price_of(entry) - paid, 0)):
 			return false
+		GameState.pad_paid.erase(str(entry["id"]))
 		_complete(entry)
 		_showcase(entry)
 		return true
@@ -116,6 +178,7 @@ func _complete(entry: Dictionary) -> void:
 func _advance() -> void:
 	_current = GameState.next_unlock_entry()
 	_waiting_for_levels = false
+	_waiting_for_extras = false
 	if not _current.is_empty() and int(_current.get("cost", 0)) <= 0:
 		# Free entries (an old save reaching a now-free unlock) are just granted.
 		GameState.unlock_entry(_current)  # its unlock_purchased advances again
@@ -124,7 +187,12 @@ func _advance() -> void:
 		# Rocket fuel waits until every station reaches the planet's level.
 		_waiting_for_levels = true
 		EventBus.onboarding_hint.emit("fuel_levels", "Rocket fuel needs every station at Lv %d. Level them up in Upgrades!" % GameState.fuel_level_required())
+	elif not _current.is_empty() and bool(_current.get("completes_planet", false)) and not _unowned_extras().is_empty():
+		# Finishing the planet comes last: every side unlock first.
+		_waiting_for_extras = true
+		EventBus.onboarding_hint.emit("finish_extras", "Almost there! Buy every upgrade on the buy card, then the last rocket fuel goes on sale.")
 	_update_goal()
+	_refresh_fuel_pads()
 	offers_changed.emit()
 
 
@@ -135,6 +203,10 @@ func _debug_unlock_next() -> void:
 		for st: Dictionary in BalanceDB.get_planet_value("stations", []):
 			while GameState.station_level(st["id"]) < GameState.fuel_level_required():
 				GameState.upgrade_station(st["id"])
+		return
+	if _waiting_for_extras:
+		for entry in _unowned_extras():
+			_complete(entry)  # the last one's unlock_purchased advances
 		return
 	_complete(_current)
 
@@ -152,9 +224,20 @@ func _update_goal() -> void:
 		EventBus.goal_changed.emit("Level all stations to Lv %d  (%d/%d)" % [GameState.fuel_level_required(), p.x, p.y],
 			float(p.x) / float(maxi(p.y, 1)))
 		return
+	if _waiting_for_extras:
+		var left := _unowned_extras()
+		var total := _side_entries.size()
+		var nxt: Dictionary = left.front() if not left.is_empty() else {}
+		EventBus.goal_changed.emit("Buy the %s before the last fuel  (%d/%d)" % [nxt.get("name", "upgrades"), total - left.size(), total],
+			float(total - left.size()) / float(maxi(total, 1)))
+		return
 	var cost := price_of(_current)
+	if has_fuel_pad(_current):  # what's still owed after paying into the circle
+		cost = maxi(cost - int(GameState.pad_paid.get(str(_current["id"]), 0)), 0)
 	var symbol: String = BalanceDB.get_global("currency_symbol", "")
 	var text: String = _current.get("goal", "Unlock the %s" % _current.get("name", _current["id"]))
+	if has_fuel_pad(_current):
+		text += ": stand on the pad"
 	EventBus.goal_changed.emit("%s  %s%s" % [text, symbol, HUD.format_number(cost)],
 		clampf(float(GameState.credits) / float(maxi(cost, 1)), 0.0, 1.0))
 

@@ -105,22 +105,29 @@ func _refit_next_frame() -> void:
 
 
 # --- Drag to scroll (phones) ------------------------------------------------------
-# A thumb that lands on a button and then moves past DRAG_DEADZONE scrolls the
-# list instead of pressing the button (the button's press is cancelled), and
-# a flick keeps gliding with momentum. Touch arrives as emulated mouse
-# events, so this handles mouse events only (no double handling).
+# The one and only drag scroller for menus (the ScrollContainer's own touch
+# drag is switched off, so the two never fight). A thumb that lands on a
+# button and then moves past DRAG_DEADZONE scrolls the list instead of
+# pressing the button, a flick keeps gliding with momentum, and a tap while
+# the list glides just stops it. Touch arrives as emulated mouse events, so
+# this handles mouse events only. The mouse wheel still scrolls as normal.
 
-const DRAG_DEADZONE := 22.0
-const MOMENTUM_DECAY := 0.04   # fraction of speed left after one second
+const DRAG_DEADZONE := 18.0
+const MOMENTUM_DECAY := 0.05     # fraction of speed left after one second
+const MIN_GLIDE_SPEED := 40.0    # px/s below which the glide stops
+const CATCH_SPEED := 150.0       # a tap while gliding faster than this only stops it
 
 var _tracking: bool = false
 var _dragging: bool = false
-var _drag_start: Vector2
+var _press_pos: Vector2
+var _drag_from_y: float = 0.0
 var _drag_scroll: float = 0.0
+var _scroll_pos: float = 0.0
 var _velocity: float = 0.0
 var _last_motion_ms: int = 0
 var _held_buttons: Array[BaseButton] = []
 var _restore_buttons: bool = false
+var _scroll_ready: bool = false
 
 
 func _scroll_box() -> ScrollContainer:
@@ -131,67 +138,103 @@ func _input(event: InputEvent) -> void:
 	if not is_open():
 		_tracking = false
 		_dragging = false
+		_velocity = 0.0
 		return
 	var scroll := _scroll_box()
 	if scroll == null:
 		return
+	if not _scroll_ready:
+		_scroll_ready = true
+		scroll.scroll_deadzone = 1 << 20  # turn off the built-in touch drag
 	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		var mb := event as InputEventMouseButton
 		if mb.pressed:
 			if scroll.get_global_rect().has_point(mb.position):
+				var gliding := absf(_velocity) > CATCH_SPEED
 				_tracking = true
 				_dragging = false
-				_drag_start = mb.position
-				_drag_scroll = float(scroll.scroll_vertical)
+				_press_pos = mb.position
 				_velocity = 0.0
 				_last_motion_ms = Time.get_ticks_msec()
+				if gliding:
+					# Catch the glide: this touch drags or stops, never presses.
+					_start_drag(mb.position.y, scroll)
 		else:
 			if _dragging:
 				# Swallow the release so the button under the thumb isn't pressed.
 				get_viewport().set_input_as_handled()
 				_restore_buttons = true
+				if Time.get_ticks_msec() - _last_motion_ms > 80:
+					_velocity = 0.0  # held still before letting go: no glide
 			_tracking = false
 			_dragging = false
 	elif event is InputEventMouseMotion and _tracking:
 		var mm := event as InputEventMouseMotion
-		var dy := mm.position.y - _drag_start.y
-		if not _dragging and absf(dy) > DRAG_DEADZONE:
-			_dragging = true
-			_cancel_button_press()
+		if not _dragging and absf(mm.position.y - _press_pos.y) > DRAG_DEADZONE:
+			_start_drag(mm.position.y, scroll)
 		if _dragging:
 			var now := Time.get_ticks_msec()
-			var dt := maxf(float(now - _last_motion_ms) / 1000.0, 0.001)
+			var dt := maxf(float(now - _last_motion_ms) / 1000.0, 0.004)
 			_last_motion_ms = now
-			_velocity = lerpf(_velocity, -mm.relative.y / dt, 0.5)
-			scroll.scroll_vertical = int(_drag_scroll - dy)
+			_velocity = lerpf(_velocity, -mm.relative.y / dt, 0.4)
+			_scroll_pos = _clamp_scroll(scroll, _drag_scroll - (mm.position.y - _drag_from_y))
+			scroll.scroll_vertical = roundi(_scroll_pos)
 			get_viewport().set_input_as_handled()
 
 
+## From here on the thumb drags the list 1:1 (no jump when the deadzone is
+## crossed) and the button it started on won't fire.
+func _start_drag(from_y: float, scroll: ScrollContainer) -> void:
+	_dragging = true
+	_drag_from_y = from_y
+	_drag_scroll = float(scroll.scroll_vertical)
+	_scroll_pos = _drag_scroll
+	_cancel_button_press()
+
+
+func _clamp_scroll(scroll: ScrollContainer, y: float) -> float:
+	var bar := scroll.get_v_scroll_bar()
+	return clampf(y, 0.0, maxf(bar.max_value - bar.page, 0.0))
+
+
 ## Stops any button under the thumb from firing when the drag ends: a
-## disabled button forgets it was being pressed.
+## disabled button forgets it was being pressed. Only enabled buttons are
+## touched, and exactly those are re-enabled afterwards.
 func _cancel_button_press() -> void:
 	_held_buttons.clear()
 	for b in content.find_children("*", "BaseButton", true, false):
 		var btn := b as BaseButton
-		if btn.is_visible_in_tree() and not btn.disabled and btn.get_global_rect().has_point(_drag_start):
+		if btn.is_visible_in_tree() and not btn.disabled and btn.get_global_rect().has_point(_press_pos):
 			btn.disabled = true
 			_held_buttons.append(btn)
 
 
-func _physics_process(delta: float) -> void:
+func _process(delta: float) -> void:
 	if _restore_buttons:
 		_restore_buttons = false
 		for btn in _held_buttons:
 			if is_instance_valid(btn):
 				btn.disabled = false
 		_held_buttons.clear()
-	# Momentum after a flick.
-	if not _dragging and absf(_velocity) > 30.0:
-		var scroll := _scroll_box()
-		if scroll:
-			scroll.scroll_vertical = int(scroll.scroll_vertical + _velocity * delta)
-		_velocity *= pow(MOMENTUM_DECAY, delta)
-	elif not _dragging:
+		if has_method("_update_buttons"):
+			call("_update_buttons")  # re-check affordability
+	if _dragging or _velocity == 0.0:
+		return
+	# Momentum after a flick, in fractional pixels so slow glides stay smooth.
+	var scroll := _scroll_box()
+	if scroll == null or not is_open():
+		_velocity = 0.0
+		return
+	if absf(_scroll_pos - float(scroll.scroll_vertical)) > 1.5:
+		_scroll_pos = float(scroll.scroll_vertical)  # moved by the wheel or code
+	var next := _clamp_scroll(scroll, _scroll_pos + _velocity * delta)
+	if is_equal_approx(next, _scroll_pos):
+		_velocity = 0.0  # hit the top or bottom
+		return
+	_scroll_pos = next
+	scroll.scroll_vertical = roundi(_scroll_pos)
+	_velocity *= pow(MOMENTUM_DECAY, delta)
+	if absf(_velocity) < MIN_GLIDE_SPEED:
 		_velocity = 0.0
 
 

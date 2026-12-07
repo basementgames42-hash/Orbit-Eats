@@ -20,7 +20,8 @@ func _refresh_if_open() -> void:
 		refresh()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	super(delta)  # drag-scroll momentum
 	# Keep the countdown ticking while open.
 	if is_open() and Engine.get_process_frames() % 30 == 0:
 		var l := content.find_child("TimeLeft", true, false) as Label
