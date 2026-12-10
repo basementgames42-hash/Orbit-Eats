@@ -19,6 +19,12 @@ var _timer: float = 0.0
 
 func _ready() -> void:
 	EventBus.debug_spawn_customer_requested.connect(spawn_customer)
+	# Smooth this planet's customer models now, during the scene change, so
+	# the first of each species doesn't hitch when it walks in.
+	var ids: Array[String] = []
+	for c: Dictionary in BalanceDB.get_planet_value("customers", []):
+		ids.append(str(c["id"]))
+	ModelFactory.prewarm_characters(ids)
 	_timer = current_interval() * 0.5  # first customer arrives quickly
 
 

@@ -346,28 +346,64 @@ static func fuel_tank(full: bool) -> Node3D:
 
 # --- Character look --------------------------------------------------------
 
-## Customers, the captain and robots: the palette texture with a little extra
-## colour and a warm rim light, so they read clearly against bright floors
-## (Frostbite's snow) on small phone screens. One shader, cheap on mobile.
+## Customers, the captain and robots get a clean cartoon look:
+##  - smooth shading: normals are rebuilt so round shapes read round, while
+##    real corners (hat brims, boots, edges between two colours) stay crisp;
+##  - soft toon lighting: a gentle light-to-shade band instead of plastic
+##    falloff, a soft matte finish, extra colour and a warm rim light;
+##  - a thin dark outline (an inverted hull, constant width on screen) so
+##    they pop off bright floors on small phone screens.
+## One shader each, cheap on mobile; the rebuilt meshes are cached.
 const CHARACTER_SHADER := """
 shader_type spatial;
 render_mode cull_back;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap;
 uniform vec4 rim_color : source_color = vec4(1.0, 0.96, 0.88, 1.0);
-uniform float rim_strength = 0.45;
-uniform float saturation = 1.18;
+uniform float rim_strength = 0.28;
+uniform float saturation = 1.22;
+uniform float shade = 0.5;        // how bright the shaded side stays
 void fragment() {
 	vec3 c = texture(albedo_tex, UV).rgb;
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	ALBEDO = mix(vec3(l), c, saturation);
-	ROUGHNESS = 0.55;
-	SPECULAR = 0.4;
+	ROUGHNESS = 0.85;
+	SPECULAR = 0.15;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = rim_color.rgb * rim * rim_strength;
+	EMISSION = rim_color.rgb * rim * rim_strength * ALBEDO * 1.6;
+}
+void light() {
+	float ndl = dot(NORMAL, LIGHT);
+	float band = smoothstep(-0.05, 0.3, ndl) * ATTENUATION;
+	DIFFUSE_LIGHT += LIGHT_COLOR * mix(shade, 1.0, band) * (1.0 / PI);
 }
 """
+const OUTLINE_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_front, shadows_disabled, depth_draw_opaque;
+uniform vec4 color : source_color = vec4(0.14, 0.12, 0.22, 1.0);
+uniform float width = 2.6;         // pixels at 1080 wide
+void vertex() {
+	vec4 clip = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
+	vec3 n = normalize((MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	vec2 dir = (PROJECTION_MATRIX * vec4(n, 0.0)).xy;
+	if (length(dir) > 0.0001) {
+		dir = normalize(dir);
+	}
+	float px = width * VIEWPORT_SIZE.x / 1080.0;
+	clip.xy += dir * px * 2.0 / VIEWPORT_SIZE * clip.w;
+	POSITION = clip;
+}
+void fragment() {
+	ALBEDO = color.rgb;
+}
+"""
+## Edges sharper than this stay crisp when smoothing.
+const SMOOTH_ANGLE_DEG := 55.0
+const OUTLINE_META := &"char_outline"
 static var _char_shader: Shader
+static var _outline_mat: ShaderMaterial
 static var _char_mats: Dictionary = {}  # Texture2D -> ShaderMaterial
+static var _smoothed: Dictionary = {}   # Mesh -> [smooth Mesh, hull Mesh]
 
 
 static func character_material(tex: Texture2D) -> ShaderMaterial:
@@ -383,6 +419,15 @@ static func character_material(tex: Texture2D) -> ShaderMaterial:
 	return m
 
 
+static func outline_material() -> ShaderMaterial:
+	if _outline_mat == null:
+		var sh := Shader.new()
+		sh.code = OUTLINE_SHADER
+		_outline_mat = ShaderMaterial.new()
+		_outline_mat.shader = sh
+	return _outline_mat
+
+
 ## The palette texture of an asset material (plain or character), or null.
 static func palette_texture_of(m: Material) -> Texture2D:
 	if m is StandardMaterial3D:
@@ -392,12 +437,110 @@ static func palette_texture_of(m: Material) -> Texture2D:
 	return null
 
 
-## Gives every palette-textured mesh under `root` the character look.
+## Gives every palette-textured mesh under `root` the character look. Safe
+## to call again (cosmetics changes): meshes are smoothed and outlined once.
 static func make_character(root: Node) -> void:
 	var meshes := root.find_children("*", "MeshInstance3D", true, false)
 	if root is MeshInstance3D:
 		meshes.append(root)
 	for mi: MeshInstance3D in meshes:
+		if mi.get_meta(OUTLINE_META, false):
+			continue
 		var tex := palette_texture_of(mi.material_override)
-		if tex:
-			mi.material_override = character_material(tex)
+		if tex == null:
+			continue
+		mi.material_override = character_material(tex)
+		if mi.mesh == null or mi.has_meta(&"char_smoothed"):
+			continue
+		var pair := smoothed_meshes(mi.mesh)
+		mi.mesh = pair[0]
+		mi.set_meta(&"char_smoothed", true)
+		var hull := MeshInstance3D.new()
+		hull.name = "Outline"
+		hull.mesh = pair[1]
+		hull.material_override = outline_material()
+		hull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hull.set_meta(OUTLINE_META, true)
+		mi.add_child(hull)
+
+
+## Builds the smoothed meshes for these species ahead of time.
+static func prewarm_characters(species_ids: Array[String]) -> void:
+	for id in species_ids:
+		var v := species(id)
+		make_character(v)
+		v.free()
+
+
+## [smooth-shaded copy, outline hull] of a mesh, built once and cached. The
+## copy averages each corner's normal with neighbouring faces that bend less
+## than SMOOTH_ANGLE_DEG; the hull averages all of them, so the outline
+## stays closed around corners.
+static func smoothed_meshes(mesh: Mesh) -> Array:
+	if _smoothed.has(mesh):
+		return _smoothed[mesh]
+	var smooth := ArrayMesh.new()
+	var hull := ArrayMesh.new()
+	var cos_t := cos(deg_to_rad(SMOOTH_ANGLE_DEG))
+	for s in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		if idx.is_empty():
+			idx.resize(verts.size())
+			for i in verts.size():
+				idx[i] = i
+		var old_n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+		var has_n := old_n.size() == verts.size()
+		# Face normals (area-weighted) and which faces touch each position.
+		var face_n: Array[Vector3] = []
+		var by_pos: Dictionary = {}
+		for f in idx.size() / 3:
+			var a := verts[idx[f * 3]]
+			var b := verts[idx[f * 3 + 1]]
+			var c := verts[idx[f * 3 + 2]]
+			var n := (b - a).cross(c - a)  # length = 2 x area
+			# Point it the same way as the exported normals (outwards);
+			# Godot's clockwise front faces otherwise point it inwards.
+			var ref := (old_n[idx[f * 3]] + old_n[idx[f * 3 + 1]] + old_n[idx[f * 3 + 2]]) if has_n else -n
+			if n.dot(ref) < 0.0:
+				n = -n
+			face_n.append(n)
+			for k in 3:
+				var key := (verts[idx[f * 3 + k]] * 10000.0).round()
+				if not by_pos.has(key):
+					by_pos[key] = []
+				(by_pos[key] as Array).append(f)
+		# Each vertex's own face direction: its exported normal, or its face.
+		var own: PackedVector3Array = PackedVector3Array()
+		own.resize(verts.size())
+		for f in idx.size() / 3:
+			for k in 3:
+				var v := idx[f * 3 + k]
+				own[v] = old_n[v] if has_n else face_n[f].normalized()
+		var sn := PackedVector3Array()
+		var hn := PackedVector3Array()
+		sn.resize(verts.size())
+		hn.resize(verts.size())
+		for v in verts.size():
+			var key := (verts[v] * 10000.0).round()
+			var sum_s := Vector3.ZERO
+			var sum_h := Vector3.ZERO
+			for f: int in by_pos.get(key, []):
+				var fn: Vector3 = face_n[f]
+				sum_h += fn
+				if fn.normalized().dot(own[v]) >= cos_t:
+					sum_s += fn
+			sn[v] = sum_s.normalized() if sum_s.length() > 0.0 else own[v]
+			hn[v] = sum_h.normalized() if sum_h.length() > 0.0 else own[v]
+		var a_s := arrays.duplicate()
+		a_s[Mesh.ARRAY_NORMAL] = sn
+		a_s[Mesh.ARRAY_TANGENT] = null
+		smooth.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a_s)
+		smooth.surface_set_material(s, mesh.surface_get_material(s))
+		var a_h := arrays.duplicate()
+		a_h[Mesh.ARRAY_NORMAL] = hn
+		a_h[Mesh.ARRAY_TANGENT] = null
+		hull.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a_h)
+	_smoothed[mesh] = [smooth, hull]
+	return _smoothed[mesh]

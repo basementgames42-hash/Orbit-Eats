@@ -320,6 +320,7 @@ func _make_thief() -> Node3D:
 	root.top_level = true
 	var kinds := ["gloomer", "blorp", "zipper"]
 	var body := ModelFactory.species(kinds[randi() % kinds.size()])
+	ModelFactory.make_character(body)
 	root.add_child(body)
 	var box := _model_bounds(body)
 	var h := maxf(box.size.y, 0.6)
