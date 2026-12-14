@@ -1,5 +1,5 @@
 extends Node
-## Headless test for milestone 2: the buy card (no floor pads), pacing chain, seating,
+## Headless test for milestone 2: buying from the Upgrades menu (no floor pads), pacing chain, seating,
 ## combo station discovery and the rocket finale.
 ## Run: godot --headless --path . res://tests/unlock_test.tscn
 
@@ -50,7 +50,7 @@ func _ready() -> void:
 			return GameState.is_unlocked("soda") and moon.get_node("Stations/Soda/Visual").visible \
 				and moon.get_node("UnlockPads").get_children().all(func(p: Node) -> bool: return not (p as Node3D).visible)},
 		{"name": "money paid into old pads is refunded", "until": func() -> bool: return GameState.credits == 40 and GameState.pad_paid.is_empty()},
-		{"name": "the buy card offers the Cashier-bot first", "until": func() -> bool:
+		{"name": "the Cashier-bot is offered first", "until": func() -> bool:
 			return director.current_entry().get("id", "") == "cashier_bot"},
 		{"name": "give 110 credits", "do": func() -> void: GameState.add_credits(110)},
 		{"name": "walk over the old soda pad spot", "goto": soda_pad},
@@ -58,12 +58,14 @@ func _ready() -> void:
 			_wait += get_physics_process_delta_time()
 			return _wait > 1.5 and GameState.credits == 150},
 		{"name": "top up 60 credits", "do": func() -> void: GameState.add_credits(60)},
-		{"name": "the buy card shows an enabled Buy button", "until": func() -> bool:
-			var b := hud.buy_card.find_child("Buy_cashier_bot", true, false) as Button
-			return hud.buy_card.visible and b != null and not b.disabled},
+		{"name": "open Upgrades", "do": func() -> void: hud.upgrades_menu.open()},
+		{"name": "Upgrades shows an enabled Buy button", "until": func() -> bool:
+			var b := hud.upgrades_menu.find_child("Buy_cashier_bot", true, false) as Button
+			return hud.upgrades_menu.is_open() and b != null and not b.disabled},
 		{"name": "tap Buy", "do": func() -> void:
 			_paid_from = GameState.credits - director.price_of(director.current_entry())
-			(hud.buy_card.find_child("Buy_cashier_bot", true, false) as Button).pressed.emit()},
+			(hud.upgrades_menu.find_child("Buy_cashier_bot", true, false) as Button).pressed.emit()},
+		{"name": "the menu closes to show it off", "until": func() -> bool: return not hud.upgrades_menu.is_open()},
 		{"name": "Cashier-bot hired, change kept", "until": func() -> bool: return GameState.is_unlocked("cashier_bot") and GameState.credits == _paid_from},
 		{"name": "tables offered next", "until": func() -> bool: return director.current_entry().get("id", "") == "tables_1"},
 		{"name": "debug-buy tables 1-2", "do": func() -> void: EventBus.debug_unlock_next_requested.emit()},

@@ -362,6 +362,7 @@ uniform vec4 rim_color : source_color = vec4(1.0, 0.96, 0.88, 1.0);
 uniform float rim_strength = 0.28;
 uniform float saturation = 1.22;
 uniform float shade = 0.5;        // how bright the shaded side stays
+uniform float light_gain = 1.0;   // the web renderer lights more strongly
 void fragment() {
 	vec3 c = texture(albedo_tex, UV).rgb;
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
@@ -374,7 +375,7 @@ void fragment() {
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
 	float band = smoothstep(-0.05, 0.3, ndl) * ATTENUATION;
-	DIFFUSE_LIGHT += LIGHT_COLOR * mix(shade, 1.0, band) * (1.0 / PI);
+	DIFFUSE_LIGHT += LIGHT_COLOR * mix(shade, 1.0, band) * (light_gain / PI);
 }
 """
 const OUTLINE_SHADER := """
@@ -399,6 +400,9 @@ void fragment() {
 """
 ## Edges sharper than this stay crisp when smoothing.
 const SMOOTH_ANGLE_DEG := 55.0
+## Character light gain under the Compatibility renderer (web), on top of
+## Perf's dimmer sun, so characters don't wash out there.
+const COMPAT_LIGHT_GAIN := 0.55
 const OUTLINE_META := &"char_outline"
 static var _char_shader: Shader
 static var _outline_mat: ShaderMaterial
@@ -415,6 +419,8 @@ static func character_material(tex: Texture2D) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _char_shader
 	m.set_shader_parameter("albedo_tex", tex)
+	if Perf.is_compatibility():
+		m.set_shader_parameter("light_gain", COMPAT_LIGHT_GAIN)
 	_char_mats[tex] = m
 	return m
 

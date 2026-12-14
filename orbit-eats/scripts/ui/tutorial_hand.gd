@@ -1,11 +1,15 @@
 class_name TutorialHand
 extends Control
-## Tutorial step 1: a cartoon hand that presses and drags across the lower
-## screen to show "drag anywhere to move".
+## A cartoon tutorial hand. Step 1: it presses and drags across the lower
+## screen to show "drag anywhere to move". With `tap_target` set it taps
+## that button instead (the "buy" step: tap Upgrades).
 
 const LOOP := 2.2
+const TAP_LOOP := 1.2
 
 var _t: float = 0.0
+## A button to tap on; null for the drag gesture.
+var tap_target: Control
 
 
 func _ready() -> void:
@@ -14,11 +18,18 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_t = fmod(_t + delta, LOOP)
+	_t = fmod(_t + delta, TAP_LOOP if _tapping() else LOOP)
 	queue_redraw()
 
 
+func _tapping() -> bool:
+	return tap_target != null and is_instance_valid(tap_target) and tap_target.is_visible_in_tree()
+
+
 func _draw() -> void:
+	if _tapping():
+		_draw_tap()
+		return
 	var p := _t / LOOP
 	var start := Vector2(size.x * 0.5, size.y * 0.72)
 	var end := start + Vector2(size.x * 0.22, -size.y * 0.06)
@@ -33,7 +44,29 @@ func _draw() -> void:
 	if pressed:
 		draw_line(start, tip, Color(1, 1, 1, 0.6 * alpha), 10, true)
 		draw_circle(tip, 46, Color(1, 0.956863, 0.878431, 0.8 * alpha))
-	# the hand (pointing finger), drawn just below the fingertip
+	_draw_hand(tip, pressed, alpha)
+
+
+## Taps the middle of `tap_target`: the finger dips, a ring ripples out.
+func _draw_tap() -> void:
+	var p := _t / TAP_LOOP
+	var r := tap_target.get_global_rect()
+	var spot := r.get_center() - get_global_rect().position + Vector2(0, -6)
+	var pressed := p > 0.25 and p < 0.5
+	# Down onto the button (0-0.25), held (0.25-0.5), back up (0.5-1).
+	var lift := 0.0
+	if p < 0.25:
+		lift = 30.0 * (1.0 - p / 0.25)
+	elif p >= 0.5:
+		lift = 30.0 * (p - 0.5) / 0.5
+	if p >= 0.25:
+		var ring := clampf((p - 0.25) / 0.6, 0.0, 1.0)
+		draw_arc(spot, 30.0 + ring * 70.0, 0, TAU, 48, Color(1, 1, 1, 0.8 * (1.0 - ring)), 8, true)
+	_draw_hand(spot + Vector2(0, -lift), pressed, 1.0)
+
+
+## The hand (a pointing finger), drawn just below the fingertip at `tip`.
+func _draw_hand(tip: Vector2, pressed: bool, alpha: float) -> void:
 	var s := 1.0 if pressed else 1.1
 	var glove := Color(1, 1, 1, alpha)
 	var outline := Color(0.168627, 0.176471, 0.258824, alpha)

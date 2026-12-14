@@ -1,12 +1,17 @@
 extends Node
 ## Weekly Events: one rotating challenge per week (global.json
-## "weekly_events"), each on a planet with a modifier ("Double VIPs", "A rush
-## every 3 minutes"...) and a goal. Finishing the goal earns a limited-time
-## cosmetic — only obtainable that week. Weeks start on Monday 00:00 UTC.
+## "weekly_events"), each with a modifier ("Double VIPs", "A rush every 3
+## minutes"...) and a goal. Finishing the goal earns a limited-time cosmetic
+## — only obtainable that week — handed out at once. Weeks start on Monday
+## 00:00 UTC.
 ##
-## The modifier only applies while playing on the event's planet. Progress
-## lives in GameState.weekly = {"week", "progress", "claimed"} and resets
-## when a new week starts.
+## Planets are one-way, so an event runs on whatever planet the player is
+## on. Its "planet" is the one it was tuned for: "earn" targets scale by
+## "earn_growth" per planet from there, and a goal that needs something the
+## current planet lacks (Credit meteors, hot food) uses the event's
+## "alt_goal" instead. Modifiers for missing mechanics simply do nothing.
+## Progress lives in GameState.weekly = {"week", "progress", "claimed"} and
+## resets when a new week starts.
 
 signal progress_changed(progress: int, target: int)
 signal completed(event: Dictionary)
@@ -72,7 +77,56 @@ func progress() -> int:
 
 
 func target() -> int:
-	return int(current().get("goal", {}).get("target", 1))
+	return int(goal().get("target", 1))
+
+
+## This week's goal as it applies on the current planet: {"type", "target"}.
+func goal(ev: Dictionary = {}) -> Dictionary:
+	if ev.is_empty():
+		ev = current()
+	var g: Dictionary = ev.get("goal", {})
+	if not _goal_works_here(str(g.get("type", ""))):
+		g = ev.get("alt_goal", {"type": "serve", "target": 150})
+	g = g.duplicate()
+	if str(g.get("type", "")) == "earn":
+		var ids := BalanceDB.planet_ids()
+		var steps := ids.find(GameState.current_planet) - ids.find(str(ev.get("planet", GameState.current_planet)))
+		var t := float(g.get("target", 1)) * pow(float(_cfg().get("earn_growth", 4.0)), steps)
+		g["target"] = _round_nice(t)
+	return g
+
+
+## Can this kind of goal be worked on the current planet?
+func _goal_works_here(goal_type: String) -> bool:
+	match goal_type:
+		"meteors":
+			return (BalanceDB.get_planet_value("rush", {}) as Dictionary).has("meteors")
+		"toasty":
+			return _has_hot_food()
+	return true
+
+
+func _has_hot_food() -> bool:
+	var tw: Dictionary = BalanceDB.get_planet_value("twists", {})
+	return str(tw.get("new", "")) == "hot_food" or str(tw.get("returning", "")) == "hot_food"
+
+
+## Does this modifier do anything on the current planet?
+func _modifier_works_here(key: String) -> bool:
+	match key:
+		"rush_interval":
+			return not (BalanceDB.get_planet_value("rush", {}) as Dictionary).is_empty()
+		"warmth_multiplier":
+			return _has_hot_food()
+	return true
+
+
+## Two significant figures (a scaled 3,200,000 rather than 3,276,800).
+static func _round_nice(x: float) -> int:
+	if x < 100.0:
+		return maxi(1, roundi(x))
+	var mag := pow(10.0, floorf(log(x) / log(10.0)) - 1.0)
+	return roundi(roundf(x / mag) * mag)
 
 
 func is_complete() -> bool:
@@ -87,13 +141,12 @@ func can_claim() -> bool:
 	return is_complete() and not is_claimed()
 
 
-## Playing on this week's event planet right now?
+## Is an event running here? (Every planet joins in: travel is one-way.)
 func is_active_here() -> bool:
-	var ev := current()
-	return not ev.is_empty() and str(ev.get("planet", "")) == GameState.current_planet
+	return not current().is_empty()
 
 
-## A modifier value while on the event planet, else `default`.
+## This week's modifier value, else `default`.
 func modifier(key: String, default: Variant) -> Variant:
 	if not is_active_here():
 		return default
@@ -131,9 +184,9 @@ func _on_customer_served(species_id: String, amount: int) -> void:
 func _count(goal_type: String, amount: int) -> void:
 	if not is_active_here() or amount <= 0:
 		return
-	var ev := current()
-	if str(ev.get("goal", {}).get("type", "")) != goal_type or is_complete():
+	if str(goal().get("type", "")) != goal_type or is_complete():
 		return
+	var ev := current()
 	var st := _state()
 	st["progress"] = mini(int(st.get("progress", 0)) + amount, target())
 	progress_changed.emit(int(st["progress"]), target())
@@ -151,6 +204,8 @@ func modifier_text(ev: Dictionary = {}) -> String:
 	var parts: Array[String] = []
 	var mods: Dictionary = ev.get("modifiers", {})
 	for key: String in mods:
+		if not _modifier_works_here(key):
+			continue
 		var v := float(mods[key])
 		match key:
 			"vip_weight":
@@ -169,9 +224,9 @@ func modifier_text(ev: Dictionary = {}) -> String:
 func goal_text(ev: Dictionary = {}) -> String:
 	if ev.is_empty():
 		ev = current()
-	var goal: Dictionary = ev.get("goal", {})
-	var t := int(goal.get("target", 0))
-	match str(goal.get("type", "")):
+	var g := goal(ev)
+	var t := int(g.get("target", 0))
+	match str(g.get("type", "")):
 		"vip":
 			return "Serve %d VIPs" % t
 		"serve":
@@ -186,7 +241,7 @@ func goal_text(ev: Dictionary = {}) -> String:
 
 
 func progress_text() -> String:
-	if str(current().get("goal", {}).get("type", "")) == "earn":
+	if str(goal().get("type", "")) == "earn":
 		return "%s / %s" % [MenuPanel.money(progress()), MenuPanel.money(target())]
 	return "%d / %d" % [progress(), target()]
 

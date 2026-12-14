@@ -95,12 +95,29 @@ func _on_body_entered(body: Node3D) -> void:
 
 
 func _on_body_exited(body: Node3D) -> void:
+	if not is_instance_valid(body):
+		_forget_freed()  # a carrier freed while standing in the zone
+		return
 	if not carriers.has(body):
 		return
 	carriers.erase(body)
 	_timers.erase(body)
 	_update_marker()
 	carrier_exited.emit(body)
+
+
+## Drops carriers that were freed while inside (no exit to match them).
+func _forget_freed() -> void:
+	# Rebuilt rather than erased: a typed array refuses freed objects.
+	var kept: Array[Node3D] = []
+	for c in carriers:
+		if is_instance_valid(c):
+			kept.append(c)
+	carriers = kept
+	for k in _timers.keys():
+		if not is_instance_valid(k):
+			_timers.erase(k)
+	_update_marker()
 
 
 func _update_marker() -> void:
@@ -113,10 +130,9 @@ func _set_marker_color(c: Color) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not carriers.all(func(c: Variant) -> bool: return is_instance_valid(c)):
+		_forget_freed()
 	for c in carriers.duplicate():
-		if not is_instance_valid(c):
-			carriers.erase(c)
-			continue
 		var interval := maxf(0.02, float(c.get("pickup_time")))
 		_timers[c] += delta
 		while _timers[c] >= interval:

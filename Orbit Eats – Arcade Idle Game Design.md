@@ -472,7 +472,7 @@ Once players finish Planet Four, they need a reason to keep coming back until th
 
 ### Weekly Events
 
-- Rotating weekly challenges on a past planet with a modifier ("Double VIPs", "Eruptions every 3 min"), with limited-time cosmetics as rewards.
+- Rotating weekly challenges with a modifier ("Double VIPs", "Eruptions every 3 min") and limited-time cosmetics as rewards. Travel is one-way, so each event runs on whatever planet the player is on, with its goal adapted to that planet.
 
 ### Planet Roadmap
 
@@ -527,19 +527,18 @@ The target from tapping the icon to playing is under 8 seconds for returning pla
 - **Top centre:** Current goal hint ("Unlock the Soda Machine ₡150") with a progress bar.
 - **Top right:** Settings gear.
 - **Right side:** Boost button (rewarded ad: ×2 earnings for 2 min) with a countdown when active.
-- **Bottom bar:** Codex, Upgrades, Quests and Shop buttons. Each shows a red dot badge when something is new.
+- **Bottom bar:** Upgrades, Quests and Shop buttons. Upgrades shows a gold count of what can be bought right now (and bounces when something new is affordable); the others show a dot when something is new.
 - **Floating joystick:** Appears wherever the thumb touches the lower 60% of the screen.
 
 ### Menus and Screens
 
 | Screen | Purpose | Key contents |
 | --- | --- | --- |
-| Upgrades | Captain upgrades | Speed, carry capacity and pickup time, with costs |
+| Upgrades | Everything to buy | New unlocks for the diner, station levels (×1 / ×10 / Max), Galactic Franchise, Captain Gear, captain and robot upgrades |
 | Codex | Alien collection | Grid of species cards (locked ones are silhouettes) and progress rewards |
 | Quests | Daily tasks | 3 daily quests, the 7-day login track and the reset timer |
 | Shop | Purchases | Remove Ads, starter bundle and cosmetics |
 | Wardrobe | Customization | Captain outfits and robot skins |
-| Galaxy Map | Planet travel | Visited planets, the current planet and locked future planets |
 | Settings | Options | Music, SFX, haptics, notifications, language, restore purchases, privacy policy, credits |
 | Pause | Quick menu | Resume, Settings, and a "Your diner keeps earning while you're away" note |
 
@@ -550,6 +549,8 @@ The target from tapping the icon to playing is under 8 seconds for returning pla
 3. An interstitial ad slot appears here (skipped if Remove Ads was purchased).
 4. The new planet's intro card appears, with its name and movement twist ("Ice Planet: watch your step!").
 5. A one-step mini tutorial teaches the new twist.
+
+Travel is one-way: there is no flying back to earlier planets. Franchise Mode (opened from Upgrades) restarts the loop from the Moon.
 
 Previous planets keep earning offline at 50% of their final rate. This rewards progress and pulls players forward.
 

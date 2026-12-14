@@ -1,9 +1,10 @@
 extends Node
-## Headless test for Weekly Events: the weekly rotation, modifiers that only
-## apply on the event planet (Double VIPs, faster customers, bigger orders,
-## warmer food, fixed-timer rushes), goal progress of each kind, completing
-## and claiming the limited-time cosmetic, the weekly reset, saving, and the
-## HUD pill (finished events pay out at once: there is no Galaxy Map).
+## Headless test for Weekly Events: the weekly rotation, events running on
+## every planet (travel is one-way), modifiers (Double VIPs, faster
+## customers, bigger orders, warmer food, fixed-timer rushes), goals adapted
+## to the planet (scaled "earn" targets, a serve goal where meteors or hot
+## food are missing), goal progress of each kind, the limited-time cosmetic
+## handed out on completion, the weekly reset, saving, and the HUD pill.
 ## Run: godot --headless --path . res://tests/weekly_test.tscn [-- --shots=<dir>]
 
 const MOON := preload("res://scenes/planets/moon.tscn")
@@ -83,13 +84,13 @@ func _run() -> void:
 	_go_to_event("double_vips")
 	check(WeeklyEvents.is_active_here() and is_equal_approx(float(WeeklyEvents.modifier("vip_weight", 1.0)), 2.0), "on the Moon, Double VIPs is active")
 	GameState.switch_planet("ice")
-	check(not WeeklyEvents.is_active_here() and is_equal_approx(float(WeeklyEvents.modifier("vip_weight", 1.0)), 1.0), "…and has no effect on other planets")
-	EventBus.customer_served.emit("vip", 100)
-	check(WeeklyEvents.progress() == 0, "serving elsewhere doesn't count")
+	check(WeeklyEvents.is_active_here() and is_equal_approx(float(WeeklyEvents.modifier("vip_weight", 1.0)), 2.0), "…and on Frostbite too (planets are one-way)")
+	EventBus.customer_served.emit("yeti_chef", 100)
+	check(WeeklyEvents.progress() == 1, "Frostbite's VIP (the Yeti Chef) counts")
 	GameState.switch_planet("moon")
 	EventBus.customer_served.emit("vip", 100)
 	EventBus.customer_served.emit("blorp", 10)
-	check(WeeklyEvents.progress() == 1 and WeeklyEvents.target() == 15, "serving a VIP on the Moon counts (1/15); other aliens don't")
+	check(WeeklyEvents.progress() == 2 and WeeklyEvents.target() == 15, "a VIP on the Moon counts (2/15); other aliens don't")
 	var done := [false]
 	WeeklyEvents.completed.connect(func(_ev: Dictionary) -> void: done[0] = true, CONNECT_ONE_SHOT)
 	for i in 20:
@@ -129,6 +130,21 @@ func _run() -> void:
 	_go_to_event("rush_hour")
 	GameState.switch_planet("moon")
 	check(is_equal_approx(float(WeeklyEvents.modifier("spawn_multiplier", 1.0)), 0.7) and WeeklyEvents.modifier_text().contains("faster"), "Rush Hour: customers arrive faster")
+
+	# --- Goals adapt to the planet ---
+	_go_to_event("big_spenders")
+	check(WeeklyEvents.target() == 50000 and WeeklyEvents.goal_text().contains("50"), "Big Spenders on the Moon: the Gas Giant's 800K target scales down to 50K")
+	GameState.switch_planet("lava")
+	check(WeeklyEvents.target() == 3200000, "…and up to 3.2M on Magma Market")
+	_go_to_event("eruption_frenzy")
+	check(WeeklyEvents.goal().get("type") == "meteors", "Eruption Frenzy on Magma Market: grab meteors")
+	GameState.switch_planet("moon")
+	check(WeeklyEvents.goal().get("type") == "serve" and WeeklyEvents.target() == 250 and WeeklyEvents.goal_text().contains("Serve 250"), "on the Moon (no meteors) it's a serve goal instead")
+	check(not WeeklyEvents.modifier_text().contains("rush"), "and the Moon has no rushes, so the rush timer isn't advertised")
+	_go_to_event("toasty_week")
+	GameState.switch_planet("lava")
+	check(WeeklyEvents.goal().get("type") == "serve" and WeeklyEvents.target() == 150 and not WeeklyEvents.modifier_text().contains("warm"), "Toasty Week on Magma Market (no hot food): serve 150 instead")
+	GameState.switch_planet("moon")
 
 	# --- In the game ---
 	_go_to_event("double_vips")

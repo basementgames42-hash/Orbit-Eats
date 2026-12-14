@@ -46,7 +46,11 @@ var _vip_bonus: int = 0
 var _tutorial_text: String = ""
 var _tutorial_hand: bool = false
 var _vip_tween: Tween
-var buy_card: BuyCard
+var _buy_keys: Dictionary = {}   # what the Upgrades menu can buy right now
+var _buy_dirty: bool = true
+var _buy_pulse_cd: float = 0.0
+var _upgrades_count: Label
+const BUY_PULSE_COOLDOWN := 20.0
 var crate_button: Button
 var _crate_tag: Label
 var _crate_pulse: Tween
@@ -116,11 +120,11 @@ func _ready() -> void:
 	_setup_menus()
 	_setup_debug()
 	_setup_welcome()
-	_setup_buy_card()
+	_setup_upgrades_count()
 	_setup_crate_button()
 	_setup_chef_rank()
 	_setup_planet_bar()
-	joystick.blockers = [%BottomBar, %Gear, %Help, %BoostButton, %VipOffer, %LaunchButton, debug_button, debug_panel, buy_card, $Goal, crate_button, planet_bar] as Array[Control]
+	joystick.blockers = [%BottomBar, %Gear, %Help, %BoostButton, %VipOffer, %LaunchButton, debug_button, debug_panel, $Goal, crate_button, planet_bar] as Array[Control]
 	_setup_weekly()
 	_update_travel_buttons()
 	_update_ad_buttons()
@@ -192,7 +196,10 @@ func _on_title_tapped() -> void:
 func _show_tutorial(text: String, show_hand: bool) -> void:
 	%TutorialLabel.text = text
 	_tutorial_text = text
-	_tutorial_hand = show_hand
+	# The "buy" step: the hand taps the Upgrades button.
+	var tap_upgrades := GameState.tutorial_step == "buy" and not text.is_empty()
+	(tutorial_hand as TutorialHand).tap_target = %UpgradesButton if tap_upgrades else null
+	_tutorial_hand = show_hand or tap_upgrades
 	_update_tutorial_visibility()
 	tutorial_panel.pivot_offset = tutorial_panel.size * 0.5
 	tutorial_panel.scale = Vector2.ONE * 0.8
@@ -399,13 +406,14 @@ func _back_pressed() -> void:
 
 
 func _update_badges() -> void:
+	_buy_dirty = true
 	if not GameState.tutorial_done:
 		# The tutorial wants eyes on the grill and counter, not on red dots.
-		for b in [%Help, %UpgradesButton, %ShopButton, %QuestsButton]:
+		for b in [%Help, %ShopButton, %QuestsButton]:
 			b.get_node("Badge").visible = false
 		return
 	_set_badge(%Help.get_node("Badge"), not GameState.codex_new.is_empty() or not GameState.field_manual_new.is_empty())
-	_set_badge(%UpgradesButton.get_node("Badge"), GameState.any_upgrade_affordable())
+	_buy_dirty = true
 	_set_badge(%ShopButton.get_node("Badge"), not GameState.hints_seen.has("shop_opened"))
 	_set_badge(%QuestsButton.get_node("Badge"), Daily.has_claimable())
 
@@ -510,6 +518,7 @@ func _pulse_launch_button() -> void:
 
 var _cinematic: bool = false
 var _caption: Label
+var _caption_tween: Tween
 
 
 ## During a cutscene every HUD element fades away (and stops taking input);
@@ -550,9 +559,13 @@ func show_caption(text: String) -> void:
 	_caption.pivot_offset = _caption.size * Vector2(0.5, 0.5)
 	_caption.scale = Vector2.ONE * 1.8
 	_caption.modulate.a = 1.0
+	if _caption_tween:
+		_caption_tween.kill()
+	# Pops in, holds (a countdown number stays until the next one), fades.
 	var tw := _caption.create_tween()
+	_caption_tween = tw
 	tw.tween_property(_caption, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(0.12)
+	tw.tween_interval(0.65 if text.length() <= 3 else 0.9)
 	tw.tween_property(_caption, "modulate:a", 0.0, 0.2)
 
 
@@ -1142,6 +1155,9 @@ func _update_tutorial_visibility() -> void:
 
 func _process(delta: float) -> void:
 	_update_tutorial_visibility()
+	_buy_pulse_cd = maxf(0.0, _buy_pulse_cd - delta)
+	if _buy_dirty:
+		_update_upgrades_count()
 	if %RushPill.visible and Engine.get_process_frames() % 20 == 0:
 		_update_rush_pill()
 	if Economy.boost_seconds_left() > 0 and Engine.get_process_frames() % 15 == 0:
@@ -1259,25 +1275,81 @@ func _update_weekly_pill() -> void:
 	_weekly_label.text = "%s  %s" % [ev.get("name", ""), WeeklyEvents.progress_text()]
 
 
-# --- Buy card -----------------------------------------------------------------
+# --- Upgrades count -----------------------------------------------------------
 
-## The pop-up buy card (unlocks and station levels; no floor pads), drawn
-## under the menus. Tapping the goal bar opens it.
-func _setup_buy_card() -> void:
-	buy_card = BuyCard.new()
-	add_child(buy_card)
-	move_child(buy_card, %BottomBar.get_index() + 1)
+## Everything is bought in the Upgrades menu (new unlocks, station levels,
+## captain and robots). Its button carries a gold count of what can be
+## bought right now, and bounces (with a pop) when something new becomes
+## affordable, at most every BUY_PULSE_COOLDOWN seconds. Tapping the goal
+## bar opens the menu too.
+func _setup_upgrades_count() -> void:
+	var badge := %UpgradesButton.get_node("Badge") as Control
+	badge.offset_left = -56.0
+	badge.offset_right = -6.0
+	badge.offset_top = 4.0
+	badge.offset_bottom = 54.0
+	_upgrades_count = Label.new()
+	_upgrades_count.name = "Count"
+	_upgrades_count.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_upgrades_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_upgrades_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_upgrades_count.add_theme_font_size_override("font_size", 28)
+	_upgrades_count.add_theme_color_override("font_color", Color("#2B2D42"))
+	_upgrades_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(_upgrades_count)
+	for sig: Signal in [EventBus.credits_changed, EventBus.unlock_purchased, EventBus.station_upgraded,
+			EventBus.franchise_changed]:
+		sig.connect(func(_a: Variant = null, _b: Variant = null) -> void: _buy_dirty = true)
+	_watch_director.call_deferred()
 	var goal: Control = $Goal
 	goal.mouse_filter = Control.MOUSE_FILTER_STOP
 	goal.gui_input.connect(func(event: InputEvent) -> void:
 		var tapped: bool = (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed)
 		if tapped:
 			goal.accept_event()
-			if buy_card.is_expanded():
-				buy_card.collapse()
-			else:
-				EventBus.sfx_requested.emit("popup")
-				buy_card.expand(true))
+			open_menu(upgrades_menu))
+
+
+func _watch_director() -> void:
+	var director := get_tree().get_first_node_in_group("unlock_director") as UnlockDirector
+	if director:
+		director.offers_changed.connect(func() -> void: _buy_dirty = true)
+	_buy_dirty = true
+
+
+## How many things the Upgrades menu can buy right now.
+func upgrades_count() -> int:
+	return _buy_keys.size()
+
+
+func _update_upgrades_count() -> void:
+	_buy_dirty = false
+	var director := get_tree().get_first_node_in_group("unlock_director") as UnlockDirector
+	var keys := UpgradesMenu.affordable_keys(director)
+	var fresh := false
+	for k in keys:
+		if not _buy_keys.has(k):
+			fresh = true
+	_buy_keys = keys
+	# During the tutorial the count only shows at its "buy" step.
+	var may_show := GameState.tutorial_done or GameState.tutorial_step == "buy"
+	var badge := %UpgradesButton.get_node("Badge") as Control
+	_set_badge(badge, may_show and not keys.is_empty())
+	_upgrades_count.text = str(keys.size()) if keys.size() < 100 else "99+"
+	if fresh and may_show and _buy_pulse_cd <= 0.0 and not any_menu_open():
+		_buy_pulse_cd = BUY_PULSE_COOLDOWN
+		EventBus.sfx_requested.emit("popup")
+		_pulse_upgrades_button()
+
+
+## The Upgrades button bounces twice: something new can be bought.
+func _pulse_upgrades_button() -> void:
+	var b: Button = %UpgradesButton
+	b.pivot_offset = b.size * 0.5
+	var tw := b.create_tween()
+	for i in 2:
+		tw.tween_property(b, "scale", Vector2.ONE * 1.12, 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(b, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 # --- Daily crate button -----------------------------------------------------------

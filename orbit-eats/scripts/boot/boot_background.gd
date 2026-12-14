@@ -172,8 +172,7 @@ func _ready() -> void:
 func _on_resized() -> void:
 	if _mat and size.x > 0.0:
 		_mat.set_shader_parameter("aspect", size.y / size.x)
-	if _diner:
-		_diner.size = size
+	# _diner is anchored to fill this control, so it follows on its own.
 
 
 func _process(delta: float) -> void:

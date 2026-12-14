@@ -1,7 +1,7 @@
 class_name UnlockDirector
 extends Node3D
 ## Walks the planet's unlock_order and keeps the HUD goal hint up to date.
-## Unlocks are bought from the HUD's buy card (BuyCard), never by walking:
+## Unlocks are bought from the Upgrades menu (UpgradesMenu), never by walking:
 ## `offers()` lists what can be bought right now (the next unlock in the
 ## chain plus any side unlocks) and `buy(id)` pays for one.
 ## Optional "side_unlocks" (e.g. the Cook-bot) become available once their
@@ -96,7 +96,7 @@ func price_of(entry: Dictionary) -> int:
 
 
 ## True when this fuel level is bought by standing on its floor pad (so the
-## buy card leaves it out).
+## Upgrades menu leaves it out).
 func has_fuel_pad(entry: Dictionary) -> bool:
 	return _fuel_pads.has(str(entry.get("id", "")))
 
@@ -190,7 +190,7 @@ func _advance() -> void:
 	elif not _current.is_empty() and bool(_current.get("completes_planet", false)) and not _unowned_extras().is_empty():
 		# Finishing the planet comes last: every side unlock first.
 		_waiting_for_extras = true
-		EventBus.onboarding_hint.emit("finish_extras", "Almost there! Buy every upgrade on the buy card, then the last rocket fuel goes on sale.")
+		EventBus.onboarding_hint.emit("finish_extras", "Almost there! Buy everything under New for your diner in Upgrades, then the last rocket fuel goes on sale.")
 	_update_goal()
 	_refresh_fuel_pads()
 	offers_changed.emit()

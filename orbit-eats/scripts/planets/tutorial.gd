@@ -87,7 +87,7 @@ func _announce() -> void:
 			# While saving up, the goal bar (with its progress) says what to
 			# earn; the big box comes back once it can be bought.
 			if GameState.credits >= cost:
-				text = "Tap Buy on the card to get the %s" % entry_name
+				text = "Tap Upgrades and buy the %s" % entry_name
 	EventBus.tutorial_instruction.emit(text, step == "move")
 
 

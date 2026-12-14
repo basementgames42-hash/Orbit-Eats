@@ -279,7 +279,7 @@ func _run() -> void:
 	await _seconds(1.0)
 	await _place(spot)
 	await _frames(3)
-	check(GameState.credits >= credits_before + meteors.meteor_value() and not meteors.meteors.has(mine), "grabbing a Credit meteor pays out")
+	check(GameState.credits >= credits_before + meteors.meteor_value() and (not is_instance_valid(mine) or not meteors.meteors.has(mine)), "grabbing a Credit meteor pays out")
 	await _shot("lava_eruption")
 	await _seconds(2.5)
 	check(not Economy.rush_active, "the Eruption ends")

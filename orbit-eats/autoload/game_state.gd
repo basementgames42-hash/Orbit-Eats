@@ -946,29 +946,6 @@ func buy_robot_upgrade(staff_id: String) -> bool:
 	return true
 
 
-## True if any captain, robot or station upgrade is affordable right now, or
-## a gear item can level up (HUD badge).
-func any_upgrade_affordable() -> bool:
-	if Gear.any_level_up():
-		return true
-	var gate: String = BalanceDB.get_planet_value("station_upgrades_after", "")
-	if gate.is_empty() or is_unlocked(gate):
-		for st: Dictionary in BalanceDB.get_planet_value("stations", []):
-			if is_unlocked(st["id"]) and station_level(st["id"]) < station_max_level() \
-					and int(station_upgrade_quote(st["id"], 1)["cost"]) <= credits:
-				return true
-	for stat: String in captain_levels:
-		var c := captain_upgrade_cost(stat)
-		if c >= 0 and c <= credits:
-			return true
-	for s: Dictionary in BalanceDB.get_planet_value("staff", []):
-		if is_unlocked(s["id"]):
-			var c := robot_upgrade_cost(s["id"])
-			if c >= 0 and c <= credits:
-				return true
-	return false
-
-
 # --- Privacy ---------------------------------------------------------------
 
 func needs_consent() -> bool:

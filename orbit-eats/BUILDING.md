@@ -1,6 +1,6 @@
 # Building Orbit Eats
 
-Godot 4.7 (`D:\Godot\Godot_v4.7-stable_win64_console.exe`). Export presets live in
+Godot 4.7 (the tools default to `D:\Godot\Godot_v4.7-stable_win64_console.exe`; set the `GODOT` environment variable if yours is elsewhere). Export presets live in
 `export_presets.cfg`; builds go to `../build/` (outside the project).
 
 ## Web (play-test on an iPhone in Safari)

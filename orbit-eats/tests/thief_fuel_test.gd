@@ -87,10 +87,8 @@ func _run() -> void:
 	await get_tree().process_frame
 	check(director.current_entry().get("id", "") == "fuel_1", "fuel 1 goes on sale once the stations are levelled")
 	check(pad1.visible and pad1.cost == director.price_of(director.current_entry()), "its circle appears on the floor by the rocket")
-	var card := moon.find_child("BuyCard", true, false)
-	if card:
-		GameState.credits = 1000000
-		check(not card.items().any(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("fuel")), "fuel isn't on the buy card (the circle sells it)")
+	GameState.credits = 1000000
+	check(not UpgradesMenu.affordable_keys(director).keys().any(func(k: String) -> bool: return k.begins_with("unlock:fuel")), "fuel isn't sold in Upgrades (the circle sells it)")
 	GameState.credits = 1000000
 	cap.global_position = pad1.global_position
 	await _until(func() -> bool: return GameState.is_unlocked("fuel_1"), 6.0)

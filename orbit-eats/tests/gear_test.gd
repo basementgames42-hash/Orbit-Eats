@@ -170,7 +170,7 @@ func _run() -> void:
 	Gear.grant("jet_boots")
 	await _frames(2)
 	check(hud.gear_menu.find_child("LevelUp_jet_boots", true, false) != null, "a spare copy shows Level up")
-	check(GameState.any_upgrade_affordable(), "…and badges the Upgrades button")
+	check(UpgradesMenu.affordable_keys(null).has("gear"), "…and counts on the Upgrades button")
 	hud.gear_menu.close()
 
 	# --- Onboarding hints ---

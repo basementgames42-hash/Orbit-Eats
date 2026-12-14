@@ -1,7 +1,8 @@
 extends Node
 ## Developer screenshots for checking visuals (not part of the test suite):
 ##   godot --path . --rendering-method gl_compatibility res://tests/dev_shots.tscn -- --shots=<dir> [--only=a,b] [--scale3d=0.67] [--raw]
-## Saves 540×960 PNGs of each planet mid-game, menus and the crate reveal.
+## Saves 540×960 PNGs of each planet mid-game, menus and the crate reveal
+## (and, with --only=launch, the rocket launch countdown).
 ## The view uses the project's anti-aliasing; --scale3d draws the 3D at a
 ## lower resolution like phones and the web build do (see Perf), and --raw
 ## keeps the full 1080×1920 image so jagged edges aren't hidden by the
@@ -60,6 +61,8 @@ func _ready() -> void:
 		await _crate()
 	if _want("boot"):
 		await _boot()
+	if only.has("launch"):  # only on request: it ends by leaving the planet
+		await _launch()
 	print("DEV SHOTS DONE")
 	get_tree().quit(0)
 
@@ -160,10 +163,11 @@ func _menus() -> void:
 	await _load("moon")
 	var hud: HUD = scene.get_node("HUD")
 	await _seconds(1.0)
-	hud.buy_card.expand(true)
-	await _seconds(0.6)
+	hud.open_menu(hud.upgrades_menu)
+	await _seconds(1.0)
 	await _capture("buy_card")
-	hud.buy_card.collapse()
+	hud.upgrades_menu.close()
+	await _seconds(0.3)
 	(hud.get_node("%Help") as Button).pressed.emit()
 	await _seconds(1.0)
 	await _capture("menu_help")
@@ -202,6 +206,20 @@ func _crate() -> void:
 	await _capture("crate_3_burst")
 	await _seconds(1.4)
 	await _capture("crate_4_reward")
+
+
+## The rocket launch: boarding, the 3-2-1 countdown and lift-off, a frame
+## every half second (launch_00 … launch_11).
+func _launch() -> void:
+	_setup_state("moon")
+	await _load("moon")
+	for e: Dictionary in BalanceDB.get_planet_value("unlock_order", []):
+		GameState.unlock_entry(e)
+	await _seconds(1.0)
+	EventBus.launch_requested.emit()
+	for i in 12:
+		await _seconds(0.5)
+		await _capture("launch_%02d" % i)
 
 
 func _boot() -> void:

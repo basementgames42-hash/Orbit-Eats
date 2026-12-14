@@ -76,7 +76,7 @@ func _run() -> void:
 	GameState.from_dict(JSON.parse_string(JSON.stringify(saved)))
 	check(GameState.chest_claimed(0) and GameState.chest_claimed(1) and GameState.chest_claimed(2), "opened chests stay opened after a save")
 
-	# --- Saving mode on the buy card ---
+	# --- Saving mode on the Upgrades count ---
 	GameState.reset()
 	GameState.tutorial_done = true
 	GameState.intros_seen["moon"] = true
@@ -84,12 +84,11 @@ func _run() -> void:
 		GameState.unlock_entry(e)
 	var director: UnlockDirector = moon.get_node("UnlockDirector")
 	director._advance()
-	var card: BuyCard = hud.buy_card
 	var price := director.price_of(director.current_entry())
-	var station_rows := func() -> int: return card.items().filter(func(r: Dictionary) -> bool: return r["kind"] == "station").size()
+	var station_keys := func() -> int: return UpgradesMenu.affordable_keys(director).keys().filter(func(k: String) -> bool: return k.begins_with("station:")).size()
 	GameState.credits = int(price * 0.3)
-	check(station_rows.call() > 0, "with little saved, station levels are on the card")
+	check(station_keys.call() > 0, "with little saved, station levels count on the Upgrades button")
 	GameState.credits = int(price * 0.7)
-	check(station_rows.call() == 0, "with most of the next unlock saved, they step aside")
+	check(station_keys.call() == 0, "with most of the next unlock saved, they step aside")
 	GameState.credits = price
-	check(card.items().front()["id"] == str(director.current_entry()["id"]), "and the unlock is on top once affordable")
+	check(UpgradesMenu.affordable_keys(director).has("unlock:" + str(director.current_entry()["id"])), "and the unlock counts once affordable")

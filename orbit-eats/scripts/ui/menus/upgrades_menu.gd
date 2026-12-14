@@ -1,7 +1,11 @@
 class_name UpgradesMenu
 extends MenuPanel
-## Captain upgrades (speed, carry capacity, pickup time) and upgrades for
-## hired robots. Costs and values all come from the balance config.
+## The one place to spend Credits: new things for the diner (the next unlock
+## and side unlocks), station levels, the Galactic Franchise, Captain Gear,
+## captain upgrades and robot upgrades. Rows look like the old buy card: a
+## title, a muted line and a coloured price button (red for new things, teal
+## for level-ups). The HUD's Upgrades button counts what can be bought now.
+## Costs and values all come from the balance config.
 
 const CAPTAIN_STATS := [
 	{"stat": "move_speed", "name": "Move speed", "fmt": "%.1f m/s"},
@@ -12,8 +16,13 @@ const CAPTAIN_STATS := [
 const EFFECT_TEXT := {"speed": "+%d%% speed", "carry": "+%d carry"}
 ## Station buy amounts: levels per press (-1 = as many as you can afford).
 const BUY_MODES := [1, 10, -1]
+const INK := Color("#2B2D42")
+const MUTED := Color("#5C6178")
+const NEW_COLOR := Color("#E63946")
+const LEVEL_COLOR := Color("#2EC4B6")
 
 var _buy_mode: int = 1
+var _group: VBoxContainer  # the card the next rows go into
 
 signal gear_requested
 
@@ -26,10 +35,13 @@ func _ready() -> void:
 
 
 func _build() -> void:
+	_group = null
+	_build_unlocks()
 	_build_stations()
 	_build_franchise_card()
 	_build_gear_card()
 	add_section("Captain")
+	_new_group()
 	var max_level := GameState.captain_max_level()
 	for s: Dictionary in CAPTAIN_STATS:
 		var stat: String = s["stat"]
@@ -39,7 +51,7 @@ func _build() -> void:
 		if level < max_level:
 			detail = "%s  →  %s" % [now, _fmt(s, GameState.captain_stat_at(stat, level + 1))]
 		_add_row("%s   Lv %d/%d" % [s["name"], level, max_level], detail,
-			GameState.captain_upgrade_cost(stat), GameState.buy_captain_upgrade.bind(stat))
+			GameState.captain_upgrade_cost(stat), GameState.buy_captain_upgrade.bind(stat), "", "Captain_" + stat)
 
 	var hired: Array[Dictionary] = []
 	for staff: Dictionary in BalanceDB.get_planet_value("staff", []):
@@ -47,9 +59,10 @@ func _build() -> void:
 			hired.append(staff)
 	add_section("Robots")
 	if hired.is_empty():
-		content.add_child(make_label("Hire robots at the charging bay to upgrade them here.", &"MutedLabel", true))
+		content.add_child(make_label("Hire robots under \"New for your diner\" to upgrade them here.", &"MutedLabel", true))
 		return
 	_add_staff_boost_row()
+	_new_group()
 	var levels: Array = BalanceDB.get_global("robot_upgrade_levels", [])
 	for staff in hired:
 		var id: String = staff["id"]
@@ -61,7 +74,91 @@ func _build() -> void:
 			var shown := roundi(value * 100.0) if next["effect"] == "speed" else roundi(value)
 			detail = "Next: " + (EFFECT_TEXT.get(next["effect"], "%d") as String) % shown
 		_add_row("%s   Lv %d/%d" % [staff.get("name", id), level, levels.size()], detail,
-			GameState.robot_upgrade_cost(id), GameState.buy_robot_upgrade.bind(id))
+			GameState.robot_upgrade_cost(id), GameState.buy_robot_upgrade.bind(id), "", "Robot_" + id)
+
+
+## The unlock director of the planet being played (null outside a planet).
+func _director() -> UnlockDirector:
+	return get_tree().get_first_node_in_group("unlock_director") as UnlockDirector
+
+
+## New things for the diner: the next unlock and any side unlocks, priced
+## even when they can't be afforded yet so the player sees what's next.
+## Buying one closes the menu so the camera can show it off. Rocket fuel
+## bought on its floor circle isn't listed.
+func _build_unlocks() -> void:
+	var director := _director()
+	if director == null:
+		return
+	var offers: Array[Dictionary] = []
+	for e: Dictionary in director.offers():
+		if not director.has_fuel_pad(e):
+			offers.append(e)
+	if offers.is_empty():
+		return
+	add_section("New for your diner")
+	_new_group()
+	for e in offers:
+		var id := str(e["id"])
+		_buy_row(str(e.get("name", id)), unlock_blurb(e), unlock_price(director, e), NEW_COLOR,
+			func() -> bool: return director.buy(id), "Buy_" + id, "", true)
+
+
+## What an unlock costs now (a fuel level partly paid on its pad costs the rest).
+static func unlock_price(director: UnlockDirector, e: Dictionary) -> int:
+	return maxi(director.price_of(e) - int(GameState.pad_paid.get(str(e["id"]), 0)), 0)
+
+
+## One line on what an unlock adds.
+static func unlock_blurb(e: Dictionary) -> String:
+	var id := str(e["id"])
+	if id == "cash_vacuum":
+		return "Collects cash for you: no more swipes"
+	if id.ends_with("_bot"):
+		return "New robot helper"
+	if id.begins_with("tables") or id.begins_with("pack"):
+		return "More seats, more customers"
+	if id.begins_with("fuel"):
+		return "Fuel for the rocket"
+	return "New for your diner"
+
+
+## What can be bought right now, as keys ("unlock:<id>", "station:<id>",
+## "captain:<stat>", "robot:<id>", "gear"), for the Upgrades button's count
+## and its "something new" pulse. With half the next unlock's price saved,
+## only unlocks count, so the button doesn't nag the player to spend the
+## savings on levels.
+static func affordable_keys(director: UnlockDirector) -> Dictionary:
+	var keys := {}
+	var credits := GameState.credits
+	if director:
+		for e: Dictionary in director.offers():
+			if not director.has_fuel_pad(e) and unlock_price(director, e) <= credits:
+				keys["unlock:" + str(e["id"])] = true
+		var next: Dictionary = director.current_entry()
+		if not next.is_empty() and not GameState.is_unlocked(str(next["id"])):
+			var price := director.price_of(next)
+			if credits < price and credits >= price / 2:
+				return keys
+	if Gear.any_level_up():
+		keys["gear"] = true
+	var gate: String = BalanceDB.get_planet_value("station_upgrades_after", "")
+	if gate.is_empty() or GameState.is_unlocked(gate):
+		for st: Dictionary in BalanceDB.get_planet_value("stations", []):
+			var id := str(st["id"])
+			if GameState.is_unlocked(id) and GameState.station_level(id) < GameState.station_max_level() \
+					and int(GameState.station_upgrade_quote(id, 1)["cost"]) <= credits:
+				keys["station:" + id] = true
+	for s: Dictionary in CAPTAIN_STATS:
+		var c := GameState.captain_upgrade_cost(s["stat"])
+		if c >= 0 and c <= credits:
+			keys["captain:" + str(s["stat"])] = true
+	for staff: Dictionary in BalanceDB.get_planet_value("staff", []):
+		if GameState.is_unlocked(staff["id"]):
+			var c := GameState.robot_upgrade_cost(staff["id"])
+			if c >= 0 and c <= credits:
+				keys["robot:" + str(staff["id"])] = true
+	return keys
 
 
 ## Captain Gear summary with a button to the Gear screen.
@@ -161,6 +258,7 @@ func _build_stations() -> void:
 			refresh())
 		modes.add_child(b)
 	content.add_child(modes)
+	_new_group()
 
 	var max_level := GameState.station_max_level()
 	for st in active:
@@ -176,7 +274,7 @@ func _build_stations() -> void:
 		var cost := int(quote["cost"]) if n > 0 else -1
 		_add_row("%s   Lv %d/%d" % [st.get("name", id), level, max_level], detail, cost,
 			func() -> bool: return GameState.buy_station_levels(id, n) > 0,
-			("+%d  " % n) if n > 1 else "")
+			("+%d  " % n) if n > 1 else "", "Station_" + id)
 
 
 static func _short(x: float) -> String:
@@ -223,28 +321,82 @@ func _fmt(s: Dictionary, value: float) -> String:
 	return (s["fmt"] as String) % value
 
 
-func _add_row(title_text: String, detail: String, cost: int, buy: Callable, prefix: String = "") -> void:
+## A level-up row (teal button) in the current group.
+func _add_row(title_text: String, detail: String, cost: int, buy: Callable, prefix: String = "", btn_name: String = "") -> void:
+	_buy_row(title_text, detail, cost, LEVEL_COLOR, buy, btn_name, prefix)
+
+
+## Starts a new card that the next rows are listed in, like the buy card.
+func _new_group() -> void:
 	var card := make_card()
+	_group = VBoxContainer.new()
+	_group.add_theme_constant_override("separation", 14)
+	card.add_child(_group)
+	content.add_child(card)
+
+
+## A buy-card row: title, a muted line and a coloured price button ("MAX"
+## when cost < 0). `closes`: close the menu after buying (new unlocks).
+func _buy_row(title_text: String, detail: String, cost: int, color: Color, buy: Callable,
+		btn_name: String = "", prefix: String = "", closes: bool = false) -> Button:
+	if _group == null:
+		_new_group()
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
-	card.add_child(row)
+	row.add_theme_constant_override("separation", 16)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_child(make_label(title_text, &"TitleLabel", true))
-	col.add_child(make_label(detail, &"MutedLabel", true))
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	col.add_theme_constant_override("separation", 0)
+	var t := make_label(title_text, &"", true)
+	t.add_theme_font_size_override("font_size", 34)
+	t.add_theme_color_override("font_color", INK)
+	col.add_child(t)
+	var s := make_label(detail, &"", true)
+	s.add_theme_font_size_override("font_size", 26)
+	s.add_theme_color_override("font_color", MUTED)
+	col.add_child(s)
 	row.add_child(col)
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(260, 110)
+	if not btn_name.is_empty():
+		btn.name = btn_name
+	btn.custom_minimum_size = Vector2(210, 84)
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.add_theme_font_size_override("font_size", 32)
+	style_buy_button(btn, color)
 	btn.set_meta("cost", cost)
 	btn.text = "MAX" if cost < 0 else prefix + money(cost)
 	btn.pressed.connect(func() -> void:
-		if buy.call():
-			EventBus.toast_requested.emit("Upgraded!")
+		if not buy.call():
+			EventBus.sfx_requested.emit("sad")
+			return
+		if closes:
+			close()
+		else:
+			EventBus.sfx_requested.emit("coin")
 			refresh())
 	row.add_child(btn)
-	content.add_child(card)
+	_group.add_child(row)
 	_update_button(btn)
+	return btn
+
+
+## The buy card's chunky rounded button in `color` (grey when disabled).
+static func style_buy_button(b: Button, color: Color) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = color.darkened(0.12) if state == "pressed" or state == "hover_pressed" else color
+		if state == "disabled":
+			sb.bg_color = Color("#C9CCD6")
+		if state == "focus":
+			sb.bg_color = Color(0, 0, 0, 0)
+		sb.set_corner_radius_all(22)
+		sb.content_margin_left = 22
+		sb.content_margin_right = 22
+		sb.content_margin_top = 8
+		sb.content_margin_bottom = 8
+		sb.border_width_bottom = 0 if state == "focus" else 6
+		sb.border_color = color.darkened(0.3)
+		b.add_theme_stylebox_override(state, sb)
 
 
 func _update_buttons() -> void:

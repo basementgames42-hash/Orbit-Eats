@@ -16,6 +16,9 @@ var _ready_to_launch: bool = false
 var _launching: bool = false
 var _time: float = 0.0
 var _flame: Node3D
+## Launch countdown: seconds each of 3, 2, 1 stays up, in rumble ticks.
+const COUNT_SECONDS := 1.0
+const COUNT_TICKS := 7
 
 
 func _ready() -> void:
@@ -70,15 +73,21 @@ func launch() -> void:
 	for i in boarding.size():
 		_hop_aboard(boarding[i], door, i * 0.18)
 	await get_tree().create_timer(0.75 + boarding.size() * 0.18).timeout
-	# 3. Countdown.
+	# 3. Countdown: about a second per number, the rumble building.
 	for n in ["3", "2", "1"]:
 		EventBus.cinematic_caption.emit(n)
 		EventBus.sfx_requested.emit("pad_tick")
 		var strength := 0.08 + 0.06 * (3 - int(n))
-		for k in 4:
+		# Timed by the clock, so a slow frame rate can't stretch the count.
+		var until := Time.get_ticks_msec() + roundi(COUNT_SECONDS * 1000.0)
+		var k := 0
+		while Time.get_ticks_msec() < until:
 			EventBus.camera_shake.emit(strength)
-			Juice.dust_puff(get_parent(), global_position + Vector3(0, 0.1, 0), 1.2, 6)
-			await get_tree().create_timer(0.14).timeout
+			if k % 2 == 0:
+				Juice.dust_puff(get_parent(), global_position + Vector3(0, 0.1, 0), 1.2, 6)
+			k += 1
+			var left := float(until - Time.get_ticks_msec()) / 1000.0
+			await get_tree().create_timer(clampf(left, 0.0, COUNT_SECONDS / COUNT_TICKS)).timeout
 	# 4. Ignition and lift-off.
 	EventBus.cinematic_caption.emit("LIFT-OFF!")
 	EventBus.sfx_requested.emit("unlock")

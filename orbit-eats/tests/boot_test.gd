@@ -143,7 +143,7 @@ func _run_title_and_tutorial() -> void:
 	var tut: Tutorial = moon.get_node_or_null("Tutorial")
 	check(tut != null and tut.step == "move", "tutorial starts at step 1 (move)")
 	check(hud.tutorial_panel.visible and hud.tutorial_hand.visible and hud.get_node("%TutorialLabel").text.contains("Drag"), "hand icon and 'drag to move' shown")
-	check(not hud.buy_card.visible, "no buy card while there is nothing to buy")
+	check(not hud.get_node("%UpgradesButton/Badge").visible, "no Upgrades count while there is nothing to buy")
 	await _shot("tutorial_move")
 
 	await _walk_to(captain.global_position + Vector3(1, 0, 1.5))
@@ -163,12 +163,19 @@ func _run_title_and_tutorial() -> void:
 	check(GameState.to_dict()["tutorial_step"] == "buy", "tutorial step is saved for resuming")
 	GameState.add_credits(200)
 	await _frames(2)
-	check(hud.get_node("%TutorialLabel").text.contains("Tap Buy"), "once affordable: tap Buy on the card")
-	var buy := hud.buy_card.find_child("Buy_cashier_bot", true, false) as Button
-	check(hud.buy_card.visible and hud.buy_card.is_expanded() and buy != null and not buy.disabled, "the buy card pops up with the Cashier-bot")
+	check(hud.get_node("%TutorialLabel").text.contains("Tap Upgrades"), "once affordable: tap Upgrades")
+	check(hud.get_node("%UpgradesButton/Badge").visible and hud.upgrades_count() >= 1, "the Upgrades button shows a count")
+	check(hud.tutorial_hand.visible and (hud.tutorial_hand as TutorialHand).tap_target == hud.get_node("%UpgradesButton"), "the hand taps the Upgrades button")
 	await _shot("tutorial_buy")
+	hud.get_node("%UpgradesButton").pressed.emit()
+	await _frames(3)
+	var buy := hud.upgrades_menu.find_child("Buy_cashier_bot", true, false) as Button
+	check(hud.upgrades_menu.is_open() and buy != null and not buy.disabled, "the Upgrades menu offers the Cashier-bot")
+	await _shot("tutorial_buy_menu")
 	if buy:
 		buy.pressed.emit()
+	await _frames(2)
+	check(not hud.upgrades_menu.is_open() and not get_tree().paused, "buying something new closes the menu")
 	check(await _wait_for(func() -> bool: return GameState.tutorial_done, 6.0), "hiring the Cashier-bot finishes the tutorial")
 	await _frames(3)
 	check(not hud.tutorial_panel.visible and moon.get_node_or_null("Tutorial") == null, "tutorial UI goes away; the goal hint takes over")

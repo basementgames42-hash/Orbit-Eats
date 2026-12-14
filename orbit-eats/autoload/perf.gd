@@ -4,6 +4,12 @@ extends Node
 ## far, so on mobile and web the 3D view is drawn at about 720 px wide and
 ## scaled up (the UI stays sharp). If the frame rate still sags, quality
 ## steps down: lower 3D resolution, then no sun shadows. Desktop is left alone.
+##
+## The Compatibility renderer (the web build) lights scenes far more
+## strongly than the Mobile renderer phones use, washing colours out and
+## clipping whites. Under it, every sun is dimmed to COMPAT_SUN_SCALE (and
+## ModelFactory gives characters a lower light gain) so the web looks like
+## the phone build.
 
 ## Target width of the 3D render in pixels on phones.
 const TARGET_3D_WIDTH := 720.0
@@ -11,6 +17,9 @@ const MIN_SCALE := 0.45
 const SAMPLE_SECONDS := 3.0
 ## Average fps under this (at a 60 fps cap) steps quality down.
 const LOW_FPS := 48.0
+## Sun strength under the Compatibility renderer (matched to Mobile by eye
+## and by pixel in tests/dev_shots closeups).
+const COMPAT_SUN_SCALE := 0.38
 
 var active: bool = false
 var scale_3d: float = 1.0
@@ -22,6 +31,10 @@ var _settle_t: float = 4.0  # let scenes load before judging
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if is_compatibility():
+		get_tree().node_added.connect(_dim_compat_sun)
+		for l in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
+			_dim_compat_sun(l)
 	active = (OS.has_feature("web") or OS.has_feature("mobile")) and DisplayServer.get_name() != "headless"
 	if not active:
 		set_process(false)
@@ -68,6 +81,16 @@ func _process(delta: float) -> void:
 		print("Perf: %.0f fps, sun shadows off" % fps)
 	else:
 		set_process(false)  # nothing left to trade
+
+
+static func is_compatibility() -> bool:
+	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
+
+
+func _dim_compat_sun(n: Node) -> void:
+	if n is DirectionalLight3D and not n.has_meta(&"compat_dimmed"):
+		n.set_meta(&"compat_dimmed", true)
+		(n as DirectionalLight3D).light_energy *= COMPAT_SUN_SCALE
 
 
 func _on_node_added(n: Node) -> void:
