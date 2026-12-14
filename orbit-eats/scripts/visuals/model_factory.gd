@@ -400,9 +400,10 @@ void fragment() {
 """
 ## Edges sharper than this stay crisp when smoothing.
 const SMOOTH_ANGLE_DEG := 55.0
-## Character light gain under the Compatibility renderer (web), on top of
-## Perf's dimmer sun, so characters don't wash out there.
+## Character light gain under the Compatibility renderer (web) while the sun
+## casts shadows, on top of Perf's dimmer sun (see Perf, which sets it).
 const COMPAT_LIGHT_GAIN := 0.55
+static var _light_gain: float = 1.0
 const OUTLINE_META := &"char_outline"
 static var _char_shader: Shader
 static var _outline_mat: ShaderMaterial
@@ -419,10 +420,25 @@ static func character_material(tex: Texture2D) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = _char_shader
 	m.set_shader_parameter("albedo_tex", tex)
-	if Perf.is_compatibility():
-		m.set_shader_parameter("light_gain", COMPAT_LIGHT_GAIN)
+	m.set_shader_parameter("light_gain", _light_gain)
 	_char_mats[tex] = m
 	return m
+
+
+## Light strength for every character, the ones already made included.
+static func set_light_gain(gain: float) -> void:
+	_light_gain = gain
+	for m: ShaderMaterial in _char_mats.values():
+		m.set_shader_parameter("light_gain", gain)
+
+
+## The light for a character preview in a menu. It casts no shadows, so it
+## undoes the light gain meant for a planet's shadow-casting sun.
+static func preview_light() -> DirectionalLight3D:
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-35, 150, 0)
+	light.light_energy = 1.0 / _light_gain
+	return light
 
 
 static func outline_material() -> ShaderMaterial:

@@ -189,9 +189,7 @@ func _make_portrait(species_id: String, discovered: bool) -> Control:
 	env.environment.ambient_light_color = Color(0.85, 0.88, 1.0)
 	env.environment.ambient_light_energy = 0.6
 	vp.add_child(env)
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-35, 150, 0)
-	vp.add_child(light)
+	vp.add_child(ModelFactory.preview_light())
 
 	var model := ModelFactory.species(species_id)
 	vp.add_child(model)
@@ -282,9 +280,7 @@ func _wardrobe_preview() -> Control:
 	env.environment.ambient_light_color = Color(0.85, 0.88, 1.0)
 	env.environment.ambient_light_energy = 0.6
 	vp.add_child(env)
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-35, 150, 0)
-	vp.add_child(light)
+	vp.add_child(ModelFactory.preview_light())
 
 	var captain := Node3D.new()
 	captain.name = "PreviewCaptain"

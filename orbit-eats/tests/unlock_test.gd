@@ -45,6 +45,7 @@ func _ready() -> void:
 	var table1: Table = moon.get_node("Dining/Table1")
 	var table2: Table = moon.get_node("Dining/Table2")
 
+	var cash_table := {}  # the table the captain collects from
 	steps = [
 		{"name": "start with Grill + Soda, no floor pads", "until": func() -> bool:
 			return GameState.is_unlocked("soda") and moon.get_node("Stations/Soda/Visual").visible \
@@ -82,8 +83,11 @@ func _ready() -> void:
 		{"name": "cash appears on a table", "until": func() -> bool: return table1.cash_pile.total + table2.cash_pile.total > 0},
 		{"name": "walk to table with cash", "goto_fn": func() -> Vector3:
 			var t := table1 if table1.cash_pile.total > 0 else table2
+			cash_table["t"] = t
 			return t.global_position + Vector3(0, 0, 0.8)},
-		{"name": "collect table cash", "until": func() -> bool: return table1.cash_pile.total + table2.cash_pile.total == 0},
+		# Only the table walked to: a second customer may pay at the other one.
+		{"name": "collect table cash", "until": func() -> bool:
+			return cash_table["t"].cash_pile.total == 0},
 		{"name": "debug-buy tables 3-4..combo", "do": func() -> void: _debug_buy_until("combo")},
 		{"name": "combo active", "until": func() -> bool: return GameState.is_unlocked("combo") and moon.get_node("Stations/Combo/InputZone").visible},
 		{"name": "load tray with burger + fries", "do": func() -> void:
