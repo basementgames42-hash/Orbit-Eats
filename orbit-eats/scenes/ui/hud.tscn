@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/ui/floating_joystick.gd" id="2"]
@@ -9,7 +9,6 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/pause_menu.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/recap_menu.tscn" id="8"]
 [ext_resource type="Script" path="res://scripts/ui/tutorial_hand.gd" id="9"]
-[ext_resource type="PackedScene" path="res://scenes/ui/menus/galaxy_menu.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/franchise_menu.tscn" id="franchise_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/shop_menu.tscn" id="shop_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/credits_menu.tscn" id="credits_menu"]
@@ -551,14 +550,6 @@ offset_bottom = 30.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("badge_style")
 
-[node name="GalaxyButton" type="Button" parent="BottomBar"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(196, 130)
-layout_mode = 2
-theme_override_font_sizes/font_size = 36
-text = "Galaxy"
-
 [node name="LaunchButton" type="Button" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -613,9 +604,6 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="RecapMenu" parent="." instance=ExtResource("8")]
-unique_name_in_owner = true
-
-[node name="GalaxyMenu" parent="." instance=ExtResource("10")]
 unique_name_in_owner = true
 
 [node name="FranchiseMenu" parent="." instance=ExtResource("franchise_menu")]

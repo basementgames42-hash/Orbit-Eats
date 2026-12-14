@@ -2,7 +2,7 @@ extends Node
 ## Headless test for Franchise Mode (Galactic Franchise prestige): the HQ
 ## beacon unlock, Star Tokens from lifetime Credits, the reset (what's kept
 ## and what restarts), the four boosts, Head Start robots on new planets,
-## saving, old-save migration, and the Galaxy Map → Franchise menu.
+## saving, old-save migration, and the Upgrades menu → Franchise menu.
 ## Run: godot --headless --path . res://tests/franchise_test.tscn [-- --shots=<dir>]
 
 const MOON := preload("res://scenes/planets/moon.tscn")
@@ -132,24 +132,22 @@ func _run() -> void:
 	GameState.from_dict(d)
 	_skip_first_launch()
 
-	# --- In the game: Galaxy Map → Franchise menu ---
+	# --- In the game: Upgrades menu → Franchise menu ---
 	var scene: Node3D = MOON.instantiate()
 	add_child(scene)
 	var hud: HUD = scene.get_node("HUD")
 	await _frames(8)
 	var bay: ChargingBay = scene.get_node("ChargingBay")
 	check(bay.robots.has("waiter_bot"), "the Head Start Waiter-bot is at work on the Moon")
-	hud._update_travel_buttons()
-	check(hud.get_node("%GalaxyButton").visible, "the Galaxy button shows once Franchise Mode is unlocked")
-	hud.open_menu(hud.galaxy_menu)
+	hud.open_menu(hud.upgrades_menu)
 	await _frames(3)
-	var open_btn := hud.galaxy_menu.find_child("OpenFranchise", true, false) as Button
-	check(open_btn != null, "the Galaxy Map has a Galactic Franchise card")
+	var open_btn := hud.upgrades_menu.find_child("OpenFranchise", true, false) as Button
+	check(open_btn != null, "the Upgrades menu has a Galactic Franchise card once it's unlocked")
 	if open_btn:
 		open_btn.pressed.emit()
 	await _frames(3)
 	var fm := hud.franchise_menu
-	check(fm.is_open() and not hud.galaxy_menu.is_open() and get_tree().paused, "it opens the Franchise menu")
+	check(fm.is_open() and not hud.upgrades_menu.is_open() and get_tree().paused, "it opens the Franchise menu")
 	var text := _labels(fm)
 	check(text.contains("★ 3 Star Tokens") and text.contains("Galactic Income") and text.contains("Head Start Crew"), "the menu shows tokens and boosts")
 	await _shot("franchise_menu")

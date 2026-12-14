@@ -140,6 +140,7 @@ func _count(goal_type: String, amount: int) -> void:
 	if int(st["progress"]) >= target():
 		Analytics.log_event("weekly_completed", {"event": ev.get("id", ""), "week": week_index()})
 		completed.emit(ev)
+		claim()  # no map to claim it on: the reward is given right away
 
 
 # --- Text for the UI ---------------------------------------------------------

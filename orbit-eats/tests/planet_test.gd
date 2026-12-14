@@ -2,7 +2,7 @@ extends Node
 ## Headless test for milestone 10 (Planet Two): per-planet saves, the
 ## Moon → Frostbite Station switch, ice floors, snow mats, Plow-bot, drops,
 ## new customers, the Blizzard rush, Codex rewards, offline earnings across
-## planets, and the Launch / Galaxy buttons.
+## planets, the Launch button, and one-way travel (no flying back).
 ## Run: godot --headless --path . res://tests/planet_test.tscn [-- --shots=<dir>]
 
 const MOON := preload("res://scenes/planets/moon.tscn")
@@ -89,7 +89,6 @@ func _run() -> void:
 	await _frames(3)
 	var launch: Button = hud.get_node("%LaunchButton")
 	check(launch.visible and launch.text.contains("Frostbite"), "fueled rocket shows 'Launch to Frostbite Station!'")
-	check(not hud.get_node("%GalaxyButton").visible, "Galaxy button hidden with only one planet visited")
 	await _shot("moon_launch")
 	GameState.avg_income_per_min = 100.0
 	GameState.add_credits(50000 - GameState.credits)
@@ -222,18 +221,10 @@ func _run() -> void:
 	var expected := floori(200.0 * 0.3 * 180.0 + 100.0 * 0.3 * 120.0 * 0.5)
 	check(Economy.offline_earnings(3 * 3600) == expected, "3h away: Frostbite in full (4h cap) + Moon at 50%% (2h cap) = %d (%d)" % [expected, Economy.offline_earnings(3 * 3600)])
 
-	# --- Galaxy Map ---
+	# --- One-way travel: no way back to the Moon ---
 	hud._update_travel_buttons()
-	check(hud.get_node("%GalaxyButton").visible and not hud.get_node("%LaunchButton").visible, "Galaxy button appears with two planets visited")
-	hud.open_menu(hud.galaxy_menu)
-	await _frames(3)
-	check(hud.galaxy_menu.find_child("Travel_moon", true, false) != null, "Galaxy Map offers a flight back to the Moon")
-	var g := ""
-	for l in hud.galaxy_menu.find_children("*", "Label", true, false):
-		g += (l as Label).text + "\n"
-	check(g.contains("You are here") and g.contains("Fuel the rocket to fly here"), "Galaxy Map marks the current planet and locks unvisited ones")
-	await _shot("galaxy_map")
-	hud.galaxy_menu.close()
+	check(hud.get_node_or_null("%GalaxyButton") == null and hud.get_node_or_null("%GalaxyMenu") == null, "there is no Galaxy button or Galaxy Map")
+	check(not hud.get_node("%LaunchButton").visible, "no Launch button until Frostbite's rocket is fueled")
 	await _frames(2)
 
 

@@ -3,7 +3,7 @@ extends Node
 ## apply on the event planet (Double VIPs, faster customers, bigger orders,
 ## warmer food, fixed-timer rushes), goal progress of each kind, completing
 ## and claiming the limited-time cosmetic, the weekly reset, saving, and the
-## HUD pill / Galaxy Map card.
+## HUD pill (finished events pay out at once: there is no Galaxy Map).
 ## Run: godot --headless --path . res://tests/weekly_test.tscn [-- --shots=<dir>]
 
 const MOON := preload("res://scenes/planets/moon.tscn")
@@ -95,7 +95,7 @@ func _run() -> void:
 	for i in 20:
 		EventBus.customer_served.emit("vip", 100)
 	check(done[0] and WeeklyEvents.is_complete() and WeeklyEvents.progress() == 15, "the goal completes (progress stops at 15)")
-	check(WeeklyEvents.can_claim() and WeeklyEvents.claim() and GameState.cosmetics.has("golden_tray"), "claiming gives the Golden Tray")
+	check(WeeklyEvents.is_claimed() and not WeeklyEvents.can_claim() and GameState.cosmetics.has("golden_tray"), "finishing the goal gives the Golden Tray at once")
 	check(not WeeklyEvents.claim(), "it can only be claimed once")
 	var d := GameState.to_dict()
 	GameState.from_dict(d)
@@ -142,22 +142,8 @@ func _run() -> void:
 	var pill := hud.get_node("WeeklyPill") as PanelContainer
 	check(pill.visible and (pill.get_child(0) as Label).text.contains("Double VIPs") and (pill.get_child(0) as Label).text.contains("0 / 15"), "the HUD shows the event and its progress")
 	await _shot("weekly_pill")
-	hud.open_menu(hud.galaxy_menu)
-	await _frames(3)
-	var card := hud.galaxy_menu.find_child("WeeklyCard", true, false)
-	check(card != null and _labels(card).contains("Serve 15 VIPs") and _labels(card).contains("Golden Tray"), "the Galaxy Map shows the weekly event card")
-	await _shot("weekly_card")
-	hud.galaxy_menu.close()
+	check(hud.get_node_or_null("%GalaxyButton") == null and hud.get_node_or_null("%GalaxyMenu") == null, "there is no Galaxy button or Galaxy Map")
 	for i in 15:
 		EventBus.customer_served.emit("vip", 100)
 	await _frames(2)
-	check(hud.get_node("%GalaxyButton").get_node("Badge").visible, "a claimable reward badges the Galaxy button")
-	hud.open_menu(hud.galaxy_menu)
-	await _frames(3)
-	var claim := hud.galaxy_menu.find_child("ClaimWeekly", true, false) as Button
-	check(claim != null, "the card offers Claim")
-	if claim:
-		claim.pressed.emit()
-	await _frames(2)
-	check(WeeklyEvents.is_claimed() and not hud.get_node("%GalaxyButton").get_node("Badge").visible and not pill.visible, "claiming from the card works")
-	hud.galaxy_menu.close()
+	check(WeeklyEvents.is_claimed() and not pill.visible, "finishing the event in play claims the reward and hides the pill")

@@ -27,6 +27,7 @@ func _ready() -> void:
 
 func _build() -> void:
 	_build_stations()
+	_build_franchise_card()
 	_build_gear_card()
 	add_section("Captain")
 	var max_level := GameState.captain_max_level()
@@ -64,6 +65,34 @@ func _build() -> void:
 
 
 ## Captain Gear summary with a button to the Gear screen.
+## Once the Galactic HQ beacon is lit: Star Tokens and a way into the
+## Franchise menu (restart all planets, Star Token boosts).
+func _build_franchise_card() -> void:
+	if not GameState.franchise_unlocked:
+		return
+	var card := make_card()
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	card.add_child(row)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(make_label("Galactic Franchise", &"TitleLabel", true))
+	var line := "★ %d Star Tokens" % GameState.star_tokens
+	var pending := GameState.pending_star_tokens()
+	if pending > 0:
+		line += "   ·   franchise now for +★ %d" % pending
+	col.add_child(make_label(line, &"MutedLabel", true))
+	row.add_child(col)
+	var btn := Button.new()
+	btn.name = "OpenFranchise"
+	btn.text = "Open"
+	btn.custom_minimum_size = Vector2(220, 110)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.pressed.connect(func() -> void: EventBus.franchise_menu_requested.emit())
+	row.add_child(btn)
+	content.add_child(card)
+
+
 func _build_gear_card() -> void:
 	var card := make_card()
 	var row := HBoxContainer.new()

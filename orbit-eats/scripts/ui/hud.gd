@@ -24,7 +24,6 @@ const TOAST_TIME := 2.2
 @onready var settings_menu: SettingsMenu = %SettingsMenu
 @onready var pause_menu: PauseMenu = %PauseMenu
 @onready var recap_menu: RecapMenu = %RecapMenu
-@onready var galaxy_menu: GalaxyMenu = %GalaxyMenu
 @onready var franchise_menu: FranchiseMenu = %FranchiseMenu
 @onready var shop_menu: ShopMenu = %ShopMenu
 @onready var credits_menu: CreditsMenu = %CreditsMenu
@@ -336,7 +335,7 @@ func show_hint(text: String, duration: float) -> void:
 # --- Menus -----------------------------------------------------------------
 
 func _setup_menus() -> void:
-	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, galaxy_menu, franchise_menu, shop_menu, credits_menu, quests_menu, boost_menu, gear_menu] as Array[MenuPanel]
+	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, franchise_menu, shop_menu, credits_menu, quests_menu, boost_menu, gear_menu] as Array[MenuPanel]
 	upgrades_menu.gear_requested.connect(open_menu.bind(gear_menu))
 	Gear.changed.connect(_update_badges)
 	%QuestsButton.pressed.connect(open_menu.bind(quests_menu))
@@ -349,7 +348,6 @@ func _setup_menus() -> void:
 	for m in _menus:
 		m.closed.connect(_on_menu_closed)
 	%UpgradesButton.pressed.connect(open_menu.bind(upgrades_menu))
-	%GalaxyButton.pressed.connect(open_menu.bind(galaxy_menu))
 	%Gear.pressed.connect(open_menu.bind(settings_menu))
 	# The "?" button is the help menu: the Codex, Field Manual first.
 	%Help.pressed.connect(open_menu.bind(codex_menu))
@@ -410,9 +408,6 @@ func _update_badges() -> void:
 	_set_badge(%UpgradesButton.get_node("Badge"), GameState.any_upgrade_affordable())
 	_set_badge(%ShopButton.get_node("Badge"), not GameState.hints_seen.has("shop_opened"))
 	_set_badge(%QuestsButton.get_node("Badge"), Daily.has_claimable())
-	var gb := %GalaxyButton.get_node_or_null("Badge")
-	if gb:
-		_set_badge(gb, WeeklyEvents.can_claim())
 
 
 ## Shows or hides a red dot; a dot that just appeared pops in.
@@ -482,7 +477,7 @@ func _collect_offline(multiplier: int) -> void:
 # --- Planets ------------------------------------------------------------------
 
 ## Launch button once the rocket is fueled (and the next planet exists and
-## hasn't been reached yet); Galaxy button once there's somewhere to fly back to.
+## hasn't been reached yet). Planets are one-way: there's no flying back.
 func _update_travel_buttons() -> void:
 	var next := Rocket.next_planet()
 	var launch: Button = %LaunchButton
@@ -491,7 +486,6 @@ func _update_travel_buttons() -> void:
 	launch.text = "Launch to %s  ▶" % BalanceDB.planet_info(next).get("name", next)
 	if launch.visible and not was_visible:
 		_pulse_launch_button()
-	%GalaxyButton.visible = GameState.visited.size() > 1 or GameState.franchise_unlocked or WeeklyEvents.can_claim()
 
 
 var _launch_pulse: Tween
@@ -867,7 +861,7 @@ func _layout_bottom_bar() -> void:
 func _style_buttons() -> void:
 	_layout_bottom_bar()
 	var icons := {"UpgradesButton": "upgrades", "QuestsButton": "quests",
-		"ShopButton": "shop", "GalaxyButton": "galaxy"}
+		"ShopButton": "shop"}
 	for button_name: String in icons:
 		var b := get_node_or_null("%" + button_name) as Button
 		if b == null:
@@ -933,14 +927,6 @@ func _draw_icon(c: Control, kind: String) -> void:
 			# A shopping bag with a handle.
 			c.draw_rect(Rect2(8, 18, s.x - 16, s.y - 22), col)
 			c.draw_arc(Vector2(m.x, 18), 12, PI, TAU, 16, col, 5.0)
-		"galaxy":
-			# A ringed planet.
-			c.draw_circle(m, 15, col)
-			var ring := PackedVector2Array()
-			for i in 33:
-				var a := TAU * i / 32.0
-				ring.append(m + Vector2(cos(a) * 26.0, sin(a) * 8.0).rotated(-0.35))
-			c.draw_polyline(ring, col, 4.0)
 
 
 # --- Star Gems ---------------------------------------------------------------
@@ -1223,10 +1209,6 @@ var _weekly_label: Label
 
 
 func _setup_weekly() -> void:
-	# Galaxy button badge (a copy of the Upgrades one) for a claimable reward.
-	var badge := %UpgradesButton.get_node("Badge").duplicate() as Control
-	badge.visible = false
-	%GalaxyButton.add_child(badge)
 	# Small teal pill while on the event planet.
 	_weekly_pill = PanelContainer.new()
 	_weekly_pill.name = "WeeklyPill"
@@ -1248,16 +1230,14 @@ func _setup_weekly() -> void:
 	add_child(_weekly_pill)
 	move_child(_weekly_pill, %RushPill.get_index())
 	WeeklyEvents.progress_changed.connect(func(_p: int, _t: int) -> void: _update_weekly_pill())
-	WeeklyEvents.completed.connect(func(ev: Dictionary) -> void:
-		show_toast("Weekly event complete! Claim your %s on the Galaxy Map." % ev.get("reward", {}).get("name", "reward"))
-		EventBus.sfx_requested.emit("unlock")
-		_update_weekly_pill()
-		_update_travel_buttons()
-		_update_badges())
+	# A finished event pays out at once (WeeklyEvents claims it).
 	WeeklyEvents.claimed.connect(func(ev: Dictionary) -> void:
-		show_toast("Unlocked: %s! Wear it from the ? menu (Wardrobe)." % ev.get("reward", {}).get("name", "reward"))
-		_update_weekly_pill()
-		_update_badges())
+		show_toast("Weekly event complete! Unlocked: %s! Wear it from the ? menu (Wardrobe)." % ev.get("reward", {}).get("name", "reward"))
+		EventBus.sfx_requested.emit("unlock")
+		_update_weekly_pill())
+	# Older saves can hold a finished event that was never claimed.
+	if WeeklyEvents.can_claim():
+		WeeklyEvents.claim.call_deferred()
 	_update_weekly_pill()
 	if WeeklyEvents.should_announce():
 		var ev := WeeklyEvents.current()
@@ -1276,10 +1256,7 @@ func _update_weekly_pill() -> void:
 	_weekly_pill.visible = WeeklyEvents.is_active_here() and not WeeklyEvents.is_claimed()
 	if not _weekly_pill.visible:
 		return
-	if WeeklyEvents.is_complete():
-		_weekly_label.text = "%s: done! Claim on the Galaxy Map" % ev.get("name", "")
-	else:
-		_weekly_label.text = "%s  %s" % [ev.get("name", ""), WeeklyEvents.progress_text()]
+	_weekly_label.text = "%s  %s" % [ev.get("name", ""), WeeklyEvents.progress_text()]
 
 
 # --- Buy card -----------------------------------------------------------------
