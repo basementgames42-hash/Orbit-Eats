@@ -1,7 +1,11 @@
 extends Node
 ## Developer screenshots for checking visuals (not part of the test suite):
-##   godot --path . --rendering-method gl_compatibility res://tests/dev_shots.tscn -- --shots=<dir> [--only=a,b]
+##   godot --path . --rendering-method gl_compatibility res://tests/dev_shots.tscn -- --shots=<dir> [--only=a,b] [--scale3d=0.67] [--raw]
 ## Saves 540×960 PNGs of each planet mid-game, menus and the crate reveal.
+## The view uses the project's anti-aliasing; --scale3d draws the 3D at a
+## lower resolution like phones and the web build do (see Perf), and --raw
+## keeps the full 1080×1920 image so jagged edges aren't hidden by the
+## downscale.
 
 const PLANETS := {
 	"moon": "res://scenes/planets/moon.tscn",
@@ -12,6 +16,8 @@ const PLANETS := {
 
 var shots_dir := ""
 var only: Array = []
+var raw := false
+var scale_3d := 1.0
 var scene: Node3D
 var vp: SubViewport
 
@@ -23,8 +29,18 @@ func _ready() -> void:
 			shots_dir = arg.trim_prefix("--shots=")
 		elif arg.begins_with("--only="):
 			only = arg.trim_prefix("--only=").split(",")
+		elif arg == "--raw":
+			raw = true
+		elif arg.begins_with("--scale3d="):
+			scale_3d = float(arg.trim_prefix("--scale3d="))
 	vp = SubViewport.new()
 	vp.size = Vector2i(1080, 1920)
+	var root := get_viewport()
+	vp.msaa_3d = root.msaa_3d
+	vp.screen_space_aa = root.screen_space_aa
+	vp.use_taa = root.use_taa
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = scale_3d
 	vp.own_world_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
@@ -203,6 +219,7 @@ func _boot() -> void:
 func _capture(shot: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := vp.get_texture().get_image()
-	img.resize(540, 960, Image.INTERPOLATE_LANCZOS)
+	if not raw:
+		img.resize(540, 960, Image.INTERPOLATE_LANCZOS)
 	img.save_png(shots_dir.path_join(shot + ".png"))
 	print("captured ", shot)
