@@ -44,7 +44,17 @@
     { "id": "moon", "name": "Moon Base Diner", "available": true },
     { "id": "ice", "name": "Frostbite Station", "available": true },
     { "id": "gas", "name": "Nimbus Station", "available": true },
-    { "id": "lava", "name": "Magma Market", "available": true }
+    { "id": "lava", "name": "Magma Market", "available": true },
+    { "id": "coral", "name": "Coral Cove", "available": true },
+    { "id": "dune", "name": "Dune Diner", "available": true },
+    { "id": "volt", "name": "Volt Vista", "available": true },
+    { "id": "fungi", "name": "Fungi Grove", "available": true },
+    { "id": "gear", "name": "Gearworks", "available": true },
+    { "id": "candy", "name": "Sugar Moon", "available": true },
+    { "id": "bayou", "name": "Gloop Bayou", "available": true },
+    { "id": "prism", "name": "Prism Peak", "available": true },
+    { "id": "nebula", "name": "Nebula Night", "available": true },
+    { "id": "horizon", "name": "Event Horizon", "available": true }
   ],
   "previous_planet_share": 0.5,
   "save": {
@@ -96,7 +106,17 @@
       "hot_food": { "name": "Hot Food", "rule": "Hot food steams for a while after pickup. Serve it steaming for a Toasty Bonus.", "hint": "Serve it hot for a bonus!" },
       "ice_floor": { "name": "Ice Floors", "rule": "Ice: you slide. Stand on Snow Mats to stop.", "hint": "Slow down before the counter!" },
       "low_gravity": { "name": "Low Gravity", "rule": "Walk into Jump Pads to float across the gaps.", "hint": "Walk into the pad to float across!" },
-      "heat_tiles": { "name": "Heat Tiles", "rule": "Magma tiles heat up in cycles. Cross them while they're cool.", "hint": "Wait for it to cool, or run fast!" }
+      "heat_tiles": { "name": "Heat Tiles", "rule": "Magma tiles heat up in cycles. Cross them while they're cool.", "hint": "Wait for it to cool, or run fast!" },
+      "tides": { "name": "Tides", "rule": "Tide pools flood in cycles: you wade slowly. Boardwalks keep a lane dry.", "hint": "Cross before the tide comes in!" },
+      "sandstorm": { "name": "Sandstorms", "rule": "Gusts blow down the sandy lanes and push you along. Windbreaks block a lane.", "hint": "Lean into the wind!" },
+      "lightning": { "name": "Lightning Lanes", "rule": "Charged lanes zap you: a short stop and one dropped item. Grounding Rods tame a lane.", "hint": "Wait for the sparks to fade!" },
+      "bounce_caps": { "name": "Bounce Caps", "rule": "Popped-up caps bounce you back and knock an item off. Moss Mats flatten a lane.", "hint": "Wait for the caps to sink!" },
+      "conveyors": { "name": "Conveyor Belts", "rule": "Running belts carry you along. Use them, or fit Belt Brakes to stop a lane.", "hint": "Ride the belt the right way!" },
+      "caramel": { "name": "Caramel Floods", "rule": "Warm caramel floods the lanes and slows you right down. Gumdrop Paths keep a lane clear.", "hint": "Don't get stuck in the caramel!" },
+      "goo": { "name": "Sticky Goo", "rule": "Bubbling goo glues your feet for a moment. Lily Pads cover a lane.", "hint": "Hop over when the goo settles!" },
+      "speedways": { "name": "Crystal Speedways", "rule": "Lit-up speedways zoom you along at nearly double speed. Mind the counter!", "hint": "Ride the light, then brake!" },
+      "star_currents": { "name": "Star Currents", "rule": "Glowing star currents drift you along. Anchor Plates still a lane.", "hint": "Go with the flow, or wait it out!" },
+      "time_slips": { "name": "Time Slips", "rule": "Time slips freeze you for a moment and shake an item loose. Stabilisers fix a lane.", "hint": "Step in after the ripple passes!" }
     }
   },
   "ads": {

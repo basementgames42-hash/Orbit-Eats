@@ -66,7 +66,7 @@ func _planet(id: String, path: String) -> void:
 	check(backdrop != null, "%s: has the space backdrop" % id)
 	if backdrop:
 		var expected_prev := {"moon": "earth", "ice": "moon", "lava": "gas"}
-		var expected_next := {"moon": "ice", "ice": "gas", "lava": ""}
+		var expected_next := {"moon": "ice", "ice": "gas", "lava": "coral"}
 		check(backdrop.previous_planet == expected_prev[id] and backdrop.next_planet == expected_next[id],
 			"%s: shows %s behind and %s ahead" % [id, backdrop.previous_planet, backdrop.next_planet if backdrop.next_planet != "" else "nothing"])
 		var prev_node := backdrop.get_node_or_null("PreviousPlanet") as Node3D

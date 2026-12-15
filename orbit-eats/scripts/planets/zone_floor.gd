@@ -34,7 +34,7 @@ void fragment() {
 	float t = TIME;
 	float pat = 0.0;
 	if (pattern == 0) {        // ripples
-		pat = smoothstep(0.75, 1.0, sin(length(p - floor(p / 2.0) * 2.0 - 1.0) * 9.0 - t * 3.0));
+		pat = smoothstep(0.88, 1.0, sin(length(p - floor(p / 2.0) * 2.0 - 1.0) * 12.0 - t * 3.0)) * 0.55;
 	} else if (pattern == 1) { // wind streaks
 		vec2 q = vec2(dot(p, flow), dot(p, vec2(-flow.y, flow.x)));
 		pat = smoothstep(0.85, 1.0, sin(q.y * 6.0 + hash(floor(q * vec2(0.5, 3.0))) * 6.0)) * smoothstep(0.3, 1.0, fract(q.x * 0.25 - t * 1.6));

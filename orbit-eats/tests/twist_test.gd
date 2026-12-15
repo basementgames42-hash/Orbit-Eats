@@ -182,7 +182,7 @@ func _run() -> void:
 	var tabs: Array = hud.codex_menu.content.get_child(0).get_children().map(func(b: Node) -> String: return (b as Button).text.trim_suffix(" •"))
 	check(tabs == ["Field Manual", "Aliens", "Wardrobe"], "tabs go Field Manual, Aliens, Wardrobe (%s)" % [tabs])
 	var fm := _labels(hud.codex_menu)
-	check(fm.contains("Hot Food") and fm.contains("1 / 4 twists") and fm.contains("???"), "Field Manual shows hot food and hides unmet twists")
+	check(fm.contains("Hot Food") and fm.contains("1 / %d twists" % TwistManager.all_twist_ids().size()) and fm.contains("???"), "Field Manual shows hot food and hides unmet twists")
 	await _shot("field_manual")
 	hud.codex_menu.close()
 	await _frames(2)

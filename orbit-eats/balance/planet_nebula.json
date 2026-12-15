@@ -1,0 +1,649 @@
+{
+  "planet_id": "nebula",
+  "display_name": "Nebula Night",
+  "music": "gas",
+  "sign_color": "#FF8FC0",
+  "next_planet_name": "Event Horizon",
+  "next_planet": "horizon",
+  "intro_line": "Nebula Night: swirling star currents drift through the diner and carry you off course. Anchor Plates still a lane.",
+  "twists": {
+    "new": "star_currents",
+    "returning": "hot_food"
+  },
+  "star_currents": {
+    "name": "Star Currents",
+    "rule": "Glowing star currents drift you along. Anchor Plates still a lane.",
+    "hint": "Go with the flow, or wait it out!",
+    "effect": "push",
+    "push_speed": 2.8,
+    "shout": "Wheee!",
+    "warning_hint": "Go with the flow, or wait it out!",
+    "contact_hint": "Wheee! Anchor Plates settle a lane for good: look for them in Upgrades.",
+    "cool_time": 6.0,
+    "warming_time": 2.0,
+    "hot_time": 3.5,
+    "wave_step": 0.35,
+    "look": {
+      "style": "glitter",
+      "calm": "#3C1F5C",
+      "active": "#7B2CBF",
+      "accent": "#FFC8DD",
+      "cover": "#5C677D",
+      "flow": [
+        1,
+        1
+      ]
+    },
+    "lanes": [
+      {
+        "id": "lane_1",
+        "pipe": "star_currents_1",
+        "phase": 0.0,
+        "cells": [
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            2,
+            7
+          ]
+        ],
+        "dir": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "lane_2",
+        "pipe": "star_currents_2",
+        "phase": 5.5,
+        "cells": [
+          [
+            7,
+            0
+          ],
+          [
+            7,
+            1
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            7,
+            4
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            7,
+            7
+          ]
+        ],
+        "dir": [
+          -1,
+          0
+        ]
+      },
+      {
+        "id": "lane_3",
+        "pipe": "star_currents_3",
+        "phase": 2.5,
+        "cells": [
+          [
+            3,
+            3
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            6,
+            3
+          ]
+        ],
+        "dir": [
+          0,
+          1
+        ]
+      },
+      {
+        "id": "lane_4",
+        "pipe": "star_currents_4",
+        "phase": 8.0,
+        "cells": [
+          [
+            8,
+            5
+          ],
+          [
+            9,
+            5
+          ]
+        ],
+        "dir": [
+          0,
+          -1
+        ]
+      }
+    ]
+  },
+  "hot_food": {
+    "warmth_time": 14.0,
+    "warm_bonus": 0.25,
+    "cold_multiplier": 1.0,
+    "hint": "Serve it hot for a bonus!"
+  },
+  "rush": {
+    "name": "Rush Hour",
+    "banner": "Rush hour! Double tips!",
+    "interval": [
+      480,
+      600
+    ],
+    "duration": 45,
+    "spawn_multiplier": 0.35,
+    "tip_multiplier": 2.0,
+    "tile_speed_multiplier": 1.3,
+    "music_pitch": 1.06
+  },
+  "spawn_interval": {
+    "start": 4.0,
+    "end": 1.5
+  },
+  "offline": {
+    "income_ratio": 0.3,
+    "cap_hours": 4.0
+  },
+  "floor": {
+    "a": "#2B2D52",
+    "b": "#26284A",
+    "grout": "#7B2CBF",
+    "grout_strength": 0.4,
+    "sparkle": 1.0
+  },
+  "look": {
+    "sky": [
+      "#05040F",
+      "#1B1240",
+      "#FF8FC0",
+      "#7B2CBF"
+    ],
+    "planet": {
+      "mode": 3,
+      "a": "#3C1F5C",
+      "b": "#FF8FC0",
+      "c": "#7FD6E6",
+      "rim": "#FFC8DD"
+    },
+    "map": [
+      "#3C1F5C",
+      "#FF8FC0",
+      "#7FD6E6"
+    ]
+  },
+  "decor": {
+    "props": [
+      {
+        "kind": "ring",
+        "color": "#7B2CBF",
+        "accent": "#FFC8DD"
+      },
+      {
+        "kind": "spire",
+        "color": "#3C1F5C",
+        "accent": "#7FD6E6"
+      },
+      {
+        "kind": "bubble",
+        "color": "#FF8FC0"
+      },
+      {
+        "kind": "crystal",
+        "color": "#7FD6E6",
+        "accent": "#FFC8DD"
+      }
+    ]
+  },
+  "products": [
+    {
+      "id": "nova_burger",
+      "name": "Nova Burger",
+      "price": 84000000,
+      "hot": true
+    },
+    {
+      "id": "stardust_shake",
+      "name": "Stardust Shake",
+      "price": 52000000
+    },
+    {
+      "id": "comet_kebab",
+      "name": "Comet Kebab",
+      "price": 100000000,
+      "hot": true
+    },
+    {
+      "id": "galaxy_donut",
+      "name": "Galaxy Donut",
+      "price": 110000000
+    },
+    {
+      "id": "cosmos_feast",
+      "name": "Cosmos Feast",
+      "price": 310000000,
+      "combo": [
+        "nova_burger",
+        "comet_kebab"
+      ]
+    }
+  ],
+  "stations": [
+    {
+      "id": "nova_grill",
+      "name": "Nova Grill",
+      "product": "nova_burger",
+      "time": 4.0,
+      "unlock_cost": 0,
+      "capacity": 6,
+      "upgrade_base_cost": 1700000000
+    },
+    {
+      "id": "stardust_tap",
+      "name": "Stardust Tap",
+      "product": "stardust_shake",
+      "time": 2.0,
+      "unlock_cost": 2600000000,
+      "capacity": 6
+    },
+    {
+      "id": "comet_spit",
+      "name": "Comet Spit",
+      "product": "comet_kebab",
+      "time": 5.0,
+      "unlock_cost": 20000000000,
+      "capacity": 6
+    },
+    {
+      "id": "galaxy_oven",
+      "name": "Galaxy Oven",
+      "product": "galaxy_donut",
+      "time": 5.0,
+      "unlock_cost": 39000000000,
+      "capacity": 6
+    },
+    {
+      "id": "cosmos_combo",
+      "name": "Cosmos Combo Bar",
+      "product": "cosmos_feast",
+      "time": 2.0,
+      "unlock_cost": 92000000000,
+      "capacity": 6,
+      "inputs": [
+        "nova_burger",
+        "comet_kebab"
+      ],
+      "input_capacity": 6
+    }
+  ],
+  "station_upgrades_after": "stardust_tap",
+  "station_level_cost_multiplier": 0.43,
+  "customers": [
+    {
+      "id": "twinkle",
+      "name": "Twinkle",
+      "weight": 4,
+      "trait": "A local regular. Orders 1–2 items.",
+      "lore": "Twinkles are baby stars. They eat light and sometimes fries.",
+      "items": [
+        1,
+        2
+      ],
+      "orders": "any",
+      "patience": 35,
+      "tip": [
+        0.0,
+        0.1
+      ],
+      "unlock_after": null
+    },
+    {
+      "id": "nebulon",
+      "name": "Nebulon",
+      "weight": 2,
+      "trait": "Patient, orders big, but only comes in when there's a seat.",
+      "lore": "Nebulons drift in sideways and leave in a different colour.",
+      "items": [
+        3,
+        3
+      ],
+      "orders": "any",
+      "patience": 45,
+      "tip": [
+        0.1,
+        0.2
+      ],
+      "needs_seat": true,
+      "walk_speed": 1.3,
+      "unlock_after": "comet_spit"
+    },
+    {
+      "id": "voidle",
+      "name": "Voidle",
+      "weight": 2.5,
+      "trait": "Very impatient. Tips 100% if served in under 6 s.",
+      "lore": "Voidles absorb everything, including the joke you just told.",
+      "items": [
+        1,
+        1
+      ],
+      "orders": "any",
+      "patience": 12,
+      "tip": [
+        1.0,
+        1.0
+      ],
+      "fast_serve_time": 6.0,
+      "unlock_after": "galaxy_oven"
+    },
+    {
+      "id": "star_sovereign",
+      "name": "Star Sovereign",
+      "weight": 0.5,
+      "trait": "VIP. Orders a combo plus 2 items. Ad: ×3 tip.",
+      "lore": "The Star Sovereign has seen galaxies born and still can't pick a drink.",
+      "items": [
+        3,
+        3
+      ],
+      "orders": "combo_plus",
+      "patience": 30,
+      "tip": [
+        0.0,
+        0.0
+      ],
+      "ad_tip_multiplier": 3.0,
+      "unlock_after": "cosmos_combo"
+    }
+  ],
+  "seating": {
+    "bonus": 0.2,
+    "eat_time": 6.0,
+    "table_order_chance": 0.35,
+    "table_patience_multiplier": 2.0
+  },
+  "staff": [
+    {
+      "id": "cook_bot",
+      "name": "Cook-bot",
+      "hire_cost": 8400000000,
+      "station": "nova_grill",
+      "boost": 2.0,
+      "low_pile_fraction": 0.5
+    },
+    {
+      "id": "waiter_bot",
+      "name": "Waiter-bot",
+      "hire_cost": 13000000000,
+      "speed": 3.0,
+      "carry": 2
+    },
+    {
+      "id": "cashier_bot",
+      "name": "Cashier-bot",
+      "hire_cost": 25000000000
+    },
+    {
+      "id": "busser_bot",
+      "name": "Busser-bot",
+      "hire_cost": 42000000000,
+      "speed": 3.0
+    }
+  ],
+  "side_unlocks": [
+    {
+      "id": "cash_vacuum",
+      "name": "Cash Vacuum",
+      "cost": 16000000000,
+      "after": "waiter_bot",
+      "toast": "Cash Vacuum on! Cash is collected for you every few seconds."
+    },
+    {
+      "id": "cook_bot",
+      "name": "Cook-bot",
+      "cost": 8400000000,
+      "after": "waiter_bot",
+      "toast": "Cook-bot hired!"
+    }
+  ],
+  "unlock_order": [
+    {
+      "id": "nova_grill",
+      "name": "Nova Grill",
+      "cost": 0,
+      "grants": [
+        "nova_grill",
+        "counter"
+      ]
+    },
+    {
+      "id": "stardust_tap",
+      "name": "Stardust Tap",
+      "cost": 2600000000
+    },
+    {
+      "id": "waiter_bot",
+      "name": "Waiter-bot",
+      "cost": 13000000000,
+      "goal": "Hire a Waiter-bot",
+      "toast": "Waiter-bot hired! It serves customers and takes table orders."
+    },
+    {
+      "id": "pack_1",
+      "name": "Comet Spit + Tables 1–2",
+      "goal": "Unlock the Comet Spit",
+      "cost": 20000000000,
+      "grants": [
+        "comet_spit",
+        "table_1",
+        "table_2"
+      ]
+    },
+    {
+      "id": "star_currents_1",
+      "name": "Anchor Plate 1",
+      "cost": 31000000000,
+      "goal": "Lay Anchor Plate 1",
+      "toast": "Anchor Plate in! That lane is settled for good."
+    },
+    {
+      "id": "galaxy_oven",
+      "name": "Galaxy Oven",
+      "cost": 39000000000
+    },
+    {
+      "id": "pack_final",
+      "name": "Tables 3–6, Busser-bot, Anchor Plate 4",
+      "goal": "Unlock the dining pack",
+      "cost": 58000000000,
+      "grants": [
+        "table_3",
+        "table_4",
+        "table_5",
+        "table_6",
+        "busser_bot",
+        "star_currents_4"
+      ]
+    },
+    {
+      "id": "pack_covers",
+      "name": "Anchor Plates 2–3 + Cashier-bot",
+      "goal": "Lay Anchor Plates 2–3",
+      "cost": 89000000000,
+      "grants": [
+        "star_currents_2",
+        "star_currents_3",
+        "cashier_bot"
+      ]
+    },
+    {
+      "id": "cosmos_combo",
+      "name": "Cosmos Combo Bar",
+      "cost": 92000000000
+    },
+    {
+      "id": "fuel_1",
+      "name": "Rocket Fuel 1/3",
+      "cost": 87000000000,
+      "goal": "Fuel the rocket (1/3)",
+      "toast": "Fuel tank 1 filled!"
+    },
+    {
+      "id": "fuel_2",
+      "name": "Rocket Fuel 2/3",
+      "cost": 87000000000,
+      "goal": "Fuel the rocket (2/3)",
+      "toast": "Fuel tank 2 filled!"
+    },
+    {
+      "id": "fuel_3",
+      "name": "Rocket Fuel 3/3",
+      "cost": 89000000000,
+      "goal": "Fuel the rocket (3/3)",
+      "toast": "Rocket fueled! Ready for launch!",
+      "completes_planet": true
+    }
+  ],
+  "looks": {
+    "food": {
+      "nova_burger": {
+        "shape": "bun",
+        "a": "#7B2CBF",
+        "b": "#FF8FC0",
+        "c": "#FFF3B0"
+      },
+      "stardust_shake": {
+        "shape": "cup",
+        "a": "#3C1F5C",
+        "b": "#7FD6E6",
+        "c": "#FFFFFF"
+      },
+      "comet_kebab": {
+        "shape": "skewer",
+        "a": "#FF8FC0",
+        "b": "#7FD6E6",
+        "c": "#FFFFFF"
+      },
+      "galaxy_donut": {
+        "shape": "donut",
+        "a": "#3C1F5C",
+        "b": "#FF8FC0",
+        "c": "#FFFFFF"
+      },
+      "cosmos_feast": {
+        "shape": "plate",
+        "a": "#7B2CBF",
+        "b": "#7FD6E6",
+        "c": "#FF8FC0"
+      }
+    },
+    "station": {
+      "nova_grill": {
+        "top": "grill",
+        "base": "#3C1F5C",
+        "accent": "#FF8FC0"
+      },
+      "stardust_tap": {
+        "top": "tap",
+        "base": "#2B2D52",
+        "accent": "#7FD6E6"
+      },
+      "comet_spit": {
+        "top": "coil",
+        "base": "#3C1F5C",
+        "accent": "#FF8FC0"
+      },
+      "galaxy_oven": {
+        "top": "oven",
+        "base": "#2B2D52",
+        "accent": "#7B2CBF"
+      },
+      "cosmos_combo": {
+        "top": "crystal",
+        "base": "#FFC8DD",
+        "accent": "#7B2CBF"
+      }
+    },
+    "species": {
+      "twinkle": {
+        "body": "orb",
+        "color": "#FFF3B0",
+        "belly": "#FFFFFF",
+        "eyes": 1,
+        "extra": "halo"
+      },
+      "nebulon": {
+        "body": "jelly",
+        "color": "#7B2CBF",
+        "belly": "#FF8FC0",
+        "eyes": 2,
+        "extra": ""
+      },
+      "voidle": {
+        "body": "blob",
+        "color": "#1B1240",
+        "belly": "#7FD6E6",
+        "eyes": 3,
+        "extra": "antenna"
+      },
+      "star_sovereign": {
+        "body": "cone",
+        "color": "#FF8FC0",
+        "belly": "#FFF3B0",
+        "eyes": 2,
+        "extra": "crown"
+      }
+    }
+  }
+}

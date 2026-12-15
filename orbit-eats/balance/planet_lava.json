@@ -1,9 +1,9 @@
 {
   "planet_id": "lava",
   "display_name": "Magma Market",
-  "next_planet_name": "",
-  "next_planet": "",
-  "complete_goal": "Galactic HQ online! Open Franchise Mode from the Upgrades menu.",
+  "next_planet_name": "Coral Cove",
+  "next_planet": "coral",
+  "complete_goal": "Galactic HQ online! Franchise Mode is open, and the beacon can beam you to Coral Cove.",
   "intro_line": "Magma Market: the floor heats up! Glowing magma lanes cycle cool, warming and hot. Cross them while they're cool.",
   "twists": { "new": "heat_tiles", "returning": "ice_floor" },
   "heat_tiles": {

@@ -291,7 +291,7 @@ func _run() -> void:
 	await _frames(3)
 	check(beacon.lit and GameState.planet_complete, "the Galactic HQ beacon lights up and completes the planet")
 	hud._update_travel_buttons()
-	check(not hud.get_node("%LaunchButton").visible, "no rocket launch after the final planet")
+	check(hud.get_node("%LaunchButton").visible and Rocket.next_planet() == "coral", "the lit beacon offers the trip on to Coral Cove")
 	await _place(beacon.global_position + Vector3(2.5, 0, 3.0))
 	await _seconds(1.5)
 	await _shot("lava_beacon")

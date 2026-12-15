@@ -1,0 +1,628 @@
+{
+  "planet_id": "fungi",
+  "display_name": "Fungi Grove",
+  "music": "moon",
+  "sign_color": "#E36397",
+  "next_planet_name": "Gearworks",
+  "next_planet": "gear",
+  "intro_line": "Fungi Grove: bouncy caps pop up in the lanes and bounce you back. Moss Mats flatten a lane.",
+  "twists": {
+    "new": "bounce_caps",
+    "returning": "hot_food"
+  },
+  "bounce_caps": {
+    "name": "Bounce Caps",
+    "rule": "Popped-up caps bounce you back and knock an item off. Moss Mats flatten a lane.",
+    "hint": "Wait for the caps to sink!",
+    "effect": "bounce",
+    "shout": "Boing!",
+    "warning_hint": "Wait for the caps to sink!",
+    "contact_hint": "Boing! Moss Mats settle a lane for good: look for them in Upgrades.",
+    "cool_time": 6.0,
+    "warming_time": 2.0,
+    "hot_time": 3.0,
+    "wave_step": 0.35,
+    "look": {
+      "style": "bubbles",
+      "calm": "#7BAE7F",
+      "active": "#E36397",
+      "accent": "#FFE5EC",
+      "cover": "#4F7942"
+    },
+    "lanes": [
+      {
+        "id": "lane_1",
+        "pipe": "bounce_caps_1",
+        "phase": 0.0,
+        "cells": [
+          [
+            7,
+            0
+          ],
+          [
+            7,
+            1
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            7,
+            4
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            7,
+            7
+          ]
+        ]
+      },
+      {
+        "id": "lane_2",
+        "pipe": "bounce_caps_2",
+        "phase": 5.5,
+        "cells": [
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            2,
+            7
+          ]
+        ]
+      },
+      {
+        "id": "lane_3",
+        "pipe": "bounce_caps_3",
+        "phase": 2.5,
+        "cells": [
+          [
+            3,
+            3
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            6,
+            3
+          ]
+        ]
+      },
+      {
+        "id": "lane_4",
+        "pipe": "bounce_caps_4",
+        "phase": 8.0,
+        "cells": [
+          [
+            1,
+            5
+          ],
+          [
+            0,
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  "hot_food": {
+    "warmth_time": 14.0,
+    "warm_bonus": 0.25,
+    "cold_multiplier": 1.0,
+    "hint": "Serve it hot for a bonus!"
+  },
+  "rush": {
+    "name": "Rush Hour",
+    "banner": "Rush hour! Double tips!",
+    "interval": [
+      480,
+      600
+    ],
+    "duration": 45,
+    "spawn_multiplier": 0.35,
+    "tip_multiplier": 2.0,
+    "tile_speed_multiplier": 1.3,
+    "music_pitch": 1.06
+  },
+  "spawn_interval": {
+    "start": 4.0,
+    "end": 1.5
+  },
+  "offline": {
+    "income_ratio": 0.3,
+    "cap_hours": 4.0
+  },
+  "floor": {
+    "a": "#7BAE7F",
+    "b": "#6E9F72",
+    "grout": "#4F7942",
+    "grout_strength": 0.4,
+    "dents": 0.1
+  },
+  "look": {
+    "sky": [
+      "#101F14",
+      "#2D4A2F",
+      "#E36397",
+      "#B5E48C"
+    ],
+    "planet": {
+      "mode": 1,
+      "a": "#6E9F72",
+      "b": "#E36397",
+      "c": "#FFE5EC",
+      "rim": "#B5E48C"
+    },
+    "map": [
+      "#6E9F72",
+      "#E36397",
+      "#FFE5EC"
+    ]
+  },
+  "decor": {
+    "props": [
+      {
+        "kind": "mushroom",
+        "color": "#E36397",
+        "accent": "#FFE5EC"
+      },
+      {
+        "kind": "tree",
+        "color": "#52B788",
+        "accent": "#B5E48C"
+      },
+      {
+        "kind": "mushroom",
+        "color": "#F4A261",
+        "accent": "#FFF4E0"
+      },
+      {
+        "kind": "rock",
+        "color": "#6C757D"
+      }
+    ]
+  },
+  "products": [
+    {
+      "id": "shroom_burger",
+      "name": "Shroom Burger",
+      "price": 82000,
+      "hot": true
+    },
+    {
+      "id": "spore_soda",
+      "name": "Spore Soda",
+      "price": 51000
+    },
+    {
+      "id": "truffle_bowl",
+      "name": "Truffle Bowl",
+      "price": 97000,
+      "hot": true
+    },
+    {
+      "id": "moss_rolls",
+      "name": "Moss Rolls",
+      "price": 110000
+    },
+    {
+      "id": "grove_feast",
+      "name": "Grove Feast",
+      "price": 310000,
+      "combo": [
+        "shroom_burger",
+        "truffle_bowl"
+      ]
+    }
+  ],
+  "stations": [
+    {
+      "id": "log_grill",
+      "name": "Log Grill",
+      "product": "shroom_burger",
+      "time": 4.0,
+      "unlock_cost": 0,
+      "capacity": 6,
+      "upgrade_base_cost": 1600000
+    },
+    {
+      "id": "spore_tap",
+      "name": "Spore Tap",
+      "product": "spore_soda",
+      "time": 2.0,
+      "unlock_cost": 2600000,
+      "capacity": 6
+    },
+    {
+      "id": "truffle_pot",
+      "name": "Truffle Pot",
+      "product": "truffle_bowl",
+      "time": 5.0,
+      "unlock_cost": 19000000,
+      "capacity": 6
+    },
+    {
+      "id": "moss_roller",
+      "name": "Moss Roller",
+      "product": "moss_rolls",
+      "time": 5.0,
+      "unlock_cost": 38000000,
+      "capacity": 6
+    },
+    {
+      "id": "grove_combo",
+      "name": "Grove Combo Bar",
+      "product": "grove_feast",
+      "time": 2.0,
+      "unlock_cost": 90000000,
+      "capacity": 6,
+      "inputs": [
+        "shroom_burger",
+        "truffle_bowl"
+      ],
+      "input_capacity": 6
+    }
+  ],
+  "station_upgrades_after": "spore_tap",
+  "station_level_cost_multiplier": 0.43,
+  "customers": [
+    {
+      "id": "puffcap",
+      "name": "Puffcap",
+      "weight": 4,
+      "trait": "A local regular. Orders 1–2 items.",
+      "lore": "Puffcaps sneeze glitter when they laugh. Bring a broom.",
+      "items": [
+        1,
+        2
+      ],
+      "orders": "any",
+      "patience": 35,
+      "tip": [
+        0.0,
+        0.1
+      ],
+      "unlock_after": null
+    },
+    {
+      "id": "mossle",
+      "name": "Mossle",
+      "weight": 2,
+      "trait": "Patient, orders big, but only comes in when there's a seat.",
+      "lore": "Mossles grow a little every time you compliment them.",
+      "items": [
+        3,
+        3
+      ],
+      "orders": "any",
+      "patience": 45,
+      "tip": [
+        0.1,
+        0.2
+      ],
+      "needs_seat": true,
+      "walk_speed": 1.3,
+      "unlock_after": "truffle_pot"
+    },
+    {
+      "id": "sporeling",
+      "name": "Sporeling",
+      "weight": 2.5,
+      "trait": "Very impatient. Tips 100% if served in under 6 s.",
+      "lore": "Sporelings float in, eat, and float out without paying attention to gravity.",
+      "items": [
+        1,
+        1
+      ],
+      "orders": "any",
+      "patience": 12,
+      "tip": [
+        1.0,
+        1.0
+      ],
+      "fast_serve_time": 6.0,
+      "unlock_after": "moss_roller"
+    },
+    {
+      "id": "myco_monarch",
+      "name": "Myco Monarch",
+      "weight": 0.5,
+      "trait": "VIP. Orders a combo plus 2 items. Ad: ×3 tip.",
+      "lore": "The Myco Monarch is 4,000 years old and still orders the kids' menu.",
+      "items": [
+        3,
+        3
+      ],
+      "orders": "combo_plus",
+      "patience": 30,
+      "tip": [
+        0.0,
+        0.0
+      ],
+      "ad_tip_multiplier": 3.0,
+      "unlock_after": "grove_combo"
+    }
+  ],
+  "seating": {
+    "bonus": 0.2,
+    "eat_time": 6.0,
+    "table_order_chance": 0.35,
+    "table_patience_multiplier": 2.0
+  },
+  "staff": [
+    {
+      "id": "cook_bot",
+      "name": "Cook-bot",
+      "hire_cost": 8200000,
+      "station": "log_grill",
+      "boost": 2.0,
+      "low_pile_fraction": 0.5
+    },
+    {
+      "id": "waiter_bot",
+      "name": "Waiter-bot",
+      "hire_cost": 13000000,
+      "speed": 3.0,
+      "carry": 2
+    },
+    {
+      "id": "cashier_bot",
+      "name": "Cashier-bot",
+      "hire_cost": 25000000
+    },
+    {
+      "id": "busser_bot",
+      "name": "Busser-bot",
+      "hire_cost": 41000000,
+      "speed": 3.0
+    }
+  ],
+  "side_unlocks": [
+    {
+      "id": "cash_vacuum",
+      "name": "Cash Vacuum",
+      "cost": 15000000,
+      "after": "waiter_bot",
+      "toast": "Cash Vacuum on! Cash is collected for you every few seconds."
+    },
+    {
+      "id": "cook_bot",
+      "name": "Cook-bot",
+      "cost": 8200000,
+      "after": "waiter_bot",
+      "toast": "Cook-bot hired!"
+    }
+  ],
+  "unlock_order": [
+    {
+      "id": "log_grill",
+      "name": "Log Grill",
+      "cost": 0,
+      "grants": [
+        "log_grill",
+        "counter"
+      ]
+    },
+    {
+      "id": "spore_tap",
+      "name": "Spore Tap",
+      "cost": 2600000
+    },
+    {
+      "id": "waiter_bot",
+      "name": "Waiter-bot",
+      "cost": 13000000,
+      "goal": "Hire a Waiter-bot",
+      "toast": "Waiter-bot hired! It serves customers and takes table orders."
+    },
+    {
+      "id": "pack_1",
+      "name": "Truffle Pot + Tables 1–2",
+      "goal": "Unlock the Truffle Pot",
+      "cost": 19000000,
+      "grants": [
+        "truffle_pot",
+        "table_1",
+        "table_2"
+      ]
+    },
+    {
+      "id": "bounce_caps_1",
+      "name": "Moss Mat 1",
+      "cost": 31000000,
+      "goal": "Lay Moss Mat 1",
+      "toast": "Moss Mat in! That lane is settled for good."
+    },
+    {
+      "id": "moss_roller",
+      "name": "Moss Roller",
+      "cost": 38000000
+    },
+    {
+      "id": "pack_final",
+      "name": "Tables 3–6, Busser-bot, Moss Mat 4",
+      "goal": "Unlock the dining pack",
+      "cost": 56000000,
+      "grants": [
+        "table_3",
+        "table_4",
+        "table_5",
+        "table_6",
+        "busser_bot",
+        "bounce_caps_4"
+      ]
+    },
+    {
+      "id": "pack_covers",
+      "name": "Moss Mats 2–3 + Cashier-bot",
+      "goal": "Lay Moss Mats 2–3",
+      "cost": 87000000,
+      "grants": [
+        "bounce_caps_2",
+        "bounce_caps_3",
+        "cashier_bot"
+      ]
+    },
+    {
+      "id": "grove_combo",
+      "name": "Grove Combo Bar",
+      "cost": 90000000
+    },
+    {
+      "id": "fuel_1",
+      "name": "Rocket Fuel 1/3",
+      "cost": 84000000,
+      "goal": "Fuel the rocket (1/3)",
+      "toast": "Fuel tank 1 filled!"
+    },
+    {
+      "id": "fuel_2",
+      "name": "Rocket Fuel 2/3",
+      "cost": 84000000,
+      "goal": "Fuel the rocket (2/3)",
+      "toast": "Fuel tank 2 filled!"
+    },
+    {
+      "id": "fuel_3",
+      "name": "Rocket Fuel 3/3",
+      "cost": 87000000,
+      "goal": "Fuel the rocket (3/3)",
+      "toast": "Rocket fueled! Ready for launch!",
+      "completes_planet": true
+    }
+  ],
+  "looks": {
+    "food": {
+      "shroom_burger": {
+        "shape": "bun",
+        "a": "#D4A373",
+        "b": "#6C584C",
+        "c": "#B5E48C"
+      },
+      "spore_soda": {
+        "shape": "cup",
+        "a": "#E36397",
+        "b": "#B5E48C",
+        "c": "#FFE5EC"
+      },
+      "truffle_bowl": {
+        "shape": "bowl",
+        "a": "#6C584C",
+        "b": "#D4A373",
+        "c": "#FFE5EC"
+      },
+      "moss_rolls": {
+        "shape": "roll",
+        "a": "#52B788",
+        "b": "#E36397",
+        "c": "#FFF4E0"
+      },
+      "grove_feast": {
+        "shape": "plate",
+        "a": "#D4A373",
+        "b": "#6C584C",
+        "c": "#52B788"
+      }
+    },
+    "station": {
+      "log_grill": {
+        "top": "grill",
+        "base": "#6C584C",
+        "accent": "#E36397"
+      },
+      "spore_tap": {
+        "top": "tap",
+        "base": "#7BAE7F",
+        "accent": "#E36397"
+      },
+      "truffle_pot": {
+        "top": "pot",
+        "base": "#6C584C",
+        "accent": "#D4A373"
+      },
+      "moss_roller": {
+        "top": "belt",
+        "base": "#7BAE7F",
+        "accent": "#52B788"
+      },
+      "grove_combo": {
+        "top": "mixer",
+        "base": "#FFE5EC",
+        "accent": "#52B788"
+      }
+    },
+    "species": {
+      "puffcap": {
+        "body": "cone",
+        "color": "#E36397",
+        "belly": "#FFE5EC",
+        "eyes": 2,
+        "extra": "leaf"
+      },
+      "mossle": {
+        "body": "blob",
+        "color": "#52B788",
+        "belly": "#B5E48C",
+        "eyes": 2,
+        "extra": "ears"
+      },
+      "sporeling": {
+        "body": "orb",
+        "color": "#F4A261",
+        "belly": "#FFF4E0",
+        "eyes": 1,
+        "extra": "antenna"
+      },
+      "myco_monarch": {
+        "body": "squat",
+        "color": "#6C584C",
+        "belly": "#E36397",
+        "eyes": 2,
+        "extra": "crown"
+      }
+    }
+  }
+}

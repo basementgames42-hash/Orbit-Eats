@@ -6,6 +6,7 @@ extends TwistModule
 ##  push   – carried along the lane at `push_speed` m/s (wind, currents, belts)
 ##  boost  – zoom at `boost` × speed (sugar lanes, jet streams)
 ##  stun   – frozen for `stun_seconds` and drop one item (lightning)
+##  stick  – glued for `stun_seconds`, items kept (goo)
 ##  bounce – hop back off the lane and drop one item (like heat tiles)
 ## The first time it happens a short shout ("Splash!") and the twist hint
 ## show, and the Field Manual card is earned.
@@ -41,12 +42,13 @@ func modify_velocity(captain: Captain, _desired: Vector3, current: Vector3, delt
 			if current.length() < 0.1:
 				return current
 			return current.normalized() * captain.move_speed * float(cfg.get("boost", 1.6))
-		"stun":
+		"stun", "stick":
 			if _immune_left <= 0.0:
 				_stun_left = float(cfg.get("stun_seconds", 0.8))
 				_immune_left = _stun_left + 1.2
-				_drop_item(captain, pos)
-				EventBus.camera_shake.emit(0.12)
+				if str(cfg.get("effect")) == "stun":
+					_drop_item(captain, pos)
+					EventBus.camera_shake.emit(0.12)
 				return Vector3.ZERO
 			return current
 		"bounce":

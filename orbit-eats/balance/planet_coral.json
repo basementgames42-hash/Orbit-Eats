@@ -1,0 +1,632 @@
+{
+  "planet_id": "coral",
+  "display_name": "Coral Cove",
+  "music": "ice",
+  "sign_color": "#2EC4B6",
+  "next_planet_name": "Dune Diner",
+  "next_planet": "dune",
+  "intro_line": "Coral Cove: the tide rolls in! Flooded tide pools slow you to a wade. Boardwalks keep a lane dry.",
+  "twists": {
+    "new": "tides",
+    "returning": "hot_food"
+  },
+  "tides": {
+    "name": "Tides",
+    "rule": "Tide pools flood in cycles: you wade slowly. Boardwalks keep a lane dry.",
+    "hint": "Cross before the tide comes in!",
+    "effect": "slow",
+    "slow": 0.42,
+    "shout": "Splash!",
+    "warning_hint": "Cross before the tide comes in!",
+    "contact_hint": "Splash! Boardwalks settle a lane for good: look for them in Upgrades.",
+    "cool_time": 6.0,
+    "warming_time": 2.0,
+    "hot_time": 3.5,
+    "wave_step": 0.35,
+    "look": {
+      "style": "ripples",
+      "calm": "#9ED8E6",
+      "active": "#1F7FB8",
+      "accent": "#E8FBFF",
+      "cover": "#B07D4F"
+    },
+    "lanes": [
+      {
+        "id": "lane_1",
+        "pipe": "tides_1",
+        "phase": 0.0,
+        "cells": [
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            2,
+            7
+          ]
+        ]
+      },
+      {
+        "id": "lane_2",
+        "pipe": "tides_2",
+        "phase": 5.5,
+        "cells": [
+          [
+            7,
+            0
+          ],
+          [
+            7,
+            1
+          ],
+          [
+            7,
+            2
+          ],
+          [
+            7,
+            3
+          ],
+          [
+            7,
+            4
+          ],
+          [
+            7,
+            5
+          ],
+          [
+            7,
+            6
+          ],
+          [
+            7,
+            7
+          ]
+        ]
+      },
+      {
+        "id": "lane_3",
+        "pipe": "tides_3",
+        "phase": 2.5,
+        "cells": [
+          [
+            3,
+            3
+          ],
+          [
+            4,
+            3
+          ],
+          [
+            5,
+            3
+          ],
+          [
+            6,
+            3
+          ]
+        ]
+      },
+      {
+        "id": "lane_4",
+        "pipe": "tides_4",
+        "phase": 8.0,
+        "cells": [
+          [
+            8,
+            5
+          ],
+          [
+            9,
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  "hot_food": {
+    "warmth_time": 14.0,
+    "warm_bonus": 0.25,
+    "cold_multiplier": 1.0,
+    "hint": "Serve it hot for a bonus!"
+  },
+  "rush": {
+    "name": "Rush Hour",
+    "banner": "Rush hour! Double tips!",
+    "interval": [
+      480,
+      600
+    ],
+    "duration": 45,
+    "spawn_multiplier": 0.35,
+    "tip_multiplier": 2.0,
+    "tile_speed_multiplier": 1.3,
+    "music_pitch": 1.06
+  },
+  "spawn_interval": {
+    "start": 4.0,
+    "end": 1.5
+  },
+  "offline": {
+    "income_ratio": 0.3,
+    "cap_hours": 4.0
+  },
+  "floor": {
+    "a": "#EAD9B5",
+    "b": "#DFCB9F",
+    "grout": "#BFA67A",
+    "grout_strength": 0.35,
+    "sparkle": 0.3
+  },
+  "look": {
+    "sky": [
+      "#0B1F33",
+      "#14425C",
+      "#2EC4B6",
+      "#7FD6E6"
+    ],
+    "planet": {
+      "mode": 2,
+      "a": "#3FA7D6",
+      "b": "#59C3C3",
+      "c": "#FFFFFF",
+      "rim": "#9EF0FF"
+    },
+    "map": [
+      "#3FA7D6",
+      "#59C3C3",
+      "#FFD6A5"
+    ]
+  },
+  "decor": {
+    "props": [
+      {
+        "kind": "coral",
+        "color": "#FF7F7F",
+        "accent": "#FFB4A2"
+      },
+      {
+        "kind": "kelp",
+        "color": "#2A9D8F"
+      },
+      {
+        "kind": "bubble",
+        "color": "#BDE0FE"
+      },
+      {
+        "kind": "coral",
+        "color": "#C77DFF",
+        "accent": "#FFC6FF"
+      },
+      {
+        "kind": "rock",
+        "color": "#8D99AE"
+      }
+    ]
+  },
+  "products": [
+    {
+      "id": "kelp_burger",
+      "name": "Kelp Burger",
+      "price": 1300,
+      "hot": true
+    },
+    {
+      "id": "bubble_tea",
+      "name": "Bubble Tea",
+      "price": 800
+    },
+    {
+      "id": "pearl_sushi",
+      "name": "Pearl Sushi",
+      "price": 1500,
+      "hot": true
+    },
+    {
+      "id": "coral_chips",
+      "name": "Coral Chips",
+      "price": 1700
+    },
+    {
+      "id": "reef_platter",
+      "name": "Reef Platter",
+      "price": 4800,
+      "combo": [
+        "kelp_burger",
+        "pearl_sushi"
+      ]
+    }
+  ],
+  "stations": [
+    {
+      "id": "kelp_grill",
+      "name": "Kelp Grill",
+      "product": "kelp_burger",
+      "time": 4.0,
+      "unlock_cost": 0,
+      "capacity": 6,
+      "upgrade_base_cost": 26000
+    },
+    {
+      "id": "tea_tank",
+      "name": "Bubble Tea Tank",
+      "product": "bubble_tea",
+      "time": 2.0,
+      "unlock_cost": 40000,
+      "capacity": 6
+    },
+    {
+      "id": "sushi_bar",
+      "name": "Sushi Bar",
+      "product": "pearl_sushi",
+      "time": 5.0,
+      "unlock_cost": 300000,
+      "capacity": 6
+    },
+    {
+      "id": "chip_fryer",
+      "name": "Chip Fryer",
+      "product": "coral_chips",
+      "time": 5.0,
+      "unlock_cost": 600000,
+      "capacity": 6
+    },
+    {
+      "id": "reef_combo",
+      "name": "Reef Combo Bar",
+      "product": "reef_platter",
+      "time": 2.0,
+      "unlock_cost": 1400000,
+      "capacity": 6,
+      "inputs": [
+        "kelp_burger",
+        "pearl_sushi"
+      ],
+      "input_capacity": 6
+    }
+  ],
+  "station_upgrades_after": "tea_tank",
+  "station_level_cost_multiplier": 0.43,
+  "customers": [
+    {
+      "id": "glubb",
+      "name": "Glubb",
+      "weight": 4,
+      "trait": "A local regular. Orders 1–2 items.",
+      "lore": "Glubbs gulp their food and then their napkins. Keep a stack handy.",
+      "items": [
+        1,
+        2
+      ],
+      "orders": "any",
+      "patience": 35,
+      "tip": [
+        0.0,
+        0.1
+      ],
+      "unlock_after": null
+    },
+    {
+      "id": "shellby",
+      "name": "Shellby",
+      "weight": 2,
+      "trait": "Patient, orders big, but only comes in when there's a seat.",
+      "lore": "Shellby carries its house everywhere, so it's always home for lunch.",
+      "items": [
+        3,
+        3
+      ],
+      "orders": "any",
+      "patience": 45,
+      "tip": [
+        0.1,
+        0.2
+      ],
+      "needs_seat": true,
+      "walk_speed": 1.3,
+      "unlock_after": "sushi_bar"
+    },
+    {
+      "id": "drifty",
+      "name": "Drifty",
+      "weight": 2.5,
+      "trait": "Very impatient. Tips 100% if served in under 6 s.",
+      "lore": "Drifties go wherever the current takes them, which is usually the dessert menu.",
+      "items": [
+        1,
+        1
+      ],
+      "orders": "any",
+      "patience": 12,
+      "tip": [
+        1.0,
+        1.0
+      ],
+      "fast_serve_time": 6.0,
+      "unlock_after": "chip_fryer"
+    },
+    {
+      "id": "kraken_king",
+      "name": "Kraken King",
+      "weight": 0.5,
+      "trait": "VIP. Orders a combo plus 2 items. Ad: ×3 tip.",
+      "lore": "The Kraken King rules eight seas, one for each arm. Tips in pearls.",
+      "items": [
+        3,
+        3
+      ],
+      "orders": "combo_plus",
+      "patience": 30,
+      "tip": [
+        0.0,
+        0.0
+      ],
+      "ad_tip_multiplier": 3.0,
+      "unlock_after": "reef_combo"
+    }
+  ],
+  "seating": {
+    "bonus": 0.2,
+    "eat_time": 6.0,
+    "table_order_chance": 0.35,
+    "table_patience_multiplier": 2.0
+  },
+  "staff": [
+    {
+      "id": "cook_bot",
+      "name": "Cook-bot",
+      "hire_cost": 130000,
+      "station": "kelp_grill",
+      "boost": 2.0,
+      "low_pile_fraction": 0.5
+    },
+    {
+      "id": "waiter_bot",
+      "name": "Waiter-bot",
+      "hire_cost": 200000,
+      "speed": 3.0,
+      "carry": 2
+    },
+    {
+      "id": "cashier_bot",
+      "name": "Cashier-bot",
+      "hire_cost": 380000
+    },
+    {
+      "id": "busser_bot",
+      "name": "Busser-bot",
+      "hire_cost": 640000,
+      "speed": 3.0
+    }
+  ],
+  "side_unlocks": [
+    {
+      "id": "cash_vacuum",
+      "name": "Cash Vacuum",
+      "cost": 240000,
+      "after": "waiter_bot",
+      "toast": "Cash Vacuum on! Cash is collected for you every few seconds."
+    },
+    {
+      "id": "cook_bot",
+      "name": "Cook-bot",
+      "cost": 130000,
+      "after": "waiter_bot",
+      "toast": "Cook-bot hired!"
+    }
+  ],
+  "unlock_order": [
+    {
+      "id": "kelp_grill",
+      "name": "Kelp Grill",
+      "cost": 0,
+      "grants": [
+        "kelp_grill",
+        "counter"
+      ]
+    },
+    {
+      "id": "tea_tank",
+      "name": "Bubble Tea Tank",
+      "cost": 40000
+    },
+    {
+      "id": "waiter_bot",
+      "name": "Waiter-bot",
+      "cost": 200000,
+      "goal": "Hire a Waiter-bot",
+      "toast": "Waiter-bot hired! It serves customers and takes table orders."
+    },
+    {
+      "id": "pack_1",
+      "name": "Sushi Bar + Tables 1–2",
+      "goal": "Unlock the Sushi Bar",
+      "cost": 300000,
+      "grants": [
+        "sushi_bar",
+        "table_1",
+        "table_2"
+      ]
+    },
+    {
+      "id": "tides_1",
+      "name": "Boardwalk 1",
+      "cost": 480000,
+      "goal": "Lay Boardwalk 1",
+      "toast": "Boardwalk in! That lane is settled for good."
+    },
+    {
+      "id": "chip_fryer",
+      "name": "Chip Fryer",
+      "cost": 600000
+    },
+    {
+      "id": "pack_final",
+      "name": "Tables 3–6, Busser-bot, Boardwalk 4",
+      "goal": "Unlock the dining pack",
+      "cost": 880000,
+      "grants": [
+        "table_3",
+        "table_4",
+        "table_5",
+        "table_6",
+        "busser_bot",
+        "tides_4"
+      ]
+    },
+    {
+      "id": "pack_covers",
+      "name": "Boardwalks 2–3 + Cashier-bot",
+      "goal": "Lay Boardwalks 2–3",
+      "cost": 1400000,
+      "grants": [
+        "tides_2",
+        "tides_3",
+        "cashier_bot"
+      ]
+    },
+    {
+      "id": "reef_combo",
+      "name": "Reef Combo Bar",
+      "cost": 1400000
+    },
+    {
+      "id": "fuel_1",
+      "name": "Rocket Fuel 1/3",
+      "cost": 1300000,
+      "goal": "Fuel the rocket (1/3)",
+      "toast": "Fuel tank 1 filled!"
+    },
+    {
+      "id": "fuel_2",
+      "name": "Rocket Fuel 2/3",
+      "cost": 1300000,
+      "goal": "Fuel the rocket (2/3)",
+      "toast": "Fuel tank 2 filled!"
+    },
+    {
+      "id": "fuel_3",
+      "name": "Rocket Fuel 3/3",
+      "cost": 1400000,
+      "goal": "Fuel the rocket (3/3)",
+      "toast": "Rocket fueled! Ready for launch!",
+      "completes_planet": true
+    }
+  ],
+  "looks": {
+    "food": {
+      "kelp_burger": {
+        "shape": "bun",
+        "a": "#F4A261",
+        "b": "#2A9D8F",
+        "c": "#FFF4E0"
+      },
+      "bubble_tea": {
+        "shape": "cup",
+        "a": "#FFD6A5",
+        "b": "#3D405B",
+        "c": "#F1FAEE"
+      },
+      "pearl_sushi": {
+        "shape": "roll",
+        "a": "#1B4332",
+        "b": "#FF7F7F",
+        "c": "#FFFFFF"
+      },
+      "coral_chips": {
+        "shape": "box",
+        "a": "#2EC4B6",
+        "b": "#FF9F80",
+        "c": "#FFF4E0"
+      },
+      "reef_platter": {
+        "shape": "plate",
+        "a": "#F4A261",
+        "b": "#FF7F7F",
+        "c": "#2A9D8F"
+      }
+    },
+    "station": {
+      "kelp_grill": {
+        "top": "grill",
+        "base": "#8ECAE6",
+        "accent": "#2A9D8F"
+      },
+      "tea_tank": {
+        "top": "tank",
+        "base": "#B8C4CC",
+        "accent": "#FFD6A5"
+      },
+      "sushi_bar": {
+        "top": "belt",
+        "base": "#EAD9B5",
+        "accent": "#FF7F7F"
+      },
+      "chip_fryer": {
+        "top": "pot",
+        "base": "#8ECAE6",
+        "accent": "#FF9F80"
+      },
+      "reef_combo": {
+        "top": "mixer",
+        "base": "#F1FAEE",
+        "accent": "#2EC4B6"
+      }
+    },
+    "species": {
+      "glubb": {
+        "body": "fish",
+        "color": "#FF9F1C",
+        "belly": "#FFF4E0",
+        "eyes": 2,
+        "extra": "fins"
+      },
+      "shellby": {
+        "body": "crab",
+        "color": "#E63946",
+        "belly": "#F4A261",
+        "eyes": 2,
+        "extra": "shell"
+      },
+      "drifty": {
+        "body": "jelly",
+        "color": "#C77DFF",
+        "belly": "#FFFFFF",
+        "eyes": 2,
+        "extra": ""
+      },
+      "kraken_king": {
+        "body": "squat",
+        "color": "#5E60CE",
+        "belly": "#BDE0FE",
+        "eyes": 1,
+        "extra": "crown"
+      }
+    }
+  }
+}
