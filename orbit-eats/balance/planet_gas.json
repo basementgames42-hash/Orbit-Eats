@@ -1,6 +1,7 @@
 {
   "planet_id": "gas",
   "display_name": "Nimbus Station",
+  "rug": { "a": "#B48CD9", "b": "#FFF4E0", "border": "#4A3470" },
   "next_planet_name": "Magma Market",
   "next_planet": "lava",
   "intro_line": "Nimbus Station: low gravity! The diner floats on three cloud platforms. Walk into Jump Pads to float across the gaps.",

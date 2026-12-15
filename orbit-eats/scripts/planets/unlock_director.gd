@@ -42,7 +42,7 @@ func _ready() -> void:
 		for pad in root.get_children():
 			if pad is UnlockPad:
 				pad.hide_pad()
-				if str(pad.unlock_id).begins_with("fuel_"):
+				if str(pad.unlock_id).begins_with("fuel_") or _wants_pad(str(pad.unlock_id)):
 					_fuel_pads[str(pad.unlock_id)] = pad
 					pad.purchased.connect(_on_fuel_pad_purchased)
 	_refund_pad_payments()
@@ -66,7 +66,7 @@ func _ready() -> void:
 			_advance()
 		elif _waiting_for_extras:
 			if _unowned_extras().is_empty():
-				EventBus.toast_requested.emit("Diner complete: the last rocket fuel is on sale!")
+				EventBus.toast_requested.emit("Diner complete: %s is on sale!" % _finale_name())
 				_advance()
 			else:
 				_update_goal()
@@ -101,16 +101,30 @@ func has_fuel_pad(entry: Dictionary) -> bool:
 	return _fuel_pads.has(str(entry.get("id", "")))
 
 
+## Unlocks bought on a floor circle besides rocket fuel: entries with
+## "pad": true (the event diners' Grand Prize).
+func _wants_pad(id: String) -> bool:
+	for entry: Dictionary in BalanceDB.get_planet_value("unlock_order", []):
+		if str(entry["id"]) == id:
+			return bool(entry.get("pad", false))
+	return false
+
+
 ## Shows the circle for the fuel level on sale; hides the others.
 func _refresh_fuel_pads() -> void:
 	var on_sale := current_entry()
+	var fuel_count := _fuel_pads.keys().filter(func(k: String) -> bool: return k.begins_with("fuel_")).size()
 	for id: String in _fuel_pads:
 		var pad: UnlockPad = _fuel_pads[id]
 		if not on_sale.is_empty() and str(on_sale["id"]) == id and not GameState.is_unlocked(id):
-			pad.setup(price_of(on_sale), "Rocket Fuel %s/%d" % [id.trim_prefix("fuel_"), _fuel_pads.size()])
+			var fuel := id.begins_with("fuel_")
+			pad.setup(price_of(on_sale), "Rocket Fuel %s/%d" % [id.trim_prefix("fuel_"), fuel_count] if fuel else str(on_sale.get("name", id)))
 			if not pad.visible:
 				pad.show_pad()
-				EventBus.onboarding_hint.emit("fuel_pad", "Rocket fuel is ready! Stand on the glowing circle by the rocket to fill it up.")
+				if fuel:
+					EventBus.onboarding_hint.emit("fuel_pad", "Rocket fuel is ready! Stand on the glowing circle by the rocket to fill it up.")
+				elif on_sale.has("pad_hint"):
+					EventBus.onboarding_hint.emit("pad_" + id, str(on_sale["pad_hint"]))
 		elif pad.visible:
 			pad.hide_pad()
 
@@ -175,6 +189,12 @@ func _complete(entry: Dictionary) -> void:
 	Analytics.log_event("unlock_bought", {"id": entry["id"]})
 
 
+## What finishes this map, for messages ("the last rocket fuel" on planets;
+## event maps name their own prize with "finale_name").
+func _finale_name() -> String:
+	return str(BalanceDB.get_planet_value("finale_name", "the last rocket fuel"))
+
+
 func _advance() -> void:
 	_current = GameState.next_unlock_entry()
 	_waiting_for_levels = false
@@ -190,7 +210,7 @@ func _advance() -> void:
 	elif not _current.is_empty() and bool(_current.get("completes_planet", false)) and not _unowned_extras().is_empty():
 		# Finishing the planet comes last: every side unlock first.
 		_waiting_for_extras = true
-		EventBus.onboarding_hint.emit("finish_extras", "Almost there! Buy everything under New for your diner in Upgrades, then the last rocket fuel goes on sale.")
+		EventBus.onboarding_hint.emit("finish_extras", "Almost there! Buy everything under New for your diner in Upgrades, then %s goes on sale." % _finale_name())
 	_update_goal()
 	_refresh_fuel_pads()
 	offers_changed.emit()
@@ -228,7 +248,7 @@ func _update_goal() -> void:
 		var left := _unowned_extras()
 		var total := _side_entries.size()
 		var nxt: Dictionary = left.front() if not left.is_empty() else {}
-		EventBus.goal_changed.emit("Buy the %s before the last fuel  (%d/%d)" % [nxt.get("name", "upgrades"), total - left.size(), total],
+		EventBus.goal_changed.emit("Buy the %s before %s  (%d/%d)" % [nxt.get("name", "upgrades"), _finale_name(), total - left.size(), total],
 			float(total - left.size()) / float(maxi(total, 1)))
 		return
 	var cost := price_of(_current)
@@ -280,4 +300,6 @@ func _showcase_target(entry: Dictionary) -> Node3D:
 					return r
 	if str(entry["id"]).begins_with("fuel"):
 		return get_parent().get_node_or_null("RocketPad") as Node3D
+	if entry.has("showcase"):  # a named node, e.g. the event diners' Prize Booth
+		return get_parent().find_child(str(entry["showcase"]), true, false) as Node3D
 	return null

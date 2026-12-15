@@ -37,6 +37,7 @@ Daily="*res://autoload/daily.gd"
 Gear="*res://autoload/gear.gd"
 Perf="*res://autoload/perf.gd"
 Notifier="*res://autoload/notifier.gd"
+WeekendEvent="*res://autoload/weekend_event.gd"
 
 [display]
 

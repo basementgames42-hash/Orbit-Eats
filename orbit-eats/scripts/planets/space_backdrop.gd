@@ -180,7 +180,7 @@ func _build_dome(here: String) -> void:
 	s.rings = 24
 	_dome.mesh = s
 	var mat := _shader_mat(STARS_SHADER)
-	var sky: Array = SKY_STYLES.get(here, SKY_STYLES["moon"])
+	var sky: Array = SKY_STYLES.get(here, BalanceDB.planet_config(here).get("look", {}).get("sky", SKY_STYLES["moon"]))
 	mat.set_shader_parameter("top", Color(sky[0]))
 	mat.set_shader_parameter("low", Color(sky[1]))
 	mat.set_shader_parameter("nebula_a", Color(sky[2]))
@@ -203,7 +203,7 @@ func _build_planet(node_name: String, planet: String, radius: float, pos: Vector
 	s.radial_segments = 40
 	s.rings = 20
 	mi.mesh = s
-	var style: Dictionary = PLANET_STYLES.get(planet, PLANET_STYLES["moon"])
+	var style: Dictionary = PLANET_STYLES.get(planet, BalanceDB.planet_config(planet).get("look", {}).get("planet", PLANET_STYLES["moon"]))
 	var mat := _shader_mat(PLANET_SHADER)
 	mat.set_shader_parameter("mode", int(style["mode"]))
 	mat.set_shader_parameter("col_a", Color(style["a"]))

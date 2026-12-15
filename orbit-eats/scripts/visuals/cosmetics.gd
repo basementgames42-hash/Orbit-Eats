@@ -106,7 +106,7 @@ static func apply_captain(model: Node3D, head: Node3D) -> void:
 		var acc := accessory(kind)
 		if acc == null:
 			continue
-		var parent := head_space if kind in ["crown", "halo", "goggles", "badge", "antenna", "planet_hat"] else body_space
+		var parent := head_space if kind in ["crown", "halo", "goggles", "badge", "antenna", "planet_hat", "top_hat"] else body_space
 		parent.add_child(acc)
 
 
@@ -201,6 +201,16 @@ static func accessory(kind: String) -> Node3D:
 			knot.radius = 0.04
 			knot.height = 0.08
 			root.add_child(_part(knot, Color("#B8323F"), Vector3(0, 0.66, 0.34)))
+		"top_hat":
+			# Ringmaster Hat: tall red top hat with a gold band and a star.
+			root.add_child(_part(_cyl(0.27, 0.03), Color("#2B2D42"), Vector3(0, 1.54, 0)))
+			root.add_child(_part(_cyl(0.17, 0.3), Palette.DINER_RED, Vector3(0, 1.7, 0), 0.2))
+			root.add_child(_part(_cyl(0.175, 0.06), Palette.COIN_GOLD, Vector3(0, 1.59, 0), 0.5))
+			root.add_child(_part(_cyl(0.172, 0.02), Color("#2B2D42"), Vector3(0, 1.855, 0)))
+			var star := SphereMesh.new()
+			star.radius = 0.045
+			star.height = 0.09
+			root.add_child(_part(star, Color("#FFF3B0"), Vector3(0, 1.6, 0.175), 2.0))
 		"planet_hat":
 			var ball := SphereMesh.new()
 			ball.radius = 0.13

@@ -156,6 +156,8 @@ func _on_rush_changed(active: bool) -> void:
 
 func play_music(planet_id: String) -> void:
 	_music.pitch_scale = 1.0
+	# A map can borrow another's loop (the weekend event diners do).
+	planet_id = str(BalanceDB.planet_config(planet_id).get("music", planet_id))
 	var path := MUSIC_DIR + planet_id + "_loop.wav"
 	if not ResourceLoader.exists(path):
 		_music.stop()

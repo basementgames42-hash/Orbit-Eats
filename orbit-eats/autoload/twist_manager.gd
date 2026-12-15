@@ -31,8 +31,12 @@ func _ready() -> void:
 func reload() -> void:
 	modules.clear()
 	for id in active_twists():
+		var cfg: Variant = BalanceDB.get_planet_value(id, {})
 		if MODULES.has(id):
-			modules[id] = MODULES[id].new(id, BalanceDB.get_planet_value(id, {}))
+			modules[id] = MODULES[id].new(id, cfg)
+		elif cfg is Dictionary and (cfg as Dictionary).has("effect"):
+			# Planets 5+: zone-lane twists described entirely in config.
+			modules[id] = ZoneTwist.new(id, cfg)
 
 
 func _cfg() -> Dictionary:

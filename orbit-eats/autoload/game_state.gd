@@ -84,6 +84,11 @@ var franchise_boosts: Dictionary = {}  # boost id -> level
 var franchise_unlocked: bool = false
 var franchise_count: int = 0
 var weekly: Dictionary = {}            # weekly event: {"week", "progress", "claimed"}
+var weekend: Dictionary = {}           # weekend event diner (WeekendEvent): {"instance", "credits", "complete", "planet"}
+## Set only while inside the weekend event diner: the home planet and its
+## Credits, put back on the way out. Saves always record the home planet.
+var event_home: String = ""
+var event_home_credits: int = 0
 var equipped: Dictionary = {}          # Wardrobe: slot -> cosmetic id
 var purchases: Dictionary = {}         # in-app purchases owned: product id -> true
 var daily: Dictionary = {}             # Daily quests, login track and Mystery Crate (see Daily)
@@ -148,6 +153,9 @@ func reset() -> void:
 	franchise_unlocked = false
 	franchise_count = 0
 	weekly = {}
+	weekend = {}
+	event_home = ""
+	event_home_credits = 0
 	equipped = {}
 	purchases = {}
 	daily = {}
@@ -200,28 +208,74 @@ func switch_planet(planet_id: String) -> void:
 	EventBus.planet_changed.emit(planet_id)
 
 
+# --- Weekend event diner ---------------------------------------------------------
+# The event diner is a planet of its own (balance/planet_<id>.json) with its
+# own Credits and progress. While inside, `event_home` remembers where the
+# player came from; travel, offline earnings and Franchise keep using home.
+
+func in_event() -> bool:
+	return not event_home.is_empty()
+
+
+## Moves into the event diner `planet_id`, restoring its saved progress from
+## `state` ({"credits", "planet"}; an empty "planet" starts it fresh).
+func enter_event(planet_id: String, state: Dictionary) -> void:
+	if in_event() or planet_id == current_planet:
+		return
+	event_home = current_planet
+	event_home_credits = credits
+	current_planet = planet_id
+	BalanceDB.load_planet(planet_id)
+	var saved: Dictionary = state.get("planet", {}) if state.get("planet") is Dictionary else {}
+	planets[planet_id] = _fresh_planet_state() if saved.is_empty() else _planet_from_dict(saved)
+	credits = int(state.get("credits", 0))
+	if saved.is_empty():
+		_grant_free_entries()
+	TwistManager.reload()
+	EventBus.planet_changed.emit(planet_id)
+	EventBus.credits_changed.emit(credits, 0)
+
+
+## Back to the home planet: the event's Credits and progress go into `weekend`.
+func leave_event() -> void:
+	if not in_event():
+		return
+	weekend = weekend_for_save()
+	planets.erase(current_planet)
+	current_planet = event_home
+	credits = event_home_credits
+	event_home = ""
+	event_home_credits = 0
+	BalanceDB.load_planet(current_planet)
+	TwistManager.reload()
+	EventBus.planet_changed.emit(current_planet)
+	EventBus.credits_changed.emit(credits, 0)
+
+
+## The weekend state with the live event progress folded in while inside.
+func weekend_for_save() -> Dictionary:
+	var w := weekend.duplicate()
+	if in_event() and planets.has(current_planet):
+		w["credits"] = credits
+		w["planet"] = _planet_to_dict(planets[current_planet])
+	return w
+
+
 # --- Save data -------------------------------------------------------------
 
 ## Everything that persists, as plain JSON-friendly data.
 func to_dict() -> Dictionary:
 	var planet_data := {}
 	for id: String in planets:
-		var ps: Dictionary = planets[id]
-		planet_data[id] = {
-			"unlocked": (ps["unlocked"] as Dictionary).keys(),
-			"pad_paid": ps["pad_paid"],
-			"station_levels": ps["station_levels"],
-			"robot_levels": ps["robot_levels"],
-			"cash_piles": ps["cash_piles"],
-			"complete": ps["complete"],
-			"avg_income": ps["avg_income"],
-			"chests": ps.get("chests", []),
-		}
+		if in_event() and id == current_planet:
+			continue  # the event diner's progress is saved in "weekend"
+		planet_data[id] = _planet_to_dict(planets[id])
 	return {
-		"current_planet": current_planet,
+		"current_planet": event_home if in_event() else current_planet,
 		"visited": visited,
 		"planets": planet_data,
-		"credits": credits,
+		"credits": event_home_credits if in_event() else credits,
+		"weekend": weekend_for_save(),
 		"gems": gems,
 		"gear": gear,
 		"gear_equipped": gear_equipped,
@@ -279,24 +333,7 @@ func from_dict(d: Dictionary) -> void:
 			"avg_income": d.get("avg_income_per_min", 0.0)}}
 	planets = {}
 	for id in planet_data:
-		var src: Dictionary = planet_data[id]
-		var ps := _fresh_planet_state()
-		for u in src.get("unlocked", []):
-			ps["unlocked"][str(u)] = true
-		ps["pad_paid"] = _int_values(src.get("pad_paid", {}))
-		if src.has("station_levels"):
-			ps["station_levels"] = _int_values(src.get("station_levels", {}))
-		else:
-			ps["station_levels"] = _levels_from_tiers(_int_values(src.get("station_tiers", {})))
-		ps["robot_levels"] = _int_values(src.get("robot_levels", {}))
-		ps["cash_piles"] = _int_values(src.get("cash_piles", {}))
-		ps["complete"] = bool(src.get("complete", false))
-		ps["avg_income"] = float(src.get("avg_income", 0.0))
-		var chests: Array = []
-		for c in src.get("chests", []):
-			chests.append(int(c))
-		ps["chests"] = chests
-		planets[str(id)] = ps
+		planets[str(id)] = _planet_from_dict(planet_data[id])
 	visited = []
 	for id in d.get("visited", planets.keys()):
 		visited.append(str(id))
@@ -366,6 +403,8 @@ func from_dict(d: Dictionary) -> void:
 	franchise_count = int(d.get("franchise_count", 0))
 	var wk: Variant = d.get("weekly", {})
 	weekly = wk if wk is Dictionary else {}
+	var wkd: Variant = d.get("weekend", {})
+	weekend = wkd if wkd is Dictionary else {}
 	var dl: Variant = d.get("daily", {})
 	daily = dl if dl is Dictionary else {}
 	ad_boost_level = int(d.get("ad_boost_level", 0))
@@ -404,6 +443,40 @@ func from_dict(d: Dictionary) -> void:
 	EventBus.credits_changed.emit(credits, 0)
 
 
+## One planet's progress as plain JSON-friendly data (and back).
+func _planet_to_dict(ps: Dictionary) -> Dictionary:
+	return {
+		"unlocked": (ps["unlocked"] as Dictionary).keys(),
+		"pad_paid": ps["pad_paid"],
+		"station_levels": ps["station_levels"],
+		"robot_levels": ps["robot_levels"],
+		"cash_piles": ps["cash_piles"],
+		"complete": ps["complete"],
+		"avg_income": ps["avg_income"],
+		"chests": ps.get("chests", []),
+	}
+
+
+func _planet_from_dict(src: Dictionary) -> Dictionary:
+	var ps := _fresh_planet_state()
+	for u in src.get("unlocked", []):
+		ps["unlocked"][str(u)] = true
+	ps["pad_paid"] = _int_values(src.get("pad_paid", {}))
+	if src.has("station_levels"):
+		ps["station_levels"] = _int_values(src.get("station_levels", {}))
+	else:
+		ps["station_levels"] = _levels_from_tiers(_int_values(src.get("station_tiers", {})))
+	ps["robot_levels"] = _int_values(src.get("robot_levels", {}))
+	ps["cash_piles"] = _int_values(src.get("cash_piles", {}))
+	ps["complete"] = bool(src.get("complete", false))
+	ps["avg_income"] = float(src.get("avg_income", 0.0))
+	var chests: Array = []
+	for c in src.get("chests", []):
+		chests.append(int(c))
+	ps["chests"] = chests
+	return ps
+
+
 ## Saves from before station levels stored a tier (0..3); each tier maps to
 ## the level whose milestone gives the same kind of bonus.
 func _levels_from_tiers(tiers: Dictionary) -> Dictionary:
@@ -430,7 +503,7 @@ func add_credits(amount: int) -> void:
 	if amount == 0:
 		return
 	credits += amount
-	if amount > 0:
+	if amount > 0 and not in_event():  # event Credits can't feed Star Tokens
 		lifetime_credits += amount
 	EventBus.credits_changed.emit(credits, amount)
 
@@ -479,12 +552,13 @@ func is_unlocked(unlock_id: String) -> bool:
 func unlock_entry(entry: Dictionary) -> void:
 	if unlocked.has(entry["id"]):
 		return
+	if entry.get("completes_planet", false):
+		planet_complete = true  # before the grant, so its listeners see a finished planet
 	_grant(entry, true)
 	if entry["id"] == str(_franchise_cfg().get("unlock", "hq_beacon")) and not franchise_unlocked:
 		franchise_unlocked = true
 		EventBus.franchise_unlocked.emit()
 	if entry.get("completes_planet", false):
-		planet_complete = true
 		EventBus.planet_completed.emit(BalanceDB.current_planet_id)
 
 
@@ -525,6 +599,8 @@ func planet_progress() -> float:
 # each opens once per planet, from the progress bar under the goal.
 
 func planet_chests() -> Array:
+	if in_event():
+		return []  # the event diner has its own prize instead
 	return BalanceDB.get_global("planet_chests", [])
 
 
@@ -1119,7 +1195,7 @@ func pending_star_tokens() -> int:
 
 
 func can_franchise() -> bool:
-	return franchise_unlocked and pending_star_tokens() > 0
+	return franchise_unlocked and pending_star_tokens() > 0 and not in_event()
 
 
 ## Restarts every planet for Star Tokens. Kept: Codex, outfits, the Field

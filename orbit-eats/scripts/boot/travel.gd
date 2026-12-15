@@ -159,6 +159,17 @@ func _arrive() -> void:
 
 # --- Drawing ---------------------------------------------------------------------
 
+## Up to four planets around this trip (the whole route no longer fits).
+func _window_ids() -> Array[String]:
+	var all := BalanceDB.planet_ids()
+	var a := all.find(from_planet)
+	var b := all.find(to_planet)
+	if a < 0:
+		a = b
+	var start := clampi(mini(a, b) - 1, 0, maxi(all.size() - 4, 0))
+	return all.slice(start, mini(start + 4, all.size()))
+
+
 func _planet_pos(index: int, count: int) -> Vector2:
 	var p := float(index) / maxf(1.0, count - 1)
 	# A gentle zig-zag from bottom-left to top-right, below the card.
@@ -173,7 +184,7 @@ func _route_point(a: Vector2, b: Vector2, k: float) -> Vector2:
 
 
 func _ship_state() -> Dictionary:
-	var ids := BalanceDB.planet_ids()
+	var ids := _window_ids()
 	var a_i := ids.find(from_planet)
 	var b_i := ids.find(to_planet)
 	if a_i < 0:
@@ -202,7 +213,7 @@ func _draw() -> void:
 	for st in _stars:
 		var a := 0.35 + 0.45 * sin(_t * 2.0 + st.z)
 		draw_circle(Vector2(st.x * size.x, st.y * size.y), 1.5 + (st.z / TAU) * 2.5, Color(1, 1, 1, a))
-	var ids := BalanceDB.planet_ids()
+	var ids := _window_ids()
 	var s := _ship_state()
 	# Route: dotted curves; the leg being flown lights up gold behind the ship.
 	for i in ids.size() - 1:
@@ -240,7 +251,7 @@ func _draw_planet(id: String, c: Vector2, r: float, known: bool) -> void:
 		var f := ThemeDB.fallback_font
 		draw_string(f, c + Vector2(-r, 26), "?", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 72, Color(1, 1, 1, 0.35))
 		return
-	var look: Array = LOOKS.get(id, LOOKS["moon"])
+	var look: Array = LOOKS.get(id, BalanceDB.planet_config(id).get("look", {}).get("map", LOOKS["moon"]))
 	var base := Color(look[0])
 	var detail := Color(look[1])
 	var accent := Color(look[2])

@@ -54,6 +54,35 @@ func _ready() -> void:
 	EventBus.unlock_purchased.connect(func(id: String) -> void:
 		if id == unlock_id:
 			_set_lit(true, true))
+	EventBus.launch_requested.connect(_beam_out)
+
+
+## Magma Market has no rocket: once the beacon is lit, the Launch button
+## beams the captain up its light to the next planet. The beam widens and
+## flares, the captain rises into it and fades, then the travel screen.
+func _beam_out() -> void:
+	var dest := Rocket.next_planet()
+	if not lit or dest.is_empty() or not GameState.planet_complete:
+		return
+	if get_parent().get_node_or_null("RocketPad") != null:
+		return  # a real rocket handles it
+	Analytics.log_event("planet_launch", {"from": BalanceDB.current_planet_id, "to": dest})
+	EventBus.cinematic_changed.emit(true)
+	EventBus.sfx_requested.emit("unlock")
+	var cap := get_tree().get_first_node_in_group("captain") as Node3D
+	var tw := create_tween().set_parallel()
+	tw.tween_property(_beam, "scale", Vector3(4.0, 1.0, 4.0), 0.8).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_lamp, "light_energy", 9.0, 0.8)
+	if cap:
+		cap.set_physics_process(false)
+		tw.tween_property(cap, "global_position", global_position + Vector3(0, 0.2, 1.2), 0.6)
+		tw.chain().tween_property(cap, "global_position:y", 9.0, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(cap, "scale", Vector3(0.3, 1.6, 0.3), 1.4)
+	EventBus.camera_shake.emit(0.25)
+	await get_tree().create_timer(2.0).timeout
+	EventBus.fade_out_requested.emit()
+	await get_tree().create_timer(0.5).timeout
+	Travel.begin(get_tree(), dest)
 
 
 func _set_lit(on: bool, animate: bool) -> void:

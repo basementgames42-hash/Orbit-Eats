@@ -91,6 +91,8 @@ static func glb(asset: String, face_forward: bool = true, planet: String = "") -
 		return null
 	var model: Node3D = scene.instantiate()
 	apply_palette(model)
+	if asset == "captain":
+		ChefHat.rebuild(model.find_child("captain_head", true, false) as MeshInstance3D)
 	var root := Node3D.new()
 	root.name = asset
 	if face_forward:
@@ -145,6 +147,9 @@ static func food(product_id: String) -> Node3D:
 	var model := glb(product_id)
 	if model:
 		return model
+	var spec := ToyBuilder.look("food", product_id)
+	if not spec.is_empty():
+		return ToyBuilder.food(product_id, spec)
 	var root := Node3D.new()
 	root.name = product_id
 	match product_id:
@@ -176,6 +181,9 @@ static func species(species_id: String) -> Node3D:
 	var model := glb(species_id)
 	if model:
 		return model
+	var spec := ToyBuilder.look("species", species_id)
+	if not spec.is_empty():
+		return ToyBuilder.species(species_id, spec)
 	var root := Node3D.new()
 	root.name = species_id
 	match species_id:
@@ -216,6 +224,9 @@ static func station(station_id: String) -> Node3D:
 	var model := glb(str(BalanceDB.get_station(station_id).get("model", STATION_MODELS.get(station_id, station_id))))
 	if model:
 		return model
+	var spec := ToyBuilder.look("station", station_id)
+	if not spec.is_empty():
+		return ToyBuilder.station(station_id, spec)
 	var root := Node3D.new()
 	root.name = station_id
 	match station_id:

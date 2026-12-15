@@ -4,16 +4,13 @@
 [ext_resource type="Shader" path="res://assets/shaders/order_bubble.gdshader" id="2"]
 
 [sub_resource type="QuadMesh" id="bubble_quad"]
-size = Vector2(0.8, 0.8)
+size = Vector2(0.74, 0.86)
 
 [sub_resource type="ShaderMaterial" id="bubble_mat"]
 render_priority = 0
 shader = ExtResource("2")
 shader_parameter/fill = 1.0
 shader_parameter/ring_color = Color(0.36, 0.72, 0.36, 1)
-shader_parameter/ring_empty = Color(0.75, 0.75, 0.78, 1)
-shader_parameter/inner_color = Color(1, 1, 1, 1)
-shader_parameter/ring_width = 0.16
 
 [node name="Customer" type="Node3D"]
 script = ExtResource("1")

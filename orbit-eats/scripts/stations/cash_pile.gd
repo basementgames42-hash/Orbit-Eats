@@ -63,7 +63,7 @@ func add(amount: int) -> void:
 		var target := _slot(_bills.size())
 		_bills.append(bill)
 		bill.position = target + Vector3.UP * 0.8
-		bill.rotation.y = randf_range(-0.2, 0.2)
+		bill.rotation.y = randf_range(-0.04, 0.04)  # neat stacks, just not machine-perfect
 		bill.create_tween().tween_property(bill, "position", target, 0.25) \
 			.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 

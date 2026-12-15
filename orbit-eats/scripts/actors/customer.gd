@@ -41,6 +41,7 @@ var _path: Array[Vector3] = []
 var _on_arrive: Callable = Callable()
 var _species_visuals: Dictionary = {}
 var _item_visuals: Dictionary = {}
+var _item_counts: Dictionary = {}  # product id -> Label3D count badge
 var _bob_time: float = 0.0
 var _bubble_mat: ShaderMaterial
 var _table: Table
@@ -59,6 +60,8 @@ var claimed_by: Node = null
 func _ready() -> void:
 	_bubble_mat = (bubble_bg.material_override as ShaderMaterial).duplicate()
 	bubble_bg.material_override = _bubble_mat
+	bubble_bg.mesh = bubble_bg.mesh.duplicate()  # each bubble sizes its own quad
+	count_label.visible = false  # each food gets its own badge now
 
 
 func start(p_species_id: String, p_order: Array[String], spawn_pos: Vector3, p_entry: Vector3, p_exit: Vector3) -> void:
@@ -236,20 +239,67 @@ func _begin_ordering(new_state: State = State.ORDERING) -> void:
 	_refresh_bubble()
 
 
+## Bubble layout: one slot per different food, side by side.
+const BUBBLE_SLOT := 0.5
+const BUBBLE_PAD := 0.24
+const BUBBLE_H := 0.86
+
+
+## Shows every different food still owed, each with a count badge when more
+## than one is wanted; the bubble widens to fit them.
 func _refresh_bubble() -> void:
 	for v: Node3D in _item_visuals.values():
 		v.visible = false
+	for l: Label3D in _item_counts.values():
+		l.visible = false
 	if order.is_empty():
-		count_label.text = ""
 		return
-	var pid: String = order[0]
-	if not _item_visuals.has(pid):
-		var v := ModelFactory.food(pid)
-		v.scale = Vector3.ONE * 1.4
-		bubble_item_root.add_child(v)
-		_item_visuals[pid] = v
-	_item_visuals[pid].visible = true
-	count_label.text = "x%d" % order.size() if order.size() > 1 else ""
+	var kinds: Array[String] = []
+	var counts := {}
+	for pid: String in order:
+		if not counts.has(pid):
+			kinds.append(pid)
+			counts[pid] = 0
+		counts[pid] += 1
+	var n := kinds.size()
+	var width := BUBBLE_PAD + BUBBLE_SLOT * n
+	(bubble_bg.mesh as QuadMesh).size = Vector2(width, BUBBLE_H)
+	_bubble_mat.set_shader_parameter("size", Vector2(width, BUBBLE_H))
+	var item_scale := 1.4 if n == 1 else 1.2
+	for i in n:
+		var pid := kinds[i]
+		if not _item_visuals.has(pid):
+			var v := ModelFactory.food(pid)
+			bubble_item_root.add_child(v)
+			_item_visuals[pid] = v
+		var x := (float(i) - float(n - 1) * 0.5) * BUBBLE_SLOT
+		var vis: Node3D = _item_visuals[pid]
+		vis.visible = true
+		vis.scale = Vector3.ONE * item_scale
+		vis.position = Vector3(x, 0.11, 0.0)
+		if int(counts[pid]) > 1:
+			if not _item_counts.has(pid):
+				_item_counts[pid] = _make_count_badge()
+			var badge: Label3D = _item_counts[pid]
+			badge.text = str(counts[pid])
+			badge.position = Vector3(x + 0.17, 0.08, 0.12)
+			badge.visible = true
+
+
+## A white number on a red blob (a thick outline), like an app badge.
+func _make_count_badge() -> Label3D:
+	var l := Label3D.new()
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.render_priority = 2
+	l.outline_render_priority = 1
+	l.pixel_size = 0.0042
+	l.font_size = 52
+	l.outline_size = 34
+	l.modulate = Color.WHITE
+	l.outline_modulate = Palette.DINER_RED
+	bubble_item_root.add_child(l)
+	return l
 
 
 func _walk(target: Vector3, on_arrive: Callable, via: Array[Vector3] = []) -> void:

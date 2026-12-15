@@ -26,7 +26,7 @@ var _warned: bool = false
 
 func _ready() -> void:
 	add_to_group("heat_floor")
-	_cfg = BalanceDB.get_planet_value("heat_tiles", {})
+	_cfg = BalanceDB.get_planet_value(_config_key(), {})
 	for l: Dictionary in _cfg.get("lanes", []):
 		var cells: Array[Vector2i] = []
 		for c: Array in l["cells"]:
@@ -226,8 +226,17 @@ func _process(delta: float) -> void:
 
 ## Teaching: the first time the first lane starts warming, slow time down
 ## briefly and show the hint.
+## Subclasses (ZoneFloor) read another twist's config block.
+func _config_key() -> String:
+	return "heat_tiles"
+
+
+func _warning_key() -> String:
+	return "heat_warning" if _config_key() == "heat_tiles" else _config_key() + "_warning"
+
+
 func _check_first_warning() -> void:
-	if _warned or lanes.is_empty() or GameState.hints_seen.has("heat_warning") or _piped.has(0):
+	if _warned or lanes.is_empty() or GameState.hints_seen.has(_warning_key()) or _piped.has(0):
 		return
 	var first: Vector2i = lanes[0]["cells"][0]
 	for c: Vector2i in lanes[0]["cells"]:
@@ -237,9 +246,9 @@ func _check_first_warning() -> void:
 	if heat_of(first) != Heat.WARMING:
 		return
 	_warned = true
-	GameState.hints_seen["heat_warning"] = true
-	TwistManager.mark_seen("heat_tiles")
-	TwistManager.show_hint("heat_tiles", str(_cfg.get("warning_hint", "")), true)
+	GameState.hints_seen[_warning_key()] = true
+	TwistManager.mark_seen(_config_key())
+	TwistManager.show_hint(_config_key(), str(_cfg.get("warning_hint", "")), true)
 	Engine.time_scale = float(_cfg.get("slowmo_scale", 0.35))
 	get_tree().create_timer(float(_cfg.get("slowmo_seconds", 0.8)), true, false, true).timeout.connect(
 		func() -> void: Engine.time_scale = 1.0)

@@ -23,6 +23,7 @@ uniform vec4 grout : source_color = vec4(0.43, 0.46, 0.54, 1.0);
 uniform float grout_strength = 0.35;
 uniform float dents = 0.0;
 uniform float sparkle = 0.0;
+uniform float checker = 0.0;               // 1 = alternate base_a / base_b per panel
 uniform float edge_ao = 0.28;
 uniform vec4 patch_color : source_color = vec4(0.62, 0.84, 0.93, 1.0);
 uniform vec4 patch_edge : source_color = vec4(0.80, 0.94, 0.99, 1.0);
@@ -71,6 +72,9 @@ void fragment() {
 	float tile_tint = hash(floor(cellp)) * 0.06 - 0.03;
 	float big = noise(pos * 0.18) * 0.08 - 0.04;
 	vec3 col = mix(base_a.rgb, base_b.rgb, noise(pos * 0.7));
+	if (checker > 0.5) {
+		col = mod(floor(cellp.x) + floor(cellp.y), 2.0) < 0.5 ? base_a.rgb : base_b.rgb;
+	}
 	col *= 1.0 + tile_tint + big;
 	// A soft bevel: panels catch a little light on their top-left edges.
 	float bevel = smoothstep(0.25, 0.0, edge) * (f.x < 0.5 || f.y < 0.5 ? 0.04 : -0.04);
@@ -135,6 +139,7 @@ const STYLES := {
 	"snow": {"a": "#D6E2EE", "b": "#C9D7E5", "grout": "#93A8BF", "grout_strength": 0.4, "sparkle": 1.0,
 		"patch": "#4FA6DB", "patch_edge": "#CFF1FF"},
 	"basalt": {"a": "#3B3544", "b": "#322D3A", "grout": "#211E27", "grout_strength": 0.5, "dents": 0.12},
+	"carnival": {"a": "#F4EADC", "b": "#E8949C", "grout": "#B8737F", "grout_strength": 0.4, "checker": 1.0},
 }
 
 
@@ -158,7 +163,11 @@ static func build(parent: Node3D, style_id: String, size_tiles: Vector2i, tile_s
 	# zone markers and shadows sort correctly on top of it.
 	sh.code = SHADER.replace("/*ALPHA*/", "ALPHA = alpha;") if mode == 2 else SHADER
 	mat.shader = sh
-	var st: Dictionary = STYLES.get(style_id, STYLES["moon"])
+	var st: Dictionary = STYLES.get(style_id, {})
+	if st.is_empty():
+		# Planets 5+ give their floor colours in config ("floor": {"a", "b", "grout", ...}).
+		var f: Variant = BalanceDB.get_planet_value("floor", null)
+		st = f if f is Dictionary else STYLES["moon"]
 	mat.set_shader_parameter("mode", mode)
 	mat.set_shader_parameter("area", area)
 	mat.set_shader_parameter("tile", tile_size)
@@ -168,6 +177,7 @@ static func build(parent: Node3D, style_id: String, size_tiles: Vector2i, tile_s
 	mat.set_shader_parameter("grout_strength", float(st.get("grout_strength", 0.3)))
 	mat.set_shader_parameter("dents", float(st.get("dents", 0.0)))
 	mat.set_shader_parameter("sparkle", float(st.get("sparkle", 0.0)))
+	mat.set_shader_parameter("checker", float(st.get("checker", 0.0)))
 	if st.has("patch"):
 		mat.set_shader_parameter("patch_color", Color(st["patch"]))
 		mat.set_shader_parameter("patch_edge", Color(st["patch_edge"]))

@@ -176,7 +176,8 @@ func should_announce() -> bool:
 
 func _on_customer_served(species_id: String, amount: int) -> void:
 	_count("serve", 1)
-	_count("earn", amount)
+	if not GameState.in_event():  # event Credits are on a different scale
+		_count("earn", amount)
 	if BalanceDB.get_species(species_id).has("ad_tip_multiplier"):
 		_count("vip", 1)
 

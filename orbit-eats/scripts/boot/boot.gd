@@ -3,7 +3,7 @@ extends Control
 ## Launch flow before gameplay (design doc "Launch Flow"):
 ##  1. Splash (studio name, ~2 s)
 ##  2. Privacy and consent — first launch only
-##  3. Loading screen — planet art, progress bar, rotating tips; the planet
+##  3. Loading screen — planet art, the big title and a progress bar; the planet
 ##     scene loads in the background (the save was already loaded by
 ##     SaveManager at startup)
 ## The title screen (first launch only), offline earnings popup and planet
@@ -27,9 +27,6 @@ var _consent: Control
 var _loading: Control
 var _bar: ProgressBar
 var _title: Label
-var _tip: Label
-var _tip_index: int = 0
-var _tip_timer: float = 0.0
 var _load_time: float = 0.0
 var _loaded: PackedScene
 
@@ -61,10 +58,22 @@ func _cfg() -> Dictionary:
 func _build_splash() -> void:
 	_splash = _centered_box()
 	_splash.offset_bottom = -SKY_BOTTOM_MARGIN
-	var studio := _label(str(_cfg().get("studio_name", "")), 72, Palette.CREAM)
+	_splash.add_theme_constant_override("separation", 18)
+	# A small gold star badge over the studio name, then the name itself big
+	# and outlined, and "presents" in gold underneath.
+	var badge := _label("★", 96, Palette.COIN_GOLD)
+	badge.add_theme_constant_override("outline_size", 18)
+	badge.add_theme_color_override("font_outline_color", Color("#3A1F5C"))
+	_splash.add_child(badge)
+	var studio := _label(str(_cfg().get("studio_name", "")).to_upper(), 112, Palette.CREAM)
 	studio.name = "Studio"
+	studio.add_theme_constant_override("outline_size", 28)
+	studio.add_theme_color_override("font_outline_color", Color("#3A1F5C"))
 	_splash.add_child(studio)
-	_splash.add_child(_label("presents", 36, Palette.CHROME))
+	var presents := _label("PRESENTS", 50, Palette.COIN_GOLD)
+	presents.add_theme_constant_override("outline_size", 14)
+	presents.add_theme_color_override("font_outline_color", Color("#3A1F5C"))
+	_splash.add_child(presents)
 
 
 func _show_splash() -> void:
@@ -162,9 +171,9 @@ static func make_title() -> Label:
 	var title := Label.new()
 	title.text = "ORBIT EATS"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 120)
+	title.add_theme_font_size_override("font_size", 176)
 	title.add_theme_color_override("font_color", Palette.CREAM)
-	title.add_theme_constant_override("outline_size", 30)
+	title.add_theme_constant_override("outline_size", 44)
 	title.add_theme_color_override("font_outline_color", Palette.DINER_RED)
 	return title
 
@@ -176,7 +185,9 @@ func _build_loading() -> void:
 	_loading.add_theme_constant_override("separation", 30)
 	_title = make_title()
 	_loading.add_child(_title)
-	var tagline := _label("A diner at the edge of space", 44, Palette.COIN_GOLD)
+	var tagline := _label("A diner at the edge of space", 48, Palette.COIN_GOLD)
+	tagline.add_theme_constant_override("outline_size", 12)
+	tagline.add_theme_color_override("font_outline_color", Color("#3A1F5C"))
 	_loading.add_child(tagline)
 	_bar = ProgressBar.new()
 	_bar.name = "LoadingBar"
@@ -196,23 +207,6 @@ func _build_loading() -> void:
 	_bar.add_theme_stylebox_override("background", track)
 	_bar.add_theme_stylebox_override("fill", fill)
 	_loading.add_child(_bar)
-	# The tip sits on a soft dark pill so it reads over the stars.
-	var pill := PanelContainer.new()
-	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.05, 0.12, 0.55)
-	sb.set_corner_radius_all(30)
-	sb.content_margin_left = 36
-	sb.content_margin_right = 36
-	sb.content_margin_top = 18
-	sb.content_margin_bottom = 18
-	pill.add_theme_stylebox_override("panel", sb)
-	_tip = _label("", 38, Palette.CREAM)
-	_tip.name = "Tip"
-	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tip.custom_minimum_size = Vector2(760, 0)
-	pill.add_child(_tip)
-	_loading.add_child(pill)
 
 
 func _show_loading() -> void:
@@ -222,9 +216,6 @@ func _show_loading() -> void:
 	create_tween().tween_property(_loading, "modulate:a", 1.0, 0.25)
 	_load_time = 0.0
 	_bar.value = 0.0
-	var tips: Array = _cfg().get("tips", [])
-	_tip_index = randi() % maxi(1, tips.size())
-	_show_tip()
 	# The title pops in, then breathes gently.
 	await get_tree().process_frame
 	_title.pivot_offset = _title.size * 0.5
@@ -237,23 +228,10 @@ func _show_loading() -> void:
 		bob.tween_property(_title, "scale", Vector2.ONE, 1.1).set_trans(Tween.TRANS_SINE))
 
 
-func _show_tip() -> void:
-	var tips: Array = _cfg().get("tips", [])
-	_tip.text = "Tip: " + str(tips[_tip_index % tips.size()]) if not tips.is_empty() else ""
-	# Each new tip fades in.
-	_tip.modulate.a = 0.0
-	_tip.create_tween().tween_property(_tip, "modulate:a", 1.0, 0.3)
-
-
 func _process(delta: float) -> void:
 	if phase != Phase.LOADING:
 		return
 	_load_time += delta
-	_tip_timer += delta
-	if _tip_timer >= float(_cfg().get("tip_seconds", 2.5)):
-		_tip_timer = 0.0
-		_tip_index += 1
-		_show_tip()
 	# The bar shows real loading progress, but fills smoothly and never
 	# faster than min_loading_seconds, so it doesn't just snap to full.
 	var target := 1.0

@@ -22,6 +22,69 @@ func _ready() -> void:
 	if route_root:
 		for m: Node3D in route_root.get_children():
 			_route.append(m.global_position)
+	_lay_rug()
+
+
+const RUG_SHADER := """
+shader_type spatial;
+render_mode depth_draw_opaque, cull_back;
+uniform vec2 size = vec2(8.0, 5.0);
+uniform vec4 color_a : source_color = vec4(0.91, 0.28, 0.33, 1.0);
+uniform vec4 color_b : source_color = vec4(1.0, 0.96, 0.88, 1.0);
+uniform vec4 border : source_color = vec4(0.17, 0.18, 0.26, 1.0);
+uniform float check = 0.9;
+float rounded_box(vec2 p, vec2 b, float r) {
+	vec2 q = abs(p) - b + r;
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+void fragment() {
+	vec2 p = (UV - 0.5) * size;
+	float d = rounded_box(p, size * 0.5, 0.45);
+	if (d > 0.0) { discard; }
+	vec2 c = floor(p / check);
+	vec3 col = mod(c.x + c.y, 2.0) < 0.5 ? color_a.rgb : color_b.rgb;
+	// A dark band and a thin cream pinstripe around the edge.
+	col = mix(col, border.rgb, step(-0.22, d));
+	col = mix(col, color_b.rgb, step(-0.16, d) * (1.0 - step(-0.12, d)));
+	ALBEDO = col;
+	ROUGHNESS = 0.9;
+}
+"""
+
+
+## A checkered diner rug under all the tables (locked ones too), on planets
+## whose config asks for one ("rug": {"a", "b", "border"}). Planets with
+## floor hazards in the dining area leave it off so the hazards stay visible.
+func _lay_rug() -> void:
+	var cfg: Variant = BalanceDB.get_planet_value("rug", null)
+	if not (cfg is Dictionary) or tables.is_empty():
+		return
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for t in tables:
+		var p := Vector2(t.global_position.x, t.global_position.z)
+		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+	var pad := 1.35
+	var size := hi - lo + Vector2.ONE * pad * 2.0
+	var mi := MeshInstance3D.new()
+	mi.name = "Rug"
+	var plane := PlaneMesh.new()
+	plane.size = size
+	mi.mesh = plane
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = RUG_SHADER
+	mat.shader = sh
+	mat.set_shader_parameter("size", size)
+	mat.set_shader_parameter("color_a", Color(str(cfg.get("a", "#E84855"))))
+	mat.set_shader_parameter("color_b", Color(str(cfg.get("b", "#FFF4E0"))))
+	mat.set_shader_parameter("border", Color(str(cfg.get("border", "#2B2D42"))))
+	mi.material_override = mat
+	add_child(mi)
+	var mid := (lo + hi) * 0.5
+	mi.global_position = Vector3(mid.x, 0.006, mid.y)
 
 
 ## Returns {"table": Table, "seat": int} for a free seat, or {}.

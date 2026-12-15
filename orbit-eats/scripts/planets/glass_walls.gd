@@ -40,6 +40,44 @@ func _ready() -> void:
 		var size: Vector3 = (mesh_node.mesh as BoxMesh).size
 		mesh_node.visible = false
 		_dress(body as Node3D, size, mesh_node.position)
+	_hang_sign()
+
+
+## A neon diner sign on posts above the back (north) wall, facing the room:
+## the planet's "sign_text" (default ORBIT EATS) in glowing letters on a dark
+## board framed by a neon tube.
+func _hang_sign() -> void:
+	var north := get_node_or_null("North") as Node3D
+	if north == null:
+		return
+	var text := str(BalanceDB.get_planet_value("sign_text", "ORBIT EATS"))
+	var neon := Color(str(BalanceDB.get_planet_value("sign_color", "#FF5D8F")))
+	var root := Node3D.new()
+	root.name = "NeonSign"
+	root.position = Vector3(0, height + 0.75, 0.05)
+	north.add_child(root)
+	var w := 0.5 + 0.34 * text.length()
+	var h := 0.86
+	root.add_child(_box(Vector3(w, h, 0.08), Vector3.ZERO, Palette.mat(Color("#1E1B33"))))
+	var tube := Palette.mat(neon, 3.0)
+	for y in [-h * 0.5 + 0.06, h * 0.5 - 0.06]:
+		root.add_child(_box(Vector3(w - 0.12, 0.05, 0.05), Vector3(0, y, 0.06), tube))
+	for x in [-w * 0.5 + 0.06, w * 0.5 - 0.06]:
+		root.add_child(_box(Vector3(0.05, h - 0.12, 0.05), Vector3(x, 0, 0.06), tube))
+	for x in [-w * 0.32, w * 0.32]:
+		root.add_child(_box(Vector3(0.07, 0.75, 0.07), Vector3(x, -h * 0.5 - 0.37, -0.02), Palette.mat(frame_color)))
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = 96
+	label.pixel_size = 0.0052
+	label.outline_size = 26
+	label.modulate = Color(1.6, 1.5, 1.35)  # over-bright, so the glow picks it up
+	label.outline_modulate = neon
+	label.position = Vector3(0, 0, 0.07)
+	label.double_sided = false
+	root.add_child(label)
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _dress(body: Node3D, size: Vector3, centre: Vector3) -> void:

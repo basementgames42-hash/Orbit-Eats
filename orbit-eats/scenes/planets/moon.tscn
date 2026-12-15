@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://scripts/planets/space_backdrop.gd" id="space_backdrop"]
 
 [ext_resource type="Script" path="res://scripts/planets/glass_walls.gd" id="glass_walls"]
+[ext_resource type="Script" path="res://scripts/planets/moon_props.gd" id="moon_props"]
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.0784314, 0.0862745, 0.168627, 1)
@@ -146,6 +147,9 @@ surface_material_override/0 = SubResource("mat_crater_out")
 [node name="SpaceBackdrop" type="Node3D" parent="."]
 script = ExtResource("space_backdrop")
 camera_path = NodePath("../CameraRig/Camera3D")
+
+[node name="MoonProps" type="Node3D" parent="."]
+script = ExtResource("moon_props")
 
 [node name="Walls" type="Node3D" parent="." unique_id=215045148 groups=["navmesh_source"]]
 script = ExtResource("glass_walls")

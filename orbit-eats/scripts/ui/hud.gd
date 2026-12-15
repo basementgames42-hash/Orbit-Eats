@@ -52,6 +52,11 @@ var _buy_pulse_cd: float = 0.0
 var _upgrades_count: Label
 const BUY_PULSE_COOLDOWN := 20.0
 var crate_button: Button
+var weekend_menu: WeekendMenu
+var _weekend_button: Button
+var _weekend_tag: Label
+var _weekend_pulse: Tween
+var _weekend_closing: bool = false
 var _crate_tag: Label
 var _crate_pulse: Tween
 const MAX_FLYING_COINS := 12
@@ -126,6 +131,7 @@ func _ready() -> void:
 	_setup_planet_bar()
 	joystick.blockers = [%BottomBar, %Gear, %Help, %BoostButton, %VipOffer, %LaunchButton, debug_button, debug_panel, $Goal, crate_button, planet_bar] as Array[Control]
 	_setup_weekly()
+	_setup_weekend()
 	_update_travel_buttons()
 	_update_ad_buttons()
 	_update_badges()
@@ -277,8 +283,10 @@ func _get_coin() -> Panel:
 	var c := Panel.new()
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.size = Vector2(52, 52)
+	c.custom_minimum_size = c.size
 	c.pivot_offset = c.size * 0.5
 	c.add_theme_stylebox_override("panel", coin_icon.get_theme_stylebox("panel"))
+	_dress_coin(c)
 	add_child(c)
 	return c
 
@@ -948,8 +956,34 @@ const GEM_COLOR := Color(0.454902, 0.866667, 0.94902, 1)
 var _gems_label: Label
 
 
+## The gold coin beside the credits gets an embossed ₡ and a shine, so the
+## number itself can drop the symbol (the coin says what it is).
+func _dress_coin(c: Control) -> void:
+	var shine := Panel.new()
+	shine.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(1, 1, 1, 0.35)
+	sb.set_corner_radius_all(40)
+	shine.add_theme_stylebox_override("panel", sb)
+	shine.anchor_left = 0.2
+	shine.anchor_top = 0.14
+	shine.anchor_right = 0.48
+	shine.anchor_bottom = 0.3
+	c.add_child(shine)
+	var sym := Label.new()
+	sym.text = str(BalanceDB.get_global("currency_symbol", "₡"))
+	sym.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sym.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sym.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sym.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	sym.add_theme_font_size_override("font_size", roundi(c.custom_minimum_size.y * 0.62) if c.custom_minimum_size.y > 0 else 32)
+	sym.add_theme_color_override("font_color", Color("#B7791F"))
+	c.add_child(sym)
+
+
 ## A teal diamond and the gem count, beside the credits.
 func _setup_gems() -> void:
+	_dress_coin(coin_icon)
 	var box: HBoxContainer = credits_label.get_parent()
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(6, 0)
@@ -1042,6 +1076,13 @@ func _setup_debug() -> void:
 			mock.fill = not mock.fill
 			%AdFill.text = "Ad fill: %s" % ("on" if mock.fill else "off"))
 	%StartRush.pressed.connect(func() -> void: EventBus.debug_rush_requested.emit())
+	var weekend_debug := Button.new()
+	weekend_debug.text = "Weekend event: open"
+	(%StartRush as Button).get_parent().add_child(weekend_debug)
+	weekend_debug.pressed.connect(func() -> void:
+		WeekendEvent.debug_open = not WeekendEvent.debug_open
+		weekend_debug.text = "Weekend event: %s" % ("forced open" if WeekendEvent.debug_open else "open")
+		_update_weekend_button())
 	%NextPlanet.pressed.connect(func() -> void:
 		var next := str(BalanceDB.get_planet_value("next_planet", ""))
 		if bool(BalanceDB.planet_info(next).get("available", false)):
@@ -1169,7 +1210,7 @@ func _process(delta: float) -> void:
 
 
 func _update_credits_text() -> void:
-	credits_label.text = MenuPanel.money(roundi(_shown_credits))
+	credits_label.text = HUD.format_number(roundi(_shown_credits))
 
 
 static func format_duration(seconds: float) -> String:
@@ -1664,3 +1705,86 @@ func _on_chef_rank_up(rank: int, reward_text: String) -> void:
 	chef_pill.pivot_offset = chef_pill.size * 0.5
 	chef_pill.scale = Vector2.ONE * 1.25
 	chef_pill.create_tween().tween_property(chef_pill, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+# --- Weekend event diner -------------------------------------------------------
+# A pink tent button on the left (under the crate) while the weekend diner is
+# open: from home it opens the event card ("Let's go!"); inside the event it
+# is the way back home. A one-time toast announces each weekend's diner.
+
+func _setup_weekend() -> void:
+	weekend_menu = (load("res://scenes/ui/menus/weekend_menu.tscn") as PackedScene).instantiate()
+	add_child(weekend_menu)
+	move_child(weekend_menu, recap_menu.get_index() + 1)
+	_menus.append(weekend_menu)
+	weekend_menu.closed.connect(_on_menu_closed)
+	_weekend_button = Button.new()
+	_weekend_button.name = "WeekendButton"
+	_weekend_button.anchor_left = 0.0
+	_weekend_button.anchor_right = 0.0
+	_weekend_button.anchor_top = 0.5
+	_weekend_button.anchor_bottom = 0.5
+	_weekend_button.offset_left = AD_LEFT
+	_weekend_button.offset_right = AD_LEFT + 184.0
+	_weekend_button.offset_top = -290.0
+	_weekend_button.offset_bottom = -130.0
+	_weekend_button.add_theme_font_size_override("font_size", 30)
+	var sb := _ad_style(Color("#F0507E"))
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		_weekend_button.add_theme_stylebox_override(state, sb)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
+		_weekend_button.add_theme_color_override(c, Color.WHITE)
+	_weekend_tag = _ad_tag(_weekend_button, "", Color("#7B2CBF"))
+	add_child(_weekend_button)
+	move_child(_weekend_button, crate_button.get_index() + 1)
+	_weekend_button.pressed.connect(func() -> void:
+		weekend_menu.show_mode(WeekendMenu.Mode.INSIDE if WeekendEvent.inside() else WeekendMenu.Mode.INFO)
+		open_menu(weekend_menu))
+	joystick.blockers.append(_weekend_button)
+	WeekendEvent.changed.connect(_update_weekend_button)
+	EventBus.tutorial_finished.connect(_update_weekend_button)
+	WeekendEvent.prize_won.connect(func(_m: Dictionary) -> void:
+		EventBus.sfx_requested.emit("unlock")
+		AudioManager.haptic_double()
+		await get_tree().create_timer(1.6).timeout
+		weekend_menu.show_mode(WeekendMenu.Mode.WON)
+		open_menu(weekend_menu))
+	var tick := Timer.new()
+	tick.wait_time = 1.0
+	tick.autostart = true
+	tick.timeout.connect(_update_weekend_button)
+	add_child(tick)
+	_update_weekend_button()
+	if WeekendEvent.available() and not WeekendEvent.inside() and not WeekendEvent.has_visited():
+		_announce_weekly.call_deferred("Weekend event: the %s is open! Tap the pink tent button to visit." % WeekendEvent.map_name())
+
+
+func _update_weekend_button() -> void:
+	if _weekend_button == null:
+		return
+	if WeekendEvent.inside():
+		if not WeekendEvent.is_open() and not _weekend_closing:
+			# The weekend ended while playing: head home (progress is kept
+			# until the next weekend replaces it).
+			_weekend_closing = true
+			show_toast("The %s has closed for this weekend. Heading home!" % WeekendEvent.map_name())
+			get_tree().create_timer(2.5).timeout.connect(func() -> void: WeekendEvent.leave(get_tree()))
+		_weekend_button.visible = true
+		_weekend_button.text = "◀ Home"
+		_weekend_tag.text = WeekendEvent.time_text(WeekendEvent.seconds_left())
+		return
+	var show := WeekendEvent.available()
+	_weekend_button.visible = show
+	if not show:
+		return
+	_weekend_button.text = "Weekend\nDiner"
+	_weekend_tag.text = "WON ✓" if WeekendEvent.is_complete() else WeekendEvent.time_text(WeekendEvent.seconds_left())
+	var pulse := not WeekendEvent.has_visited()
+	if pulse and (_weekend_pulse == null or not _weekend_pulse.is_valid()):
+		_weekend_button.pivot_offset = Vector2(92, 80)
+		_weekend_pulse = _weekend_button.create_tween().set_loops()
+		_weekend_pulse.tween_property(_weekend_button, "scale", Vector2.ONE * 1.07, 0.5).set_trans(Tween.TRANS_SINE)
+		_weekend_pulse.tween_property(_weekend_button, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE)
+	elif not pulse and _weekend_pulse != null and _weekend_pulse.is_valid():
+		_weekend_pulse.kill()
+		_weekend_button.scale = Vector2.ONE
