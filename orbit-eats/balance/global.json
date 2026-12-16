@@ -134,6 +134,7 @@
     "staff_boost_multiplier": 1.5,
     "staff_boost_seconds": 120,
     "offline_multiplier": 3,
+    "vip_offer_minutes": 3,
     "vip_offer_seconds": 8.0,
     "interstitial_cooldown_seconds": 180,
     "interstitial_min_install_seconds": 300

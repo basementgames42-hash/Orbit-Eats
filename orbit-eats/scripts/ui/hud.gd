@@ -680,40 +680,45 @@ var _boost_styles: Dictionary = {}  # "idle" / "active" -> StyleBoxFlat
 var _boost_tag: Label
 
 
-## The ad buttons live on the left edge: the ×2 Boost pill (gold with a red
-## "▶ AD" tag; teal with "ON" while a boost runs) and, below it, the VIP tip
-## offer card (purple "VIP" tag and a shrinking timer bar).
+## The ×2 Boost pill (gold with a red "▶ AD" tag; teal with "ON" while a
+## boost runs) sits on the right edge with the Free crate; the VIP tip offer
+## card (purple "VIP" tag and a shrinking timer bar) stays on the left.
 func _style_ad_buttons() -> void:
 	var boost: Button = %BoostButton
-	boost.anchor_left = 0.0
-	boost.anchor_right = 0.0
+	boost.anchor_left = 1.0
+	boost.anchor_right = 1.0
 	boost.anchor_top = 0.5
 	boost.anchor_bottom = 0.5
-	boost.offset_left = AD_LEFT
-	boost.offset_right = AD_LEFT + 184.0
+	boost.offset_left = -AD_LEFT - 184.0
+	boost.offset_right = -AD_LEFT
 	boost.offset_top = -280.0
 	boost.offset_bottom = -100.0
-	boost.grow_horizontal = Control.GROW_DIRECTION_END
+	boost.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_boost_styles["idle"] = _ad_style(AD_GOLD)
 	_boost_styles["active"] = _ad_style(AD_TEAL)
 	_apply_boost_style(false)
 	_boost_tag = _ad_tag(boost, "▶ AD", Palette.DINER_RED)
 	var vip: Button = %VipOffer
-	vip.anchor_left = 0.0
-	vip.anchor_right = 0.0
+	vip.anchor_left = 1.0
+	vip.anchor_right = 1.0
 	vip.anchor_top = 0.5
 	vip.anchor_bottom = 0.5
-	vip.offset_left = AD_LEFT
-	vip.offset_right = AD_LEFT + 560.0
-	vip.offset_top = -60.0
-	vip.offset_bottom = 80.0
-	vip.grow_horizontal = Control.GROW_DIRECTION_END
-	vip.add_theme_font_size_override("font_size", 34)
-	var vs := _ad_style(AD_GOLD)
+	vip.offset_left = -AD_LEFT - 184.0
+	vip.offset_right = -AD_LEFT
+	vip.offset_top = -80.0
+	vip.offset_bottom = 90.0
+	vip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	vip.add_theme_font_size_override("font_size", 30)
+	vip.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var vs := _ad_style(Color("#8E5BD6"))
 	vs.content_margin_bottom = 26.0
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		vip.add_theme_stylebox_override(state, vs)
-	_ad_tag(vip, "VIP", Color("#6A4C93"))
+	_ad_tag(vip, "▶ AD", Palette.DINER_RED)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		vip.add_theme_color_override(c, Color.WHITE)
+	vip.add_theme_constant_override("outline_size", 6)
+	vip.add_theme_color_override("font_outline_color", Color("#4B2A7A"))
 	var bar := ProgressBar.new()
 	bar.name = "Timer"
 	bar.show_percentage = false
@@ -790,11 +795,13 @@ func _apply_boost_style(active: bool) -> void:
 
 
 ## Slides a left-edge button in from off-screen, with a small overshoot.
+## Slides a side card in from its own edge (left- or right-anchored).
 func _slide_in(c: Control) -> void:
 	var to := c.offset_left
 	var w := c.offset_right - c.offset_left
-	c.offset_left = -w - 20.0
-	c.offset_right = -20.0
+	var off := _offscreen_left(c, w)
+	c.offset_left = off
+	c.offset_right = off + w
 	var tw := c.create_tween().set_parallel()
 	tw.tween_property(c, "offset_left", to, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(c, "offset_right", to + w, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -803,13 +810,18 @@ func _slide_in(c: Control) -> void:
 func _slide_out(c: Control) -> void:
 	var from := c.offset_left
 	var w := c.offset_right - c.offset_left
+	var off := _offscreen_left(c, w)
 	var tw := c.create_tween().set_parallel()
-	tw.tween_property(c, "offset_left", -w - 20.0, 0.25).set_ease(Tween.EASE_IN)
-	tw.tween_property(c, "offset_right", -20.0, 0.25).set_ease(Tween.EASE_IN)
+	tw.tween_property(c, "offset_left", off, 0.25).set_ease(Tween.EASE_IN)
+	tw.tween_property(c, "offset_right", off + w, 0.25).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(func() -> void:
 		c.visible = false
 		c.offset_left = from
 		c.offset_right = from + w)
+
+
+func _offscreen_left(c: Control, w: float) -> float:
+	return 20.0 if c.anchor_left >= 1.0 else -w - 20.0
 
 
 # --- Button styling ------------------------------------------------------------
@@ -1025,15 +1037,19 @@ func _update_gems() -> void:
 
 
 ## Species with "ad_tip_multiplier" (the VIP) offer a rewarded ad to
-## multiply their payment, for a few seconds after they're served. The offer
-## card slides in from the left with a shrinking timer bar.
+## earn a big tip (at least ads.vip_offer_minutes of income), for a few
+## seconds after they're served. The purple card slides in on the right,
+## under the Boost button, with a shrinking timer bar.
 func _maybe_offer_vip(species_id: String, amount: int) -> void:
 	var mult := float(BalanceDB.get_species(species_id).get("ad_tip_multiplier", 0.0))
 	if mult <= 1.0 or not AdsManager.is_rewarded_ready():
 		return
-	_vip_bonus = roundi(amount * (mult - 1.0))
+	# Worth a video: at least a few minutes of the diner's income, not just
+	# the VIP's own (small) tip times three.
+	var floor_minutes := float(BalanceDB.get_global("ads", {}).get("vip_offer_minutes", 3.0))
+	_vip_bonus = maxi(roundi(amount * (mult - 1.0)), Daily.credits_for(floor_minutes))
 	var offer: Button = %VipOffer
-	offer.text = "VIP tip!  Watch ad ×%d  (+%s)" % [roundi(mult), MenuPanel.money(_vip_bonus)]
+	offer.text = "VIP tip\n+%s" % MenuPanel.money(_vip_bonus)
 	var secs := float(BalanceDB.get_global("ads", {}).get("vip_offer_seconds", 8.0))
 	if not offer.visible:
 		_slide_in(offer)
@@ -1058,7 +1074,7 @@ func _watch_vip() -> void:
 	_vip_bonus = 0
 	if bonus > 0 and await AdsManager.show_rewarded("vip_tip"):
 		GameState.add_credits(bonus)
-		show_toast("VIP tip tripled! +" + MenuPanel.money(bonus))
+		show_toast("VIP tip! +" + MenuPanel.money(bonus))
 
 
 # --- Debug -----------------------------------------------------------------
@@ -1404,12 +1420,12 @@ func _pulse_upgrades_button() -> void:
 func _setup_crate_button() -> void:
 	crate_button = Button.new()
 	crate_button.name = "CrateButton"
-	crate_button.anchor_left = 0.0
-	crate_button.anchor_right = 0.0
+	crate_button.anchor_left = 1.0
+	crate_button.anchor_right = 1.0
 	crate_button.anchor_top = 0.5
 	crate_button.anchor_bottom = 0.5
-	crate_button.offset_left = AD_LEFT
-	crate_button.offset_right = AD_LEFT + 184.0
+	crate_button.offset_left = -AD_LEFT - 184.0
+	crate_button.offset_right = -AD_LEFT
 	crate_button.offset_top = -470.0
 	crate_button.offset_bottom = -310.0
 	crate_button.add_theme_font_size_override("font_size", 32)
@@ -1606,12 +1622,12 @@ func _setup_weekend() -> void:
 	weekend_menu.closed.connect(_on_menu_closed)
 	_weekend_button = Button.new()
 	_weekend_button.name = "WeekendButton"
-	_weekend_button.anchor_left = 0.0
-	_weekend_button.anchor_right = 0.0
+	_weekend_button.anchor_left = 1.0
+	_weekend_button.anchor_right = 1.0
 	_weekend_button.anchor_top = 0.5
 	_weekend_button.anchor_bottom = 0.5
-	_weekend_button.offset_left = AD_LEFT
-	_weekend_button.offset_right = AD_LEFT + 184.0
+	_weekend_button.offset_left = -AD_LEFT - 184.0
+	_weekend_button.offset_right = -AD_LEFT
 	_weekend_button.offset_top = -290.0
 	_weekend_button.offset_bottom = -130.0
 	_weekend_button.add_theme_font_size_override("font_size", 30)

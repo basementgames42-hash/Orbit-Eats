@@ -23,7 +23,8 @@ var robots: Dictionary = {}
 
 var _ring_mat: StandardMaterial3D
 var _t: float = 0.0
-## The pad and ring: hidden until the first robot is hired,
+## The pad and ring are never shown: idle robots simply wait at their spot
+## (players read the empty disc as something to tap). Kept for reference,
 ## so a new player isn't left wondering what the empty teal circle is for.
 var _look: Array[Node3D] = []
 
@@ -103,8 +104,6 @@ func _spawn(staff_id: String, animate: bool) -> void:
 
 
 func _spawn_one(staff_id: String, index: int, animate: bool) -> void:
-	if not _look.is_empty() and not _look[0].visible:
-		_set_look_visible(true)
 	var robot: Robot = ROBOT_SCENES[staff_id].instantiate()
 	robot.instance_index = index
 	var slot := to_global(slot_offsets[robots.size() % slot_offsets.size()])

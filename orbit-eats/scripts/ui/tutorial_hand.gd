@@ -31,7 +31,7 @@ func _draw() -> void:
 		_draw_tap()
 		return
 	var p := _t / LOOP
-	var start := Vector2(size.x * 0.5, size.y * 0.72)
+	var start := Vector2(size.x * 0.5, size.y * 0.62)  # clear of the tip box above the bottom bar
 	var end := start + Vector2(size.x * 0.22, -size.y * 0.06)
 	# 0-0.2 press, 0.2-0.75 drag, 0.75-1 lift and fade
 	var drag := clampf((p - 0.2) / 0.55, 0.0, 1.0)

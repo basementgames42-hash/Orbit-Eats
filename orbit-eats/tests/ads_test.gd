@@ -154,7 +154,8 @@ func _run() -> void:
 	credits = GameState.credits
 	vip.pressed.emit()
 	await _seconds(mock.ad_seconds + 0.4)
-	check(GameState.credits == credits + 40, "VIP ad adds 2 × the payment (×3 total)")
+	var floor_bonus := Daily.credits_for(float(BalanceDB.get_global("ads", {}).get("vip_offer_minutes", 3.0)))
+	check(GameState.credits == credits + maxi(40, floor_bonus), "VIP ad pays the bigger of 2 × the payment or a few minutes of income")
 	EventBus.customer_served.emit("blorp", 5)
 	await _frames(2)
 	check(not vip.visible, "ordinary customers don't get the VIP offer")
