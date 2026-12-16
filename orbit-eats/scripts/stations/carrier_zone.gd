@@ -21,12 +21,14 @@ float rounded_box(vec2 p, vec2 b, float r) {
 	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 void fragment() {
+	// A faint fill with a crisp thin rim and soft rounded corners.
 	vec2 p = (UV - 0.5) * size;
-	float d = rounded_box(p, size * 0.5 - 0.04, 0.22);
-	float inside = 1.0 - smoothstep(-0.01, 0.01, d);
-	float border = smoothstep(-0.11, -0.07, d) * inside;
-	ALBEDO = mix(color.rgb, vec3(1.0), border * 0.35);
-	ALPHA = inside * color.a * (0.55 + border * 0.9);
+	float d = rounded_box(p, size * 0.5 - 0.08, 0.3);
+	float aa = max(fwidth(d), 0.002);
+	float inside = 1.0 - smoothstep(-aa, aa, d);
+	float rim = (1.0 - smoothstep(0.0, aa * 1.5, abs(d + 0.035) - 0.022)) * inside;
+	ALBEDO = mix(color.rgb, mix(color.rgb, vec3(1.0), 0.5), rim);
+	ALPHA = inside * color.a * 0.32 + rim * min(1.0, color.a * 1.9);
 }
 """
 

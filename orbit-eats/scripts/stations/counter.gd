@@ -92,9 +92,8 @@ func _set_open(open: bool) -> void:
 
 # --- Diner dressing ------------------------------------------------------------
 # Retro details on the counter (3.2 m body, top at 1.03 m; customers face +Z):
-# a checkered kick band with chrome trim, a neon strip on the top's edge, a
-# round EATS badge, and a cash register, service bell and sauce bottles on the
-# ends of the top, clear of the stock in the middle.
+# a checkered kick band with chrome trim, a neon strip on the top's edge and a
+# round EATS badge. The top is kept clear for the food.
 
 const BODY_W := 3.2
 const FRONT_Z := 0.452
@@ -163,80 +162,6 @@ func _dress_counter() -> void:
 	word.double_sided = false
 	word.position = face.position + Vector3(0, 0, 0.018)
 	v.add_child(word)
-	# Cash register on the left end.
-	var reg := Node3D.new()
-	reg.position = Vector3(-1.32, TOP_Y, -0.02)
-	v.add_child(reg)
-	var slate := _mat(Color("#3A3F55"), 0.6)
-	_add_box(reg, Vector3(0.42, 0.16, 0.36), Vector3(0, 0.08, 0), slate)
-	_add_box(reg, Vector3(0.40, 0.03, 0.02), Vector3(0, 0.06, 0.18), _mat(Palette.COIN_GOLD, 0.4, 0.3))
-	var keys := _add_box(reg, Vector3(0.34, 0.03, 0.18), Vector3(0, 0.17, 0.06), _mat(Palette.CREAM))
-	keys.rotation.x = 0.25
-	var screen_mat := StandardMaterial3D.new()
-	screen_mat.albedo_color = Color("#8CF5B0")
-	screen_mat.emission_enabled = true
-	screen_mat.emission = Color("#5CE59A")
-	screen_mat.emission_energy_multiplier = 1.4
-	var head := _add_box(reg, Vector3(0.26, 0.14, 0.05), Vector3(0, 0.27, -0.1), slate)
-	head.rotation.x = -0.35
-	var screen := _add_box(head, Vector3(0.2, 0.08, 0.01), Vector3(0, 0.0, 0.03), screen_mat)
-	screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_add_box(reg, Vector3(0.05, 0.12, 0.05), Vector3(0, 0.2, -0.1), slate)
-	# Service bell and sauce bottles on the right end.
-	var bell := Node3D.new()
-	bell.position = Vector3(1.2, TOP_Y, 0.24)
-	v.add_child(bell)
-	var plate := MeshInstance3D.new()
-	var pm := CylinderMesh.new()
-	pm.top_radius = 0.1
-	pm.bottom_radius = 0.11
-	pm.height = 0.025
-	plate.mesh = pm
-	plate.material_override = _mat(Palette.DARK, 0.5)
-	plate.position.y = 0.012
-	bell.add_child(plate)
-	var dome := MeshInstance3D.new()
-	var dm := SphereMesh.new()
-	dm.radius = 0.085
-	dm.height = 0.17
-	dm.is_hemisphere = true
-	dome.mesh = dm
-	dome.material_override = _mat(Palette.COIN_GOLD, 0.2, 0.7)
-	dome.position.y = 0.025
-	bell.add_child(dome)
-	var knob := MeshInstance3D.new()
-	var km := SphereMesh.new()
-	km.radius = 0.022
-	km.height = 0.044
-	knob.mesh = km
-	knob.material_override = _mat(Palette.COIN_GOLD, 0.2, 0.7)
-	knob.position.y = 0.115
-	bell.add_child(knob)
-	for i in 2:
-		var bottle := Node3D.new()
-		bottle.position = Vector3(1.36 + i * 0.13, TOP_Y, -0.18)
-		v.add_child(bottle)
-		var col := Palette.DINER_RED if i == 0 else Color("#F2C230")
-		var body := MeshInstance3D.new()
-		var bm := CylinderMesh.new()
-		bm.top_radius = 0.045
-		bm.bottom_radius = 0.05
-		bm.height = 0.2
-		bm.radial_segments = 12
-		body.mesh = bm
-		body.material_override = _mat(col, 0.5)
-		body.position.y = 0.1
-		bottle.add_child(body)
-		var cap := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.008
-		cm.bottom_radius = 0.035
-		cm.height = 0.07
-		cm.radial_segments = 10
-		cap.mesh = cm
-		cap.material_override = _mat(Palette.CREAM)
-		cap.position.y = 0.235
-		bottle.add_child(cap)
 
 
 func _mat(color: Color, roughness: float = 0.75, metallic: float = 0.0) -> StandardMaterial3D:
@@ -583,10 +508,13 @@ func _physics_process(delta: float) -> void:
 			return
 
 
+## Food lines up in two neat rows of five across the top, then layers.
 func _stock_slot(i: int) -> Vector3:
-	var col := i % 4
-	var layer := i / 4
-	return Vector3((col - 1.5) * 0.36, layer * ModelFactory.ITEM_HEIGHT, 0)
+	var layer := i / 10
+	var j := i % 10
+	var col := j % 5
+	var row := j / 5
+	return Vector3((col - 2) * 0.52, layer * ModelFactory.ITEM_HEIGHT, (0.5 - row) * 0.3)
 
 
 func _relayout_stock() -> void:

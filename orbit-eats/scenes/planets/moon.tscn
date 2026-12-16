@@ -233,7 +233,7 @@ asset = "airlock"
 face_forward = false
 
 [node name="ChargingBay" type="Node3D" parent="." unique_id=1994057734]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0, -4.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.4, 0, -4.4)
 script = ExtResource("9")
 
 [node name="Pad" type="MeshInstance3D" parent="ChargingBay" unique_id=1854149639]
@@ -242,7 +242,7 @@ mesh = SubResource("pad_mesh")
 surface_material_override/0 = SubResource("mat_teal")
 
 [node name="RocketPad" type="Node3D" parent="." unique_id=349548548]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 0, -4.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, -4.4)
 script = ExtResource("10")
 
 [node name="Pad" type="Node3D" parent="RocketPad" unique_id=1168750667]
@@ -260,15 +260,15 @@ face_forward = false
 [node name="Stations" type="Node3D" parent="." unique_id=1219582473 groups=["navmesh_source"]]
 
 [node name="Grill" parent="Stations" unique_id=1826953611 instance=ExtResource("2")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -7.2, 0, -0.6)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -7.2, 0, 0.5)
 upgrade_pad_side = 1
 
 [node name="Soda" parent="Stations" unique_id=1249472085 instance=ExtResource("2")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 7.2, 0, -0.6)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 7.2, 0, 0.5)
 station_id = "soda"
 
 [node name="Counter" parent="." unique_id=1426452454 groups=["navmesh_source"] instance=ExtResource("3")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.9)
 wait_spots_path = NodePath("../WaitSpots")
 dining_path = NodePath("../Dining")
 
@@ -286,19 +286,19 @@ table_id = "table_2"
 [node name="DiningRoute" type="Node3D" parent="." unique_id=882099536]
 
 [node name="Lane0" type="Marker3D" parent="DiningRoute" unique_id=519810417]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, 2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, 3.2)
 
 [node name="Lane1" type="Marker3D" parent="DiningRoute" unique_id=303755002]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, -1.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, -1.4)
 
 [node name="UnlockPads" type="Node3D" parent="." unique_id=423163378]
 
 [node name="Pad_soda" parent="UnlockPads" unique_id=1394579059 instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -0.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 0.5)
 unlock_id = "soda"
 
 [node name="Pad_waiter_bot" parent="UnlockPads" unique_id=1555315609 instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0, -2.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.3, 0, -1.9)
 unlock_id = "waiter_bot"
 
 [node name="Pad_tables_1" parent="UnlockPads" unique_id=611215727 instance=ExtResource("8")]
@@ -306,29 +306,29 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3.2)
 unlock_id = "tables_1"
 
 [node name="Pad_cashier_bot" parent="UnlockPads" unique_id=1101983 instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0, -2.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.3, 0, -1.9)
 unlock_id = "cashier_bot"
 
 [node name="Pad_fuel_1" parent="UnlockPads" unique_id=566222923 instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, -1.7)
 unlock_id = "fuel_1"
 
 [node name="Pad_fuel_2" parent="UnlockPads" unique_id=1066763910 instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, -1.7)
 unlock_id = "fuel_2"
 
 [node name="Pad_fuel_3" parent="UnlockPads" unique_id=507222231 instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, -1.7)
 unlock_id = "fuel_3"
 
 [node name="Pad_cook_bot" parent="UnlockPads" unique_id=1712509502 instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, 2.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, 2.9)
 unlock_id = "cook_bot"
 radius = 0.7
 glow_color = Color(0.180392, 0.768627, 0.713726, 1)
 
 [node name="Pad_heat_lamp" parent="UnlockPads" unique_id=1933928871 instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 0, 1.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 0, 1.9)
 unlock_id = "heat_lamp"
 radius = 0.7
 glow_color = Color(1, 0.55, 0.25, 1)
@@ -375,7 +375,7 @@ spawn_point_path = NodePath("../SpawnPoint")
 entry_point_path = NodePath("../EntryPoint")
 
 [node name="Captain" parent="." unique_id=460657131 instance=ExtResource("1")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0, 0.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0, 1.6)
 
 [node name="CameraRig" type="Node3D" parent="." unique_id=1505684829]
 script = ExtResource("5")

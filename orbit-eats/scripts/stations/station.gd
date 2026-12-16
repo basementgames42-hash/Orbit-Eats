@@ -61,6 +61,7 @@ func _ready() -> void:
 	EventBus.station_upgraded.connect(_on_station_upgraded)
 	EventBus.franchise_changed.connect(_apply_level)  # Hot Kitchens
 	Gear.changed.connect(_apply_level)  # cooking-speed gear
+	_build_progress_bar()
 	_build_level_badge()
 	_apply_level()
 	_set_active(GameState.is_unlocked(station_id))
@@ -106,7 +107,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_progress = 0.0
 	var t := _progress / production_time if can_make else (1.0 if pile.size() >= capacity else 0.0)
-	progress_bar.scale.x = maxf(0.001, t)
+	_bar_mat.set_shader_parameter("fill", t)
 
 
 func _has_inputs() -> bool:
@@ -127,10 +128,30 @@ func _produce() -> void:
 		GameState.discover_recipe(product_id)
 
 
+## Food sits in a neat 3 x 2 grid on the station top, then a second layer,
+## instead of two tall wobbly towers.
 func _pile_slot(index: int) -> Vector3:
-	var col := index % 2
-	var row := index / 2
-	return Vector3((col - 0.5) * 0.32, row * ModelFactory.ITEM_HEIGHT, 0)
+	var layer := index / 6
+	var i := index % 6
+	var col := i % 3
+	var row := i / 3
+	return Vector3((col - 1) * 0.3, layer * ModelFactory.ITEM_HEIGHT, (row - 0.5) * 0.26)
+
+
+var _bar_mat: ShaderMaterial
+
+
+## The cooking bar: a rounded pill that faces the camera (was a thin box).
+func _build_progress_bar() -> void:
+	var q := QuadMesh.new()
+	q.size = Vector2(0.9, 0.16)
+	progress_bar.mesh = q
+	_bar_mat = ShaderMaterial.new()
+	_bar_mat.shader = preload("res://assets/shaders/station_bar.gdshader")
+	_bar_mat.set_shader_parameter("size", q.size)
+	progress_bar.set_surface_override_material(0, null)
+	progress_bar.material_override = _bar_mat
+	progress_bar.scale = Vector3.ONE
 
 
 func _on_carrier_tick(carrier: Node3D) -> void:
