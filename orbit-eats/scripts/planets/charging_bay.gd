@@ -23,14 +23,13 @@ var robots: Dictionary = {}
 
 var _ring_mat: StandardMaterial3D
 var _t: float = 0.0
-## The pad, ring, slot dots and label: hidden until the first robot is hired,
+## The pad and ring: hidden until the first robot is hired,
 ## so a new player isn't left wondering what the empty teal circle is for.
 var _look: Array[Node3D] = []
 
 
 func _ready() -> void:
 	_restyle_pad()
-	_add_label()
 	_set_look_visible(false)
 	EventBus.unlock_purchased.connect(_on_unlock)
 	for staff: Dictionary in BalanceDB.get_planet_value("staff", []):
@@ -39,8 +38,7 @@ func _ready() -> void:
 
 
 ## The bay used to be a big flat glowing disc that ran into the pads around
-## it. Now: a smaller dark pad with a glowing teal ring and a little marker
-## for each robot slot, pulsing gently.
+## it. Now: a smaller dark pad with a thin glowing teal ring, pulsing gently.
 func _restyle_pad() -> void:
 	var pad := get_node_or_null("Pad") as MeshInstance3D
 	if pad == null:
@@ -73,36 +71,6 @@ func _restyle_pad() -> void:
 	add_child(ring)
 	_look.append(pad)
 	_look.append(ring)
-	var dot_mat := Palette.mat(Palette.ROBOT_TEAL.darkened(0.35), 0.4)
-	for off in slot_offsets:
-		var dot := MeshInstance3D.new()
-		var dm := CylinderMesh.new()
-		dm.top_radius = 0.22
-		dm.bottom_radius = 0.22
-		dm.height = 0.02
-		dm.radial_segments = 16
-		dm.rings = 1
-		dot.mesh = dm
-		dot.material_override = dot_mat
-		dot.position = Vector3(off.x, 0.09, off.z) * Vector3(0.8, 1, 0.8)
-		dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(dot)
-		_look.append(dot)
-
-
-## "ROBOT BAY" painted on the floor in front of the pad.
-func _add_label() -> void:
-	var l := Label3D.new()
-	l.text = "ROBOT BAY"
-	l.font_size = 64
-	l.pixel_size = 0.006
-	l.outline_size = 14
-	l.modulate = Palette.ROBOT_TEAL.lightened(0.35)
-	l.outline_modulate = Color("#2F3346")
-	l.rotation_degrees = Vector3(-90, 0, 0)
-	l.position = Vector3(0, 0.1, 1.62)
-	add_child(l)
-	_look.append(l)
 
 
 func _set_look_visible(on: bool) -> void:
