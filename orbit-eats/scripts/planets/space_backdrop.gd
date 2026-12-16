@@ -17,7 +17,9 @@ uniform vec4 nebula_a : source_color = vec4(0.45, 0.25, 0.65, 1.0);
 uniform vec4 nebula_b : source_color = vec4(0.18, 0.55, 0.75, 1.0);
 uniform float twinkle = 1.0;
 varying vec3 dir;
-float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+// A sin-free hash: the sin() version lost precision on some GPUs and drew
+// the nebula as blocky steps.
+float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 p) {
 	vec3 i = floor(p); vec3 f = fract(p);
 	vec3 u = f * f * (3.0 - 2.0 * f);
@@ -59,7 +61,7 @@ uniform vec4 col_b : source_color = vec4(0.36, 0.62, 0.36, 1.0);
 uniform vec4 col_c : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform vec4 rim : source_color = vec4(0.55, 0.80, 1.0, 1.0);
 varying vec3 local_pos;
-float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 p) {
 	vec3 i = floor(p); vec3 f = fract(p);
 	vec3 u = f * f * (3.0 - 2.0 * f);
@@ -200,8 +202,8 @@ func _build_planet(node_name: String, planet: String, radius: float, pos: Vector
 	var s := SphereMesh.new()
 	s.radius = radius
 	s.height = radius * 2.0
-	s.radial_segments = 40
-	s.rings = 20
+	s.radial_segments = 72
+	s.rings = 36
 	mi.mesh = s
 	var style: Dictionary = PLANET_STYLES.get(planet, BalanceDB.planet_config(planet).get("look", {}).get("planet", PLANET_STYLES["moon"]))
 	var mat := _shader_mat(PLANET_SHADER)

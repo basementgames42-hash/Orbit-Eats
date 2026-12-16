@@ -8,8 +8,8 @@ render_mode cull_back;
 //  - a style per planet: 0 craters (Moon/rocky), 1 snow drifts and
 //    sparkles (ice), 2 glowing cracks (lava), 3 sand ripples (desert),
 //    4 soft mottling (everything else);
-//  - darker towards the rim and down the sides, so the disc's edge fades
-//    into space instead of showing a hard cliff.
+//  - a gentle shade towards the rim (the side wall keeps the ground
+//    colour, so the horizon never shows a dark block).
 
 uniform vec4 base_color : source_color = vec4(0.36, 0.38, 0.43, 1.0);
 uniform vec4 accent_color : source_color = vec4(0.48, 0.5, 0.56, 1.0);
@@ -18,12 +18,18 @@ uniform int style = 0;
 uniform float disc_radius = 22.0;
 uniform vec2 disc_centre = vec2(0.0, 3.0);
 
+// Sin-free hashes (the sin() kind lost precision on some GPUs and showed
+// as blocky square patches).
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
 }
 
 vec2 hash2(vec2 p) {
-	return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453);
+	vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.xx + p3.yz) * p3.zy);
 }
 
 float noise(vec2 p) {
@@ -118,10 +124,10 @@ void fragment() {
 	}
 
 	// Fade darker towards the rim and down the side walls.
+	// Only a gentle shade near the rim; the side wall keeps the ground colour
+	// so the horizon never shows a dark block against space.
 	float d = length(p - disc_centre) / disc_radius;
-	col *= mix(1.0, 0.62, smoothstep(0.72, 1.0, d));
-	float side = 1.0 - clamp(world_normal.y, 0.0, 1.0);
-	col *= mix(1.0, 0.45, side);
+	col *= mix(1.0, 0.85, smoothstep(0.8, 1.0, d));
 
 	ALBEDO = col;
 	ROUGHNESS = 0.95;

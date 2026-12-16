@@ -43,7 +43,7 @@ size = Vector3(20, 1, 16)
 top_radius = 22.0
 bottom_radius = 15.0
 height = 8.0
-radial_segments = 64
+radial_segments = 256
 rings = 2
 
 
