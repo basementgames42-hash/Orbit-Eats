@@ -35,8 +35,8 @@ glow_hdr_threshold = 1.2
 size = Vector3(20, 1, 16)
 
 [sub_resource type="CylinderMesh" id="outside_mesh"]
-top_radius = 16.0
-bottom_radius = 10.0
+top_radius = 22.0
+bottom_radius = 15.0
 height = 8.0
 radial_segments = 64
 rings = 2

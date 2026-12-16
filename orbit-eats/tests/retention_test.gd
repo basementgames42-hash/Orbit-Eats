@@ -153,15 +153,14 @@ func _run() -> void:
 	check(GameState.chef_rank == 5, "Chef Rank is saved")
 	GameState.chef_rank = 1
 	GameState.chef_xp = 0
-	hud._update_chef_pill()
-	check(hud.chef_pill.visible, "the Chef Rank pill is on screen")
+	check(hud.get_node_or_null("ChefRank") == null, "no Chef Rank pill on the HUD")
 
 	# --- Service streak ---
 	Economy.streak = 0
 	for i in 5:
 		Economy._on_served()
 	check(Economy.streak == 5 and is_equal_approx(Economy.streak_bonus(), 0.05), "each serve in a row adds +1% pay")
-	check(hud.streak_badge.visible and hud._streak_label.text.contains("5"), "the streak badge shows from 3 in a row")
+	check(hud.get_node_or_null("Streak") == null, "no streak badge on the HUD")
 	Economy.streak = 100
 	check(is_equal_approx(Economy.streak_bonus(), 0.25), "the streak bonus tops out at +25%")
 	var broke := [false]

@@ -155,19 +155,6 @@
     "cold_multiplier": 1.0,
     "hint": "Serve it hot for a bonus!"
   },
-  "rush": {
-    "name": "Rush Hour",
-    "banner": "Rush hour! Double tips!",
-    "interval": [
-      480,
-      600
-    ],
-    "duration": 45,
-    "spawn_multiplier": 0.35,
-    "tip_multiplier": 2.0,
-    "tile_speed_multiplier": 1.3,
-    "music_pitch": 1.06
-  },
   "spawn_interval": {
     "start": 4.0,
     "end": 1.5

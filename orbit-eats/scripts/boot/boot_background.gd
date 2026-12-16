@@ -120,27 +120,54 @@ void fragment() {
 	col = mix(col, ice.rgb, ice.a);
 	vec4 earth = sphere(p, vec2(0.81, 0.18), 0.1, 0, t);
 	col = mix(col, earth.rgb, earth.a);
-	// The Moon's horizon, lit from the upper left, with craters.
+	// The Moon's horizon: a big lit sphere with darker "seas", bowl craters
+	// (shadowed on the lit side, a bright rim on the far side), fine dust
+	// texture, a soft shading falloff and a pale glowing rim.
 	vec2 mc = vec2(0.5, 1.18 * aspect);
 	float mr = 0.95;
 	float md = length(p - mc);
 	if (md < mr) {
 		vec2 mp = (p - mc) / mr;
-		float crater = 0.0;
-		crater += smoothstep(0.06, 0.04, length(mp - vec2(-0.36, -0.83)));
-		crater += smoothstep(0.05, 0.035, length(mp - vec2(0.32, -0.86)));
-		crater += smoothstep(0.09, 0.07, length(mp - vec2(0.06, -0.70)));
-		crater += smoothstep(0.035, 0.02, length(mp - vec2(-0.16, -0.95)));
-		crater += smoothstep(0.045, 0.03, length(mp - vec2(0.55, -0.72)));
-		vec3 grey = vec3(0.55, 0.60, 0.68) * (0.94 + fbm(p * 9.0) * 0.08);
-		grey = mix(grey, grey * 0.78, clamp(crater, 0.0, 1.0));
-		// Brighter towards the lit edge, a soft rim on top.
-		grey *= 0.85 + 0.25 * smoothstep(0.0, -1.0, mp.x + mp.y * 0.6);
-		grey += vec3(0.25, 0.27, 0.35) * smoothstep(mr - 0.012, mr, md);
-		col = mix(col, grey, smoothstep(mr, mr - 0.002, md));
+		vec3 n = vec3(mp, sqrt(max(1.0 - dot(mp, mp), 0.0)));
+		vec3 L = normalize(vec3(-0.55, -0.75, 0.45));
+		// Base dust colour with darker maria patches.
+		float mare = smoothstep(0.5, 0.68, fbm(mp * 3.2 + 7.0));
+		vec3 base = mix(vec3(0.68, 0.71, 0.78), vec3(0.45, 0.48, 0.58), mare * 0.75);
+		base *= 0.9 + fbm(p * 22.0) * 0.14 + fbm(p * 60.0) * 0.05;
+		float light = 0.0;
+		// Craters: list of (centre, radius) on the horizon cap.
+		vec3 cr[9] = vec3[](
+			vec3(-0.36, -0.84, 0.065), vec3(0.32, -0.87, 0.05), vec3(0.06, -0.71, 0.10),
+			vec3(-0.17, -0.95, 0.032), vec3(0.56, -0.73, 0.055), vec3(-0.58, -0.70, 0.07),
+			vec3(0.18, -0.93, 0.025), vec3(-0.06, -0.86, 0.022), vec3(0.42, -0.78, 0.03));
+		vec2 ldir = normalize(vec2(-0.6, -0.8));
+		for (int i = 0; i < 9; i++) {
+			vec2 q = (mp - cr[i].xy) / cr[i].z;
+			q.y *= 1.7;  // seen at a slant near the horizon
+			float r = length(q);
+			if (r < 1.25) {
+				float inside = smoothstep(1.0, 0.9, r);
+				// Bowl: the side towards the light is in shadow, the far side lit.
+				float facing = dot(normalize(q + 1e-4), ldir);
+				base = mix(base, base * (0.78 + 0.22 * facing), inside);
+				// Raised rim: bright on the far side, a thin dark line on the near side.
+				float rim = smoothstep(0.85, 1.0, r) * smoothstep(1.22, 1.02, r);
+				base += vec3(0.14, 0.14, 0.16) * rim * max(-facing, 0.0);
+				base *= 1.0 - 0.18 * rim * max(facing, 0.0);
+			}
+		}
+		// Sphere lighting: soft wrap so the dark side is still readable.
+		float diff = clamp((dot(n, L) + 0.35) / 1.35, 0.0, 1.0);
+		vec3 moon = base * (0.42 + 0.7 * diff);
+		// Cool rim light along the horizon and a warm lit edge on the upper left.
+		float edge = smoothstep(mr - 0.03, mr, md);
+		moon += vec3(0.35, 0.4, 0.6) * edge * 0.55;
+		moon += vec3(0.25, 0.22, 0.18) * smoothstep(0.0, -1.0, mp.x * 0.7 + mp.y) * 0.25;
+		col = mix(col, moon, smoothstep(mr, mr - 0.0025, md));
 	} else {
-		// Faint glow just above the horizon.
-		col += vec3(0.35, 0.3, 0.6) * smoothstep(mr + 0.08, mr, md) * 0.25;
+		// Atmosphere-like glow just above the horizon.
+		float g = smoothstep(mr + 0.12, mr, md);
+		col += vec3(0.4, 0.42, 0.75) * g * g * 0.35;
 	}
 	COLOR = vec4(col, 1.0);
 }

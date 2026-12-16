@@ -358,6 +358,9 @@ func _setup_menus() -> void:
 	recap_menu.closed.connect(_maybe_show_login)
 	settings_menu.credits_requested.connect(open_menu.bind(credits_menu))
 	%ShopButton.pressed.connect(open_menu.bind(shop_menu))
+	shop_menu.gear_reveal_requested.connect(func(result: Dictionary) -> void:
+		open_menu(gear_menu)
+		gear_menu.show_reveal(result))
 	EventBus.franchise_menu_requested.connect(open_menu.bind(franchise_menu))
 	EventBus.franchise_unlocked.connect(_update_travel_buttons)
 	for m in _menus:
@@ -1525,17 +1528,8 @@ func _maybe_ask_notifications(force: bool = false) -> bool:
 	return true
 
 
-# --- Chef Rank and streak -----------------------------------------------------------
+# --- Chef Rank ---------------------------------------------------------------------
 
-var chef_pill: PanelContainer
-var _chef_label: Label
-var _chef_bar: ProgressBar
-var streak_badge: PanelContainer
-var _streak_label: Label
-
-
-## Chef Rank pill under the credits (rank + XP bar), the streak badge on the
-## right, and the rank-up banner.
 var planet_bar: PlanetBar
 
 
@@ -1548,118 +1542,14 @@ func _setup_planet_bar() -> void:
 		show_toast("Chest opened: %s!" % text))
 
 
+## No Chef Rank pill or streak badge on screen (removed to keep the HUD clean);
+## rank-ups still get their centre banner, and the streak bonus still pays.
 func _setup_chef_rank() -> void:
-	chef_pill = PanelContainer.new()
-	chef_pill.name = "ChefRank"
-	chef_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chef_pill.offset_left = 32
-	chef_pill.offset_top = 180
-	chef_pill.offset_right = 226
-	chef_pill.offset_bottom = 244
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.1, 0.09, 0.2, 0.78)
-	sb.set_corner_radius_all(20)
-	sb.content_margin_left = 16
-	sb.content_margin_right = 16
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 8
-	chef_pill.add_theme_stylebox_override("panel", sb)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chef_pill.add_child(col)
-	_chef_label = Label.new()
-	_chef_label.add_theme_font_size_override("font_size", 26)
-	_chef_label.add_theme_color_override("font_color", Color("#FFE38A"))
-	col.add_child(_chef_label)
-	_chef_bar = ProgressBar.new()
-	_chef_bar.show_percentage = false
-	_chef_bar.custom_minimum_size = Vector2(0, 12)
-	_chef_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var track := StyleBoxFlat.new()
-	track.bg_color = Color(1, 1, 1, 0.18)
-	track.set_corner_radius_all(6)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("#FFC93C")
-	fill.set_corner_radius_all(6)
-	_chef_bar.add_theme_stylebox_override("background", track)
-	_chef_bar.add_theme_stylebox_override("fill", fill)
-	col.add_child(_chef_bar)
-	add_child(chef_pill)
-	move_child(chef_pill, $Credits.get_index() + 1)
-
-	streak_badge = PanelContainer.new()
-	streak_badge.name = "Streak"
-	streak_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	streak_badge.anchor_left = 1.0
-	streak_badge.anchor_right = 1.0
-	streak_badge.offset_left = -236
-	streak_badge.offset_right = -32
-	streak_badge.offset_top = 316
-	streak_badge.offset_bottom = 380
-	streak_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	var ssb := StyleBoxFlat.new()
-	ssb.bg_color = Color("#E63946")
-	ssb.set_corner_radius_all(24)
-	ssb.border_width_bottom = 6
-	ssb.border_color = Color("#A4161A")
-	ssb.content_margin_left = 14
-	ssb.content_margin_right = 14
-	streak_badge.add_theme_stylebox_override("panel", ssb)
-	_streak_label = Label.new()
-	_streak_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_streak_label.add_theme_font_size_override("font_size", 30)
-	_streak_label.add_theme_color_override("font_color", Color.WHITE)
-	streak_badge.add_child(_streak_label)
-	streak_badge.visible = false
-	add_child(streak_badge)
-	move_child(streak_badge, $Credits.get_index() + 1)
-
-	EventBus.chef_xp_changed.connect(func(_x: int, _n: int) -> void: _update_chef_pill())
 	EventBus.chef_rank_up.connect(_on_chef_rank_up)
-	EventBus.streak_changed.connect(_on_streak_changed)
-	EventBus.tutorial_finished.connect(_update_chef_pill)
-	_update_chef_pill()
-
-
-func _update_chef_pill() -> void:
-	chef_pill.visible = GameState.tutorial_done
-	_chef_label.text = "Chef Rank %d" % GameState.chef_rank
-	_chef_bar.max_value = GameState.chef_xp_needed()
-	_chef_bar.value = GameState.chef_xp
-
-
-func _on_streak_changed(streak: int, broke: bool) -> void:
-	var min_show := int(BalanceDB.get_global("streak", {}).get("min_show", 3))
-	if broke:
-		if not streak_badge.visible:
-			return
-		_streak_label.text = "Streak lost!"
-		(streak_badge.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color("#5C6178")
-		var tw := streak_badge.create_tween()
-		tw.tween_interval(1.0)
-		tw.tween_property(streak_badge, "modulate:a", 0.0, 0.35)
-		tw.tween_callback(func() -> void:
-			streak_badge.visible = false
-			streak_badge.modulate.a = 1.0)
-		return
-	if streak < min_show:
-		streak_badge.visible = false
-		return
-	streak_badge.visible = true
-	_streak_label.text = "×%d streak  +%d%%" % [streak, roundi(Economy.streak_bonus() * 100.0)]
-	# Hotter colour and a bigger pop as it grows.
-	var heat := clampf(float(streak) / 25.0, 0.0, 1.0)
-	(streak_badge.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color("#E63946").lerp(Color("#FF9F1C"), heat)
-	streak_badge.pivot_offset = streak_badge.size * 0.5
-	streak_badge.scale = Vector2.ONE * (1.15 + 0.15 * heat)
-	streak_badge.create_tween().tween_property(streak_badge, "scale", Vector2.ONE, 0.25) \
-		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Big centre banner: "Chef Rank 4!" with its reward.
 func _on_chef_rank_up(rank: int, reward_text: String) -> void:
-	_update_chef_pill()
 	EventBus.sfx_requested.emit("unlock")
 	var banner := PanelContainer.new()
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1701,10 +1591,6 @@ func _on_chef_rank_up(rank: int, reward_text: String) -> void:
 	tw.tween_interval(2.0)
 	tw.tween_property(banner, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(banner.queue_free)
-	# Pulse the pill too.
-	chef_pill.pivot_offset = chef_pill.size * 0.5
-	chef_pill.scale = Vector2.ONE * 1.25
-	chef_pill.create_tween().tween_property(chef_pill, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 # --- Weekend event diner -------------------------------------------------------

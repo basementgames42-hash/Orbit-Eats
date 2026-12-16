@@ -225,7 +225,6 @@
       { "id": "blizzard_week", "name": "Blizzard Week", "planet": "ice", "modifiers": { "rush_interval": 180 }, "goal": { "type": "serve", "target": 150 }, "reward": { "id": "snowflake_scarf", "name": "Snowflake Scarf" } },
       { "id": "big_spenders", "name": "Big Spenders", "planet": "gas", "modifiers": { "pay_multiplier": 1.25 }, "goal": { "type": "earn", "target": 800000 }, "reward": { "id": "storm_goggles", "name": "Storm Goggles" } },
       { "id": "eruption_frenzy", "name": "Eruption Frenzy", "planet": "lava", "modifiers": { "rush_interval": 180 }, "goal": { "type": "meteors", "target": 25 }, "alt_goal": { "type": "serve", "target": 250 }, "reward": { "id": "volcano_crown", "name": "Volcano Crown" } },
-      { "id": "rush_hour", "name": "Rush Hour", "planet": "moon", "modifiers": { "spawn_multiplier": 0.7 }, "goal": { "type": "serve", "target": 250 }, "reward": { "id": "neon_apron", "name": "Neon Apron" } },
       { "id": "toasty_week", "name": "Toasty Week", "planet": "ice", "modifiers": { "warmth_multiplier": 1.5 }, "goal": { "type": "toasty", "target": 60 }, "alt_goal": { "type": "serve", "target": 150 }, "reward": { "id": "cocoa_badge", "name": "Cocoa Mug Badge" } },
       { "id": "vip_storm", "name": "VIP Storm", "planet": "gas", "modifiers": { "vip_weight": 2.0 }, "goal": { "type": "vip", "target": 12 }, "reward": { "id": "cloud_halo", "name": "Cloud Halo" } },
       { "id": "lava_rush", "name": "Lava Rush", "planet": "lava", "modifiers": { "spawn_multiplier": 0.8 }, "goal": { "type": "serve", "target": 300 }, "reward": { "id": "ember_boots", "name": "Ember Boots" } }
@@ -252,7 +251,6 @@
     {"id": "parka_captain", "name": "Parka Captain", "slot": "outfit", "source": "Complete the Frostbite Station Codex", "swaps": {"red": "#8ECAE6", "cream": "#F1FAFF", "dark": "#5FA8CF"}},
     {"id": "astronaut_captain", "name": "Astronaut Captain", "slot": "outfit", "source": "Complete the Nimbus Station Codex", "swaps": {"red": "#F2F4F7", "cream": "#B8C4CC", "dark": "#5C677D"}},
     {"id": "fire_chef", "name": "Fire Chef", "slot": "outfit", "source": "Complete the Magma Market Codex", "swaps": {"red": "#2B2D42", "cream": "#FF6B35", "gold": "#FFD166"}},
-    {"id": "neon_apron", "name": "Neon Apron", "slot": "outfit", "source": "Weekly event: Rush Hour", "swaps": {"red": "#FF2E88", "cream": "#3DFFA2"}},
     {"id": "volcano_crown", "name": "Volcano Crown", "slot": "hat", "source": "Weekly event: Eruption Frenzy", "accessory": "crown"},
     {"id": "cloud_halo", "name": "Cloud Halo", "slot": "hat", "source": "Weekly event: VIP Storm", "accessory": "halo"},
     {"id": "storm_goggles", "name": "Storm Goggles", "slot": "hat", "source": "Weekly event: Big Spenders", "accessory": "goggles"},
@@ -277,9 +275,11 @@
   "iap": {
     "use_mock": true,
     "products": [
-      { "id": "remove_ads", "name": "Remove Forced Ads", "type": "non_consumable", "price": "$2.99", "description": "No more interstitial ads between planets. Rewarded ads stay, for when you want a boost.", "grants": { "remove_ads": true } },
-      { "id": "starter_bundle", "name": "Starter Bundle", "type": "non_consumable", "price": "$1.99", "description": "A one-time welcome bundle. Cosmetic only.", "grants": { "cosmetics": ["comet_captain", "star_antenna", "chrome_robot_skin"] } },
-      { "id": "retro_pack", "name": "Retro Diner Pack", "type": "non_consumable", "price": "$0.99", "description": "Classic diner style for your captain.", "grants": { "cosmetics": ["retro_diner", "bow_tie", "neon_tray"] } },
+      { "id": "remove_ads", "name": "Remove Forced Ads", "type": "non_consumable", "price": "$2.99", "description": "No more ads between planets. Watching an ad for a boost stays optional.", "grants": { "remove_ads": true } },
+      { "id": "starter_bundle", "name": "Starter Bundle", "type": "non_consumable", "price": "$1.99", "description": "One time only: 300 Star Gems, 1 hour of ×2 boost and the Comet Captain look.", "grants": {
+          "gems": 300,
+          "boost_seconds": 3600, "cosmetics": ["comet_captain", "star_antenna", "chrome_robot_skin"] } },
+      { "id": "retro_pack", "name": "Retro Diner Pack", "type": "non_consumable", "price": "$0.99", "description": "Classic 50s diner style for your captain.", "grants": { "cosmetics": ["retro_diner", "bow_tie", "neon_tray"] } },
       { "id": "galaxy_pack", "name": "Galaxy Pack", "type": "non_consumable", "price": "$0.99", "description": "Out-of-this-world style for captain and crew.", "grants": { "cosmetics": ["galaxy_chef", "planet_hat", "galaxy_robot_skin"] } },
       { "id": "gems_small", "name": "Pouch of Gems", "type": "consumable", "price": "$0.99", "description": "100 Star Gems.", "grants": { "gems": 100 } },
       { "id": "gems_medium", "name": "Crate of Gems", "type": "consumable", "price": "$4.99", "description": "550 Star Gems (10% bonus).", "grants": { "gems": 550 } },

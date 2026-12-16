@@ -239,10 +239,15 @@ func _begin_ordering(new_state: State = State.ORDERING) -> void:
 	_refresh_bubble()
 
 
-## Bubble layout: one slot per different food, side by side.
-const BUBBLE_SLOT := 0.5
-const BUBBLE_PAD := 0.24
-const BUBBLE_H := 0.86
+## Bubble layout: one slot per different food, side by side. Each food sits
+## on its own little plate, sized to fit the slot and turned to face the camera.
+const BUBBLE_SLOT := 0.46
+const BUBBLE_PAD := 0.2
+const BUBBLE_H := 0.8
+const BUBBLE_BODY := 0.58
+const ITEM_FIT := 0.34      # longest side of a food in the bubble, in metres
+const ITEM_Y := 0.16        # food centre above the bubble's pivot (middle of the box)
+const ITEM_TILT := 0.42     # tip the top towards the camera so you see into bowls
 
 
 ## Shows every different food still owed, each with a count badge when more
@@ -265,25 +270,73 @@ func _refresh_bubble() -> void:
 	var width := BUBBLE_PAD + BUBBLE_SLOT * n
 	(bubble_bg.mesh as QuadMesh).size = Vector2(width, BUBBLE_H)
 	_bubble_mat.set_shader_parameter("size", Vector2(width, BUBBLE_H))
-	var item_scale := 1.4 if n == 1 else 1.2
+	_bubble_mat.set_shader_parameter("body_h", BUBBLE_BODY)
+	_bubble_mat.set_shader_parameter("slots", n)
+	_bubble_mat.set_shader_parameter("slot_w", BUBBLE_SLOT)
 	for i in n:
 		var pid := kinds[i]
 		if not _item_visuals.has(pid):
-			var v := ModelFactory.food(pid)
-			bubble_item_root.add_child(v)
-			_item_visuals[pid] = v
+			_item_visuals[pid] = _make_bubble_item(pid)
 		var x := (float(i) - float(n - 1) * 0.5) * BUBBLE_SLOT
-		var vis: Node3D = _item_visuals[pid]
-		vis.visible = true
-		vis.scale = Vector3.ONE * item_scale
-		vis.position = Vector3(x, 0.11, 0.0)
+		var holder: Node3D = _item_visuals[pid]
+		holder.visible = true
+		holder.position = Vector3(x, 0.0, 0.0)
 		if int(counts[pid]) > 1:
 			if not _item_counts.has(pid):
 				_item_counts[pid] = _make_count_badge()
 			var badge: Label3D = _item_counts[pid]
-			badge.text = str(counts[pid])
-			badge.position = Vector3(x + 0.17, 0.08, 0.12)
+			badge.text = "×%d" % counts[pid]
+			badge.position = Vector3(x + 0.15, -0.12, 0.2)
 			badge.visible = true
+	_face_bubble_items()
+
+
+## A food model wrapped so it is centred, sized to fit a slot and tilted
+## towards the camera, whatever size the model was built at.
+func _make_bubble_item(pid: String) -> Node3D:
+	var holder := Node3D.new()
+	var tilt := Node3D.new()
+	tilt.rotation.x = ITEM_TILT
+	holder.add_child(tilt)
+	var v := ModelFactory.food(pid)
+	tilt.add_child(v)
+	bubble_item_root.add_child(holder)
+	var box := _food_bounds(v)
+	var longest := maxf(box.size.x, maxf(box.size.y, box.size.z))
+	var k := ITEM_FIT / longest if longest > 0.001 else 1.0
+	v.scale = Vector3.ONE * k
+	v.position = -box.get_center() * k
+	for mi in v.find_children("*", "GeometryInstance3D", true, false):
+		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return holder
+
+
+func _food_bounds(root: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	var inv := root.global_transform.affine_inverse() if root.is_inside_tree() else Transform3D.IDENTITY
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var xf: Transform3D = (inv * m.global_transform) if root.is_inside_tree() else Transform3D.IDENTITY
+		var b: AABB = xf * m.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	return box
+
+
+## The bubble's background is a billboard; keep the foods lined up with it.
+func _face_bubble_items() -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null or not bubble.visible:
+		return
+	var cb := cam.global_basis.orthonormalized()
+	var s := bubble.global_basis.get_scale().x
+	var t := Transform3D(cb.scaled(Vector3.ONE * s), bubble.global_position)
+	var spin := Basis(Vector3.FORWARD, bubble.rotation.z)
+	t.basis = t.basis * spin
+	bubble_item_root.global_transform = t * Transform3D(Basis.IDENTITY, Vector3(0, ITEM_Y, 0.12))
 
 
 ## A white number on a red blob (a thick outline), like an app badge.
@@ -293,9 +346,9 @@ func _make_count_badge() -> Label3D:
 	l.no_depth_test = true
 	l.render_priority = 2
 	l.outline_render_priority = 1
-	l.pixel_size = 0.0042
+	l.pixel_size = 0.0036
 	l.font_size = 52
-	l.outline_size = 34
+	l.outline_size = 30
 	l.modulate = Color.WHITE
 	l.outline_modulate = Palette.DINER_RED
 	bubble_item_root.add_child(l)
@@ -326,6 +379,8 @@ func _process(delta: float) -> void:
 	if state == State.IDLE:
 		return
 	_update_movement(delta)
+	if bubble.visible:
+		_face_bubble_items()
 	match state:
 		State.ORDERING, State.TABLE_WAIT:
 			if _path.is_empty() and not order.is_empty():

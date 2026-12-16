@@ -4,7 +4,7 @@
 [ext_resource type="Shader" path="res://assets/shaders/order_bubble.gdshader" id="2"]
 
 [sub_resource type="QuadMesh" id="bubble_quad"]
-size = Vector2(0.74, 0.86)
+size = Vector2(0.66, 0.8)
 
 [sub_resource type="ShaderMaterial" id="bubble_mat"]
 render_priority = 0

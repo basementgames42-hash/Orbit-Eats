@@ -203,12 +203,17 @@ func _build_level_badge() -> void:
 	_level_badge.name = "LevelBadge"
 	_level_badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_level_badge.no_depth_test = true
+	# Draw after the food piles, progress bar and other see-through bits so
+	# it is never cut off by them.
+	_level_badge.render_priority = 10
+	_level_badge.outline_render_priority = 9
+	_level_badge.double_sided = true
 	_level_badge.pixel_size = 0.0052
 	_level_badge.font_size = 72
 	_level_badge.outline_size = 26
 	_level_badge.outline_modulate = Palette.DARK
 	_level_badge.modulate = Palette.CREAM
-	_level_badge.position = progress_bar.position + Vector3.UP * 0.3
+	_level_badge.position = progress_bar.position + Vector3.UP * 0.42
 	add_child(_level_badge)
 
 

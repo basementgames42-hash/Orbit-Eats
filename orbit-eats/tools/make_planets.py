@@ -445,8 +445,6 @@ def build_config(p, index, nxt):
     tcfg["lanes"] = lanes
     cfg[tw["id"]] = tcfg
     cfg["hot_food"] = {"warmth_time": 14.0, "warm_bonus": 0.25, "cold_multiplier": 1.0, "hint": "Serve it hot for a bonus!"}
-    cfg["rush"] = {"name": "Rush Hour", "banner": "Rush hour! Double tips!", "interval": [480, 600], "duration": 45,
-                   "spawn_multiplier": 0.35, "tip_multiplier": 2.0, "tile_speed_multiplier": 1.3, "music_pitch": 1.06}
     cfg["spawn_interval"] = {"start": 4.0, "end": 1.5}
     cfg["offline"] = {"income_ratio": 0.3, "cap_hours": 4.0}
     cfg["floor"] = p["floor"]

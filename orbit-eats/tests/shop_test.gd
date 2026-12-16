@@ -70,7 +70,9 @@ func _run() -> void:
 	check(not await IAPManager.buy("remove_ads"), "a non-consumable can't be bought twice")
 
 	# --- Bundles ---
+	var gems_before := GameState.gems
 	check(await IAPManager.buy("starter_bundle"), "buying the Starter Bundle")
+	check(GameState.gems == gems_before + 300 and Economy.boost_seconds_left() > 0, "it gives 300 Star Gems and ×2 boost time")
 	check(GameState.cosmetics.has("comet_captain") and GameState.cosmetics.has("star_antenna") and GameState.cosmetics.has("chrome_robot_skin"), "it unlocks its three cosmetics")
 	check(Cosmetics.equip("outfit", "comet_captain") and Cosmetics.equip("hat", "star_antenna"), "they can be worn")
 	var d := GameState.to_dict()
@@ -106,6 +108,10 @@ func _run() -> void:
 	for l in shop.find_children("*", "Label", true, false):
 		text += (l as Label).text + "\n"
 	check(text.contains("Includes: Retro Diner, Bow Tie, Neon Tray") and text.contains("mock store"), "packs list their cosmetics; the test-build note shows")
+	check(text.contains("Spend Gems") and text.contains("Get Gems") and text.contains("Style Packs"), "the Shop is grouped: Spend Gems, Get Gems, Style Packs")
+	check(shop.find_child("Spend_gear_crate", true, false) != null and shop.find_child("Spend_boost_0", true, false) != null, "gems buy boost time and Gear Crates right in the Shop")
+	check(shop.find_child("Buy_starter_bundle", true, false) == null, "an owned Starter Bundle leaves the Shop")
+	check(shop.find_child("Buy_gems_large", true, false) != null, "gem packs are on sale")
 	await _shot("shop")
 	# The interactive mock sheet: cancel, then buy.
 	store.auto_result = -1

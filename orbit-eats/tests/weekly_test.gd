@@ -73,10 +73,10 @@ func _run() -> void:
 
 	# --- Rotation ---
 	var seen := {}
-	for i in 8:
+	for i in 7:
 		seen[WeeklyEvents.current().get("id")] = true
 		WeeklyEvents.debug_week_offset += 1
-	check(seen.size() == 8, "eight different events rotate week by week")
+	check(seen.size() == 7, "seven different events rotate week by week")
 	var left := WeeklyEvents.seconds_left()
 	check(left > 0 and left <= 604800, "each event runs until the next Monday (%s left)" % HUD.format_duration(left))
 
@@ -127,9 +127,8 @@ func _run() -> void:
 	GameState.switch_planet("lava")
 	EventBus.meteor_collected.emit(1500)
 	check(WeeklyEvents.progress() == 1 and WeeklyEvents.goal_text().contains("meteors"), "Eruption Frenzy counts Credit meteors")
-	_go_to_event("rush_hour")
+	check(not (WeeklyEvents._cfg().get("events", []) as Array).any(func(e: Dictionary) -> bool: return e.get("id") == "rush_hour"), "no Rush Hour event any more")
 	GameState.switch_planet("moon")
-	check(is_equal_approx(float(WeeklyEvents.modifier("spawn_multiplier", 1.0)), 0.7) and WeeklyEvents.modifier_text().contains("faster"), "Rush Hour: customers arrive faster")
 
 	# --- Goals adapt to the planet ---
 	_go_to_event("big_spenders")

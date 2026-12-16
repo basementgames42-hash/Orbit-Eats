@@ -109,6 +109,8 @@ func _grant(id: String) -> void:
 	if not is_consumable(id):
 		GameState.purchases[id] = true
 	GameState.add_gems(int(grants.get("gems", 0)))
+	if int(grants.get("boost_seconds", 0)) > 0:
+		Economy.add_boost_seconds(int(grants["boost_seconds"]))
 	if grants.get("remove_ads", false):
 		GameState.remove_ads = true
 	for c in grants.get("cosmetics", []):
