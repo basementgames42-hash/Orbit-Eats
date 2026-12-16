@@ -220,6 +220,7 @@
     ]
   },
   "weekly_events": {
+    "enabled": false,
     "week_start_offset_days": 3,
     "earn_growth": 4.0,
     "events": [

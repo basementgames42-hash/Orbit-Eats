@@ -24,6 +24,9 @@ var debug_week_offset: int = 0
 ## No event runs while true. Automated tests (except weekly_test) set it, so
 ## their payments and spawns don't change with the real calendar week.
 var suppressed: bool = false
+## weekly_events "enabled": false switches the whole feature off (no pill,
+## no announcement, no modifiers). Tests of the feature itself set this.
+var force_enabled: bool = false
 var _announced_week: int = -1
 
 
@@ -60,7 +63,7 @@ func seconds_left() -> int:
 ## This week's event definition (empty if none are configured).
 func current() -> Dictionary:
 	var events: Array = _cfg().get("events", [])
-	if events.is_empty() or suppressed:
+	if events.is_empty() or suppressed or not (force_enabled or bool(_cfg().get("enabled", true))):
 		return {}
 	return events[posmod(week_index(), events.size())]
 

@@ -64,6 +64,8 @@ func _labels(root: Node) -> String:
 
 
 func _run() -> void:
+	check(WeeklyEvents.current().is_empty(), "weekly events are switched off in the game (no pill)")
+	WeeklyEvents.force_enabled = true  # the rest tests the feature itself
 	GameState.reset()
 	GameState.title_seen = true
 	GameState.tutorial_done = true
