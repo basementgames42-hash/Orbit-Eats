@@ -277,27 +277,11 @@ script = ExtResource("11")
 route_path = NodePath("../DiningRoute")
 
 [node name="Table1" parent="Dining" unique_id=1153383632 instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0, -2.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 0, -3.2)
 
 [node name="Table2" parent="Dining" unique_id=62770439 instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 0, -3.2)
 table_id = "table_2"
-
-[node name="Table3" parent="Dining" unique_id=1091351649 instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0, -2.3)
-table_id = "table_3"
-
-[node name="Table4" parent="Dining" unique_id=959048203 instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0, -4.7)
-table_id = "table_4"
-
-[node name="Table5" parent="Dining" unique_id=1088125119 instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0, -4.7)
-table_id = "table_5"
-
-[node name="Table6" parent="Dining" unique_id=285853277 instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4.7)
-table_id = "table_6"
 
 [node name="DiningRoute" type="Node3D" parent="." unique_id=882099536]
 
@@ -305,7 +289,7 @@ table_id = "table_6"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, 2.5)
 
 [node name="Lane1" type="Marker3D" parent="DiningRoute" unique_id=303755002]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, -0.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, -1.2)
 
 [node name="UnlockPads" type="Node3D" parent="." unique_id=423163378]
 
@@ -318,20 +302,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0, -2.2)
 unlock_id = "waiter_bot"
 
 [node name="Pad_tables_1" parent="UnlockPads" unique_id=611215727 instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 0, -2.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3.2)
 unlock_id = "tables_1"
 
 [node name="Pad_cashier_bot" parent="UnlockPads" unique_id=1101983 instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0, -2.2)
 unlock_id = "cashier_bot"
-
-[node name="Pad_tables_2" parent="UnlockPads" unique_id=610355476 instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0, -3.5)
-unlock_id = "tables_2"
-
-[node name="Pad_tables_3" parent="UnlockPads" unique_id=409108346 instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 0, -4.7)
-unlock_id = "tables_3"
 
 [node name="Pad_fuel_1" parent="UnlockPads" unique_id=566222923 instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -2.5)

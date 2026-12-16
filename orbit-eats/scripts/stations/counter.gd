@@ -17,7 +17,7 @@ extends Node3D
 ## Where the trash bin sits, relative to the counter (kitchen side).
 @export var trash_offset: Vector3 = Vector3(3.6, 0, -0.9)
 ## Small side counters (Nimbus Station) can share the main counter's bin.
-@export var has_trash_bin: bool = true
+@export var has_trash_bin: bool = false  # removed: the counter clears unwanted food itself
 
 @onready var stock_root: Node3D = $Stock
 @onready var serve_zone: CarrierZone = $ServeZone
@@ -403,8 +403,8 @@ func _on_gave_up(customer: Customer) -> void:
 ##  - when the shelf is full and the carrier holds something a customer
 ##    needs, it swaps it for a shelf item nobody wants (so a full shelf of
 ##    the wrong food can never block service);
-##  - a full tray + full shelf with nothing wanted points the captain at the
-##    trash bin.
+##  - a full tray + full shelf with nothing wanted: the counter clears the
+##    unwanted tray items (there is no trash bin any more).
 func _on_carrier_tick(carrier: Node3D) -> void:
 	var stack: CarryStack = carrier.get("carry")
 	if stack == null or stack.is_empty():
@@ -431,9 +431,14 @@ func _try_swap(carrier: Node3D, stack: CarryStack, needed: Array) -> void:
 	var holds_wanted := stack.items.any(func(it: FoodItem) -> bool: return needed.has(it.product_id))
 	var spare := _unwanted_shelf_index() if holds_wanted else -1
 	if spare < 0:
-		if not carrier.get("is_robot") and not stack.can_accept():
-			EventBus.onboarding_hint.emit("trash",
-				"Counter full of the wrong food? Toss unwanted items in the trash bin by the counter.")
+		# Full shelf and nothing on the tray anyone wants: clear unwanted
+		# items off the tray, one per tick, so the captain is never stuck.
+		if not holds_wanted and not carrier.get("is_robot"):
+			var junk := stack.take()
+			if junk:
+				junk.fly_to(self, Vector3(0, 0.4, 0), func() -> void: junk.release())
+				EventBus.sfx_requested.emit("drop")
+				Analytics.log_event("item_trashed", {"product": junk.product_id})
 		return
 	var wanted := stack.take(needed)
 	var old := stock[spare]

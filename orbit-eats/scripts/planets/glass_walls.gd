@@ -33,6 +33,7 @@ void fragment() {
 
 
 func _ready() -> void:
+	PlanetGround.apply(get_parent())  # the planet surface around the diner
 	for body in get_children():
 		var mesh_node := body.get_node_or_null("Mesh") as MeshInstance3D
 		if mesh_node == null or not (mesh_node.mesh is BoxMesh):

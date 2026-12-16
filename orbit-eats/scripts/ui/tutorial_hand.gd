@@ -65,17 +65,47 @@ func _draw_tap() -> void:
 	_draw_hand(spot + Vector2(0, -lift), pressed, 1.0)
 
 
-## The hand (a pointing finger), drawn just below the fingertip at `tip`.
+## The hand: a rounded cartoon glove pointing up, fingertip at `tip`.
+## Soft shadow, dark outline, a curled thumb and folded fingers, and a
+## coloured cuff at the wrist.
 func _draw_hand(tip: Vector2, pressed: bool, alpha: float) -> void:
-	var s := 1.0 if pressed else 1.1
+	var s := 0.92 if pressed else 1.0
 	var glove := Color(1, 1, 1, alpha)
+	var shade := Color(0.86, 0.88, 0.94, alpha)
 	var outline := Color(0.168627, 0.176471, 0.258824, alpha)
-	var finger := Rect2(tip + Vector2(-20, 0) * s, Vector2(40, 90) * s)
-	var palm := Rect2(tip + Vector2(-48, 70) * s, Vector2(110, 100) * s)
-	for r: Rect2 in [palm.grow(5), finger.grow(5)]:
-		draw_rect(r, outline)
-	draw_rect(palm, glove)
-	draw_rect(finger, glove)
-	draw_circle(tip + Vector2(0, 2) * s, 20 * s + 5, outline)
-	draw_circle(tip + Vector2(0, 2) * s, 20 * s, glove)
-	draw_rect(Rect2(palm.position + Vector2(-26, 22) * s, Vector2(34, 46) * s), glove)
+	var cuff := Color(0.92, 0.27, 0.33, alpha)
+	var shadow := Color(0, 0, 0, 0.22 * alpha)
+	# Shapes, relative to the fingertip (y down), scaled.
+	var finger := Rect2(Vector2(-17, -4), Vector2(34, 86))
+	var palm := Rect2(Vector2(-40, 52), Vector2(92, 78))
+	var knuckles := [Rect2(Vector2(14, 46), Vector2(30, 34)), Rect2(Vector2(26, 60), Vector2(30, 34))]
+	var thumb := Rect2(Vector2(-58, 70), Vector2(36, 26))
+	var wrist := Rect2(Vector2(-30, 124), Vector2(76, 26))
+	var parts: Array = [[palm, 34, glove], [finger, 17, glove], [knuckles[0], 15, glove], [knuckles[1], 15, glove],
+		[thumb, 13, glove], [wrist, 8, cuff]]
+	# Drop shadow, then outline, then fill.
+	for pass_i in 3:
+		for part: Array in parts:
+			var r: Rect2 = part[0]
+			var rr := Rect2(tip + r.position * s, r.size * s)
+			var radius := float(part[1]) * s
+			match pass_i:
+				0:
+					_round_rect(Rect2(rr.position + Vector2(6, 8), rr.size).grow(4.0 * s), radius + 4.0, shadow)
+				1:
+					_round_rect(rr.grow(5.0 * s), radius + 5.0 * s, outline)
+				2:
+					_round_rect(rr, radius, part[2])
+	# A soft shade on the palm side and a fingernail highlight.
+	_round_rect(Rect2(tip + Vector2(-34, 98) * s, Vector2(80, 22) * s), 11.0 * s, shade)
+	_round_rect(Rect2(tip + Vector2(-8, 4) * s, Vector2(16, 18) * s), 8.0 * s, Color(1, 1, 1, 0.9 * alpha))
+	draw_line(tip + Vector2(-17, 56) * s, tip + Vector2(17, 56) * s, Color(outline.r, outline.g, outline.b, 0.25 * alpha), 3.0 * s, true)
+
+
+func _round_rect(r: Rect2, radius: float, col: Color) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = col
+	sb.set_corner_radius_all(int(minf(radius, minf(r.size.x, r.size.y) * 0.5)))
+	sb.anti_aliasing = true
+	sb.corner_detail = 8
+	draw_style_box(sb, r)

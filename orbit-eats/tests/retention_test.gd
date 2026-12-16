@@ -51,7 +51,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	var counter: Counter = moon.get_node("Counter")
 	var pile: CashPile = counter.cash_pile
-	moon.get_node("Captain").global_position = Vector3(-2, 0, -1)
+	moon.get_node("Captain").global_position = Vector3(-4.5, 0, 2.5)
 	pile.add(40)
 	pile._steal_left = 0.1
 	await get_tree().create_timer(1.0).timeout

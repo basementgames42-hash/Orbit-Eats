@@ -358,18 +358,6 @@ table_id = "table_2"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.88, 0, -2.7)
 table_id = "table_3"
 
-[node name="Table4" parent="Dining" instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.88, 0, -5.31)
-table_id = "table_4"
-
-[node name="Table5" parent="Dining" instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.88, 0, -5.31)
-table_id = "table_5"
-
-[node name="Table6" parent="Dining" instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5.31)
-table_id = "table_6"
-
 [node name="DiningRoute" type="Node3D" parent="."]
 
 [node name="Lane0" type="Marker3D" parent="DiningRoute"]

@@ -87,7 +87,7 @@
     { "id": "vapour", "name": "Vapour Tap", "cost": 2500 },
     { "id": "waiter_bot", "name": "Waiter-bot", "cost": 12800, "goal": "Hire a Waiter-bot", "toast": "Waiter-bot hired!" },
     { "id": "platform_2", "name": "Platform 2: Star Fryer + counter", "goal": "Open Platform 2", "cost": 18000, "grants": ["star_fryer", "counter_2"], "toast": "Platform 2 is open! Customers can order there too." },
-    { "id": "pack_tables", "name": "Tables 1–6 + Busser-bot", "goal": "Unlock the tables", "cost": 24000, "grants": ["table_1", "table_2", "table_3", "table_4", "table_5", "table_6", "busser_bot"] },
+    { "id": "pack_tables", "name": "Tables 1–4 + Busser-bot", "goal": "Unlock the tables", "cost": 24000, "grants": ["table_1", "table_2", "table_3", "table_5", "busser_bot"] },
     { "id": "heat_lamp", "name": "Heat Lamps", "goal": "Install the Heat Lamps", "cost": 14000, "toast": "Heat Lamps on! Food on the counters stays warm." },
     { "id": "drone_bot", "name": "Drone-bot", "cost": 30000, "goal": "Hire a Drone-bot", "toast": "Drone-bot hired! It flies food to the side counters." },
     { "id": "platform_3", "name": "Platform 3: Cotton Spinner + counter", "goal": "Open Platform 3", "cost": 35000, "grants": ["spinner", "counter_3"], "toast": "Platform 3 is open!" },

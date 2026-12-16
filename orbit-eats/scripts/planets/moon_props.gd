@@ -19,7 +19,7 @@ func _ready() -> void:
 	for p in [Vector3(9.8, 0, 4.8), Vector3(-9.4, 0, -7.0), Vector3(2.6, 0, -8.4), Vector3(10.6, 0, -5.4)]:
 		_rock(p)
 	for i in 4:
-		var z := 9.4 + i * 1.1
+		var z := 7.4 + i * 1.1
 		for x in [-1.7, 1.7]:
 			_blinkers.append(_add(_sphere(0.09), Color("#FFC93C"), Vector3(x, 0.12, z), 2.5))
 			_add(_cyl(0.13, 0.08), Color("#3A3F58"), Vector3(x, 0.04, z))

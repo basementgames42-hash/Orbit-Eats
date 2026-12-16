@@ -86,10 +86,8 @@ func _ready() -> void:
 		# Only the table walked to: a second customer may pay at the other one.
 		{"name": "collect table cash", "until": func() -> bool:
 			return cash_table["t"].cash_pile.total == 0},
-		{"name": "debug-buy tables 3-6", "do": func() -> void: _debug_buy_until("tables_3")},
-		{"name": "all six tables open (the Moon's whole menu is burgers + sodas)", "until": func() -> bool:
-			return GameState.is_unlocked("table_6") and moon.get_node("Dining/Table6").active \
-				and BalanceDB.get_planet_value("products", []).size() == 2},
+		{"name": "the Moon has just two tables and two foods", "until": func() -> bool:
+			return moon.get_node_or_null("Dining/Table3") == null and BalanceDB.get_planet_value("products", []).size() == 2},
 		{"name": "fuel waits for every station at Lv 25", "until": func() -> bool:
 			return GameState.next_unlock_entry().get("id", "") == "fuel_1" and director.current_entry().is_empty() and not GameState.fuel_unlocked()},
 		{"name": "levelling every station to 25 puts fuel on sale", "do": func() -> void:

@@ -49,14 +49,14 @@ func _ready() -> void:
 			GameState.add_credits(500)
 			director.buy("cook_bot")},
 		{"name": "cook-bot hired", "until": func() -> bool: return GameState.is_unlocked("cook_bot")},
-		{"name": "captain steps aside", "do": func() -> void: captain.global_position = Vector3(-2, 0, -1)},
+		{"name": "captain steps aside", "do": func() -> void: captain.global_position = Vector3(-4.5, 0, 2.5)},
 		{"name": "waiter/cashier/cook spawned", "until": func() -> bool:
 			return bay.robots.has("waiter_bot") and bay.robots.has("cashier_bot") and bay.robots.has("cook_bot")},
 		{"name": "cashier reaches the counter", "until": func() -> bool:
 			return counter.serve_zone.carriers.has(bay.robots["cashier_bot"])},
 		{"name": "cook works the grill", "until": func() -> bool: return grill.has_cook()},
 		{"name": "robots serve 3 customers alone", "until": func() -> bool: return served >= 3},
-		{"name": "debug-buy up to busser", "do": func() -> void: _debug_buy_until("tables_3")},
+		{"name": "hire a busser (the Moon has no busser pack now; later planets do)", "do": func() -> void: GameState.unlock_entry({"id": "busser_bot", "cost": 0})},
 		{"name": "busser spawned", "until": func() -> bool: return bay.robots.has("busser_bot")},
 		{"name": "busser collects table cash", "until": func() -> bool: return table_cash > 0},
 	]

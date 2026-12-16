@@ -172,20 +172,12 @@ script = ExtResource("11")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 0.0, -3.4)
 table_id = "table_3"
 
-[node name="Table4" parent="DiningWest" instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 0.0, -6.4)
-table_id = "table_4"
-
 [node name="DiningEast" type="Node3D" parent="." groups=["navmesh_source"]]
 script = ExtResource("11")
 
 [node name="Table5" parent="DiningEast" instance=ExtResource("12")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0.0, -3.4)
 table_id = "table_5"
-
-[node name="Table6" parent="DiningEast" instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0.0, -6.4)
-table_id = "table_6"
 
 [node name="JumpPads" type="Node3D" parent="."]
 
