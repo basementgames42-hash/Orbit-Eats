@@ -674,11 +674,18 @@ func _station_levels_cfg() -> Dictionary:
 
 
 func station_level(station_id: String) -> int:
-	return maxi(1, int(station_levels.get(station_id, 1)))
+	return clampi(int(station_levels.get(station_id, 1)), 1, station_max_level())
 
 
-func station_max_level() -> int:
-	return maxi(1, int(_station_levels_cfg().get("max_level", 100)))
+## Stations top out lower on early planets: Lv 25 on the first, then +10 per
+## planet (35, 45...), never above max_level. It's the same level the rocket
+## fuel asks for, so a maxed-out diner is ready to launch.
+func station_max_level(planet_id: String = "") -> int:
+	var cfg := _station_levels_cfg()
+	var top := maxi(1, int(cfg.get("max_level", 100)))
+	var id := planet_id if not planet_id.is_empty() else current_planet
+	var index := maxi(0, BalanceDB.planet_ids().find(id))
+	return mini(top, int(cfg.get("planet_cap_base", 25)) + int(cfg.get("planet_cap_step", 10)) * index)
 
 
 func station_milestones() -> Array:
@@ -689,7 +696,7 @@ func station_milestones() -> Array:
 func next_station_milestone(station_id: String) -> Dictionary:
 	var level := station_level(station_id)
 	for m: Dictionary in station_milestones():
-		if int(m["level"]) > level:
+		if int(m["level"]) > level and int(m["level"]) <= station_max_level():
 			return m
 	return {}
 
@@ -882,7 +889,7 @@ func fuel_level_required(planet_id: String = "") -> int:
 	var id := planet_id if not planet_id.is_empty() else current_planet
 	var cfg := _station_levels_cfg()
 	var index := maxi(0, BalanceDB.planet_ids().find(id))
-	return mini(station_max_level(), int(cfg.get("fuel_min_level", 25)) + int(cfg.get("fuel_level_step", 10)) * index)
+	return mini(station_max_level(id), int(cfg.get("fuel_min_level", 25)) + int(cfg.get("fuel_level_step", 10)) * index)
 
 
 ## [stations at the required level, all stations] on the current planet.

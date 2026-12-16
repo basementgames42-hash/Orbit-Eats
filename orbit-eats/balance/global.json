@@ -187,6 +187,8 @@
     ],
     "legacy_tier_levels": [1, 5, 10, 25],
     "levels_per_star": 50,
+    "planet_cap_base": 25,
+    "planet_cap_step": 10,
     "fuel_min_level": 25,
     "fuel_level_step": 10
   },

@@ -40,8 +40,6 @@ func _ready() -> void:
 	var grill_zone: Vector3 = moon.get_node("Stations/Grill/PickupZone").global_position
 	var soda_zone: Vector3 = moon.get_node("Stations/Soda/PickupZone").global_position
 	var serve_zone: Vector3 = counter.serve_zone.global_position
-	var combo_input: Vector3 = moon.get_node("Stations/Combo/InputZone").global_position
-	var combo_pickup: Vector3 = moon.get_node("Stations/Combo/PickupZone").global_position
 	var table1: Table = moon.get_node("Dining/Table1")
 	var table2: Table = moon.get_node("Dining/Table2")
 
@@ -88,18 +86,10 @@ func _ready() -> void:
 		# Only the table walked to: a second customer may pay at the other one.
 		{"name": "collect table cash", "until": func() -> bool:
 			return cash_table["t"].cash_pile.total == 0},
-		{"name": "debug-buy tables 3-4..combo", "do": func() -> void: _debug_buy_until("combo")},
-		{"name": "combo active", "until": func() -> bool: return GameState.is_unlocked("combo") and moon.get_node("Stations/Combo/InputZone").visible},
-		{"name": "load tray with burger + fries", "do": func() -> void:
-			while captain.carry.count() > 0:
-				captain.carry.take().release()
-			captain.carry.push(FoodItem.spawn("space_burger", moon))
-			captain.carry.push(FoodItem.spawn("moon_fries", moon))},
-		{"name": "walk to combo input", "goto": combo_input},
-		{"name": "inputs dropped", "until": func() -> bool: return captain.carry.is_empty()},
-		{"name": "moon meal discovered", "until": func() -> bool: return GameState.discovered_recipes.has("moon_meal")},
-		{"name": "walk to combo pickup", "goto": combo_pickup},
-		{"name": "picked up a moon meal", "until": func() -> bool: return captain.carry.has_product("moon_meal")},
+		{"name": "debug-buy tables 3-6", "do": func() -> void: _debug_buy_until("tables_3")},
+		{"name": "all six tables open (the Moon's whole menu is burgers + sodas)", "until": func() -> bool:
+			return GameState.is_unlocked("table_6") and moon.get_node("Dining/Table6").active \
+				and BalanceDB.get_planet_value("products", []).size() == 2},
 		{"name": "fuel waits for every station at Lv 25", "until": func() -> bool:
 			return GameState.next_unlock_entry().get("id", "") == "fuel_1" and director.current_entry().is_empty() and not GameState.fuel_unlocked()},
 		{"name": "levelling every station to 25 puts fuel on sale", "do": func() -> void:

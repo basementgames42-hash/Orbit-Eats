@@ -114,11 +114,6 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -5.7, 0.0, 4.6)
 station_id = "oven"
 upgrade_pad_side = 1
 
-[node name="Combo" parent="Stations" instance=ExtResource("2")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -5.7, 0.0, 7.9)
-station_id = "combo"
-upgrade_pad_side = 1
-
 [node name="VapourTap" parent="Stations" instance=ExtResource("2")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -9.4, 0.0, -10.3)
 station_id = "vapour"
@@ -263,10 +258,6 @@ unlock_id = "gravity_boots"
 [node name="Pad_pack_bridges" parent="UnlockPads" instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 0.0, 2.3)
 unlock_id = "pack_bridges"
-
-[node name="Pad_combo" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.0, 7.9)
-unlock_id = "combo"
 
 [node name="Pad_pack_tables" parent="UnlockPads" instance=ExtResource("8")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 0.0, 7.4)

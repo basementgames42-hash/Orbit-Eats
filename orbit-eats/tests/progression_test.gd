@@ -42,8 +42,13 @@ func _run() -> void:
 	check(GameState.tokens_earned_total == 0, "upgrade tokens don't shrink later franchise rewards")
 	check(GameState.stars_for_levels(125) == 5 and GameState.stars_for_levels(174) == 5 and GameState.stars_for_levels(175) == 6,
 		"after 5 early tokens (125 levels) it's one per 50")
-	for i in 25:
-		GameState.upgrade_station("soda")
+	for i in 24:
+		GameState.upgrade_station("soda")  # the Moon's stations top out at Lv 25
+	check(GameState.station_level("soda") == 25 and GameState.station_max_level() == 25, "Moon stations stop at Lv 25")
+	GameState.upgrade_station("soda")
+	check(GameState.station_level("soda") == 25, "…no level past the cap")
+	GameState.add_credits(GameState.captain_upgrade_cost("move_speed"))
+	GameState.buy_captain_upgrade("move_speed")
 	check(GameState.star_tokens == 2 and GameState.upgrade_levels_total == 50, "50 levels: 2 tokens")
 	GameState.star_tokens = 0
 	GameState.upgrade_stars_awarded = 2
@@ -59,7 +64,7 @@ func _run() -> void:
 	check(GameState.ad_boost_upgrade_cost() > 20, "each upgrade costs more than the last (%d)" % GameState.ad_boost_upgrade_cost())
 	Economy.start_boost()
 	check(is_equal_approx(Economy.income_multiplier(), 2.1), "boosted earnings use the upgraded multiplier")
-	check(Economy.boost_seconds_left() == 300, "an ad boost lasts 5 minutes")
+	check(Economy.boost_seconds_left() == 300, "an ad boost lasts 5 minutes (%d)" % Economy.boost_seconds_left())
 	GameState.boost_until = 0
 
 	# --- Saving ---
@@ -68,10 +73,10 @@ func _run() -> void:
 	GameState.from_dict(d)
 	check(GameState.ad_boost_level == 1 and GameState.upgrade_levels_total == 50 and GameState.upgrade_stars_awarded == 2,
 		"ad boost level and upgrade counts are saved")
-	var old := {"planets": {"moon": {"unlocked": ["grill", "counter"], "station_levels": {"grill": 31, "soda": 21}}}}
+	var old := {"current_planet": "lava", "planets": {"lava": {"unlocked": ["lava_grill", "counter"], "station_levels": {"lava_grill": 31, "press": 21}}}}
 	GameState.from_dict(old)
 	check(GameState.upgrade_levels_total == 50, "old saves count the station levels already bought")
-	GameState.upgrade_station("grill")
+	GameState.upgrade_station("lava_grill")
 	check(GameState.star_tokens == 2, "…and pay out the Star Tokens they earned on the next level")
 
 	# --- Rocket fuel gate ---
@@ -83,8 +88,10 @@ func _run() -> void:
 	for st: Dictionary in BalanceDB.get_planet_value("stations", []):
 		GameState.station_levels[st["id"]] = 25
 	check(GameState.fuel_unlocked(), "every station at Lv 25 opens fuel")
-	GameState.station_levels["combo"] = 24
-	check(GameState.fuel_level_progress() == Vector2i(3, 4), "progress counts stations at the level (3/4)")
+	GameState.station_levels["soda"] = 24
+	check(GameState.fuel_level_progress() == Vector2i(1, 2), "progress counts stations at the level (1/2)")
+	check(GameState.station_max_level("ice") == 35 and GameState.station_max_level("gas") == 45 and GameState.station_max_level("horizon") == 100,
+		"the level cap grows +10 per planet: Ice 35, Nimbus 45, up to 100")
 
 	# --- Orders ---
 	var mixed := CustomerSpawner._mixed(["space_burger", "cosmic_soda"] as Array[String], 2)
@@ -110,7 +117,7 @@ func _run() -> void:
 	var waiter: WaiterBot = bay.robots.get("waiter_bot")
 	check(waiter != null and waiter.is_server, "the Waiter-bot can serve customers itself")
 	check(Dining.has_table_staff(get_tree()), "table service opens once a Waiter-bot is hired")
-	moon.get_node("Captain").global_position = Vector3(-2, 0, -1)
+	moon.get_node("Captain").global_position = Vector3(-4.5, 0, 2.5)  # away from the tables
 
 	var spawner: CustomerSpawner = moon.get_node("CustomerSpawner")
 	var c: Customer = Pools.acquire(CUSTOMER_SCENE, spawner)

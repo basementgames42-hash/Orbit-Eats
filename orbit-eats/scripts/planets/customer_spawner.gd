@@ -155,8 +155,8 @@ func _weighted_pick(options: Array[Dictionary]) -> Dictionary:
 
 ## Builds an order for a species from what the diner can make right now.
 ##  "single": one item.  "any": items[min..max] random single items.
-##  "combo": a combo product if its station is open, otherwise its parts
-##           (e.g. burger + fries before the Moon Meal is discovered).
+##  "combo": a combo product if its station is open, otherwise its parts;
+##           on a planet with no combo, a two-item meal.
 func _build_order(sp: Dictionary) -> Array[String]:
 	var products := GameState.available_products()
 	var singles: Array[String] = []
@@ -197,6 +197,9 @@ func _build_order(sp: Dictionary) -> Array[String]:
 			if not options.is_empty():
 				for pid: String in options.pick_random():
 					order.append(pid)
+			elif singles.size() >= 2:
+				# No combo on this planet's menu: a two-item meal instead.
+				order.append_array(_mixed(singles, 2))
 		_:
 			if singles.is_empty():
 				return order

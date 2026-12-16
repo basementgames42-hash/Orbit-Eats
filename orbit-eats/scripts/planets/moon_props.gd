@@ -13,10 +13,10 @@ var _calm: bool = false
 
 func _ready() -> void:
 	_calm = bool(GameState.get_setting("reduce_motion", false))
-	_build_dish(Vector3(7.5, 0, -11.2))
-	_build_flag(Vector3(-5.5, 0, -10.6))
-	_build_rover(Vector3(-12.6, 0, 4.5))
-	for p in [Vector3(12.2, 0, 6.0), Vector3(-11.6, 0, -8.8), Vector3(3.2, 0, -10.4), Vector3(13.0, 0, -6.5)]:
+	_build_dish(Vector3(6.2, 0, -9.2))
+	_build_flag(Vector3(-4.6, 0, -8.6))
+	_build_rover(Vector3(-10.6, 0, 3.6))
+	for p in [Vector3(9.8, 0, 4.8), Vector3(-9.4, 0, -7.0), Vector3(2.6, 0, -8.4), Vector3(10.6, 0, -5.4)]:
 		_rock(p)
 	for i in 4:
 		var z := 9.4 + i * 1.1

@@ -51,7 +51,7 @@ func _run() -> void:
 	GameState.station_levels["grill"] = 25
 	check(is_equal_approx(GameState.product_price_multiplier("space_burger"), (1.0 + ppl * 24) * 1.5 * 2.0),
 		"Lv 25: per-level value plus the ×1.5 and ×2 milestones")
-	check(int(GameState.next_station_milestone("grill")["level"]) == 40, "next milestone after 25 is 40")
+	check(GameState.next_station_milestone("grill").is_empty(), "the Moon tops out at Lv 25, so no milestone after it")
 	GameState.station_levels["grill"] = GameState.station_max_level()
 	check(GameState.next_station_milestone("grill").is_empty(), "no milestone left at max level")
 	check(int(GameState.station_upgrade_quote("grill", 10)["levels"]) == 0, "nothing to buy at max level")

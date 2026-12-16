@@ -230,8 +230,7 @@ func _run() -> void:
 	check(Economy.customer_payment(puffer, [{"product": "fizzy_fog"}], 0.0) == 80, "a Puffer served instantly tips 60% (50 × 1.6)")
 	check(Economy.customer_payment(puffer, [{"product": "fizzy_fog"}], 25.0) == 50, "a Puffer served at the last second doesn't tip")
 	var baron_order := spawner._build_order(BalanceDB.get_species("storm_baron"))
-	check(baron_order.size() == 3 and (baron_order.has("storm_platter") or (baron_order.has("puff_pizza") and baron_order.has("comet_wings"))),
-		"the Storm Baron orders a combo plus extras (%s)" % str(baron_order))
+	check(baron_order.size() == 3, "the Storm Baron orders 3 items (Nimbus has no combo now) (%s)" % str(baron_order))
 
 	# --- Robots cross the gaps ---
 	# Only the test's own customers from here on, so robots aren't pulled

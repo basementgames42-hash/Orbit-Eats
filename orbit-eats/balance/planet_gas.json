@@ -50,15 +50,13 @@
     { "id": "puff_pizza", "name": "Puff Pizza", "price": 80, "hot": true },
     { "id": "fizzy_fog", "name": "Fizzy Fog", "price": 50, "hot": false },
     { "id": "comet_wings", "name": "Comet Wings", "price": 90, "hot": true },
-    { "id": "nebula_floss", "name": "Nebula Floss", "price": 70, "hot": false },
-    { "id": "storm_platter", "name": "Storm Platter", "price": 280, "hot": true, "combo": ["puff_pizza", "comet_wings"] }
+    { "id": "nebula_floss", "name": "Nebula Floss", "price": 70, "hot": false }
   ],
   "stations": [
     { "id": "oven", "name": "Cloud Oven", "model": "cloud_oven", "product": "puff_pizza", "time": 4.0, "unlock_cost": 0, "upgrade_base_cost": 1600, "capacity": 6 },
     { "id": "vapour", "name": "Vapour Tap", "model": "vapour_tap", "product": "fizzy_fog", "time": 2.0, "unlock_cost": 2500, "capacity": 6 },
     { "id": "star_fryer", "name": "Star Fryer", "model": "star_fryer", "product": "comet_wings", "time": 4.0, "unlock_cost": 18000, "capacity": 6 },
-    { "id": "spinner", "name": "Cotton Spinner", "model": "cotton_spinner", "product": "nebula_floss", "time": 3.0, "unlock_cost": 35000, "capacity": 6 },
-    { "id": "combo", "name": "Combo Station", "model": "combo_station", "product": "storm_platter", "time": 2.0, "unlock_cost": 80000, "capacity": 6, "inputs": ["puff_pizza", "comet_wings"], "input_capacity": 6 }
+    { "id": "spinner", "name": "Cotton Spinner", "model": "cotton_spinner", "product": "nebula_floss", "time": 3.0, "unlock_cost": 35000, "capacity": 6 }
   ],
   "station_upgrades_after": "vapour",
   "station_level_cost_multiplier": 0.16,
@@ -66,7 +64,7 @@
     { "id": "floatling", "name": "Floatling", "weight": 4, "trait": "Drifts between platforms, so it may order from any counter.", "lore": "Floatlings are mostly jelly, partly glass and entirely calm. They go wherever the breeze takes them, which is usually towards pizza.", "items": [1, 2], "orders": "any", "patience": 35, "tip": [0.0, 0.1], "any_counter": true, "floats": true, "unlock_after": null },
     { "id": "shiverling", "name": "Shiverling", "weight": 2.5, "trait": "Only orders hot food. Tips 50% if it's still warm.", "lore": "This Shiverling took a holiday somewhere warmer. It is now cold at a much higher altitude, and somehow still wearing the blanket.", "items": [1, 1], "orders": "hot", "patience": 30, "tip": [0.0, 0.0], "warm_tip": 0.5, "unlock_after": null },
     { "id": "puffer", "name": "Puffer", "weight": 2.5, "trait": "Inflates while waiting. Tips more the faster it's served.", "lore": "Puffers fill up with air when they're impatient, and Nimbus air is very cheap. Serve them quickly or they'll float off the counter.", "items": [2, 2], "orders": "any", "patience": 25, "tip": [0.0, 0.0], "speed_tip": 0.6, "inflate": 0.6, "unlock_after": "star_fryer" },
-    { "id": "storm_baron", "name": "Storm Baron", "weight": 0.5, "trait": "VIP. Orders a combo plus 2 items. Ad: ×3 tip.", "lore": "The Storm Baron owns most of the weather on Nimbus and rents out the rest. Pays in lightning-charged coins that tingle a little.", "items": [3, 3], "orders": "combo_plus", "patience": 30, "tip": [0.0, 0.0], "ad_tip_multiplier": 3.0, "unlock_after": "spinner" }
+    { "id": "storm_baron", "name": "Storm Baron", "weight": 0.5, "trait": "VIP. Orders 3 items. Ad: ×3 tip.", "lore": "The Storm Baron owns most of the weather on Nimbus and rents out the rest. Pays in lightning-charged coins that tingle a little.", "items": [3, 3], "orders": "combo_plus", "patience": 30, "tip": [0.0, 0.0], "ad_tip_multiplier": 3.0, "unlock_after": "spinner" }
   ],
   "codex_rewards": [
     { "id": "astronaut_captain", "name": "Astronaut Captain outfit" },
@@ -95,7 +93,6 @@
     { "id": "platform_3", "name": "Platform 3: Cotton Spinner + counter", "goal": "Open Platform 3", "cost": 35000, "grants": ["spinner", "counter_3"], "toast": "Platform 3 is open!" },
     { "id": "gravity_boots", "name": "Gravity Boots", "goal": "Buy Gravity Boots", "cost": 40000, "toast": "Gravity Boots on! Quicker jumps, and nothing floats away." },
     { "id": "pack_bridges", "name": "Sky Bridges 1–2 + Cashier-bots", "goal": "Build the Sky Bridges", "cost": 54000, "grants": ["sky_bridge_1", "sky_bridge_2", "cashier_bot"], "toast": "Sky Bridges built! Cashier-bots on every counter." },
-    { "id": "combo", "name": "Combo Station", "cost": 80000 },
     { "id": "fuel_1", "name": "Rocket Fuel 1/3", "cost": 100000, "goal": "Fuel the rocket (1/3)", "toast": "Fuel tank 1 filled!" },
     { "id": "fuel_2", "name": "Rocket Fuel 2/3", "cost": 100000, "goal": "Fuel the rocket (2/3)", "toast": "Fuel tank 2 filled!" },
     { "id": "fuel_3", "name": "Rocket Fuel 3/3", "cost": 100000, "goal": "Fuel the rocket (3/3)", "toast": "Rocket fueled! Ready for launch!", "completes_planet": true }
