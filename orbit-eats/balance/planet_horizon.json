@@ -5,7 +5,7 @@
   "sign_color": "#FFB4A2",
   "next_planet_name": "",
   "next_planet": "",
-  "complete_goal": "Rocket fueled! More planets are on the way.",
+  "complete_goal": "FUELED! MORE PLANETS SOON",
   "intro_line": "Event Horizon: the last diner before the black hole. Time slips freeze you for a moment and shake an item loose. Stabilisers fix a lane.",
   "twists": {
     "new": "time_slips",
@@ -519,7 +519,7 @@
       "name": "Rocket Fuel 3/3",
       "cost": 360000000000,
       "goal": "Fuel the rocket (3/3)",
-      "toast": "Rocket fueled! Ready for launch!",
+      "toast": "FUELED! Ready for launch!",
       "completes_planet": true
     }
   ],

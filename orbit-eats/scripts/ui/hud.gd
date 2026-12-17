@@ -127,7 +127,6 @@ func _ready() -> void:
 	_setup_welcome()
 	_setup_upgrades_count()
 	_setup_crate_button()
-	_setup_chef_rank()
 	_setup_planet_bar()
 	joystick.blockers = [%BottomBar, %Gear, %Help, %BoostButton, %VipOffer, %LaunchButton, debug_button, debug_panel, $Goal, crate_button, planet_bar] as Array[Control]
 	_setup_weekly()
@@ -1298,8 +1297,16 @@ func _on_credits_changed(credits: int, delta: int) -> void:
 
 
 func _on_goal_changed(text: String, progress: float) -> void:
-	# Long goals use a smaller font so they stay on one line.
+	# Long goals use a smaller font so they stay on one line (measured, so
+	# capitals and wide letters fit too).
 	var font := 36 if text.length() <= 30 else (31 if text.length() <= 36 else 27)
+	var avail := goal_label.size.x - 8.0
+	var f := goal_label.get_theme_font("font")
+	if avail > 50.0 and f:
+		for fs in [36, 33, 30, 28, 26, 24, 22]:
+			font = fs
+			if f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= avail:
+				break
 	goal_label.add_theme_font_size_override("font_size", font)
 	if goal_label.text != text and not goal_label.text.is_empty():
 		# New goal: a little pop so the player notices it changed.
@@ -1650,7 +1657,7 @@ func _maybe_ask_notifications(force: bool = false) -> bool:
 	return true
 
 
-# --- Chef Rank ---------------------------------------------------------------------
+# --- Planet bar ---------------------------------------------------------------------
 
 var planet_bar: PlanetBar
 
@@ -1662,57 +1669,6 @@ func _setup_planet_bar() -> void:
 	move_child(planet_bar, $Goal.get_index() + 1)
 	planet_bar.chest_opened.connect(func(_i: int, text: String) -> void:
 		show_toast("Chest opened: %s!" % text))
-
-
-## No Chef Rank pill or streak badge on screen (removed to keep the HUD clean);
-## rank-ups still get their centre banner, and the streak bonus still pays.
-func _setup_chef_rank() -> void:
-	EventBus.chef_rank_up.connect(_on_chef_rank_up)
-
-
-## Big centre banner: "Chef Rank 4!" with its reward.
-func _on_chef_rank_up(rank: int, reward_text: String) -> void:
-	EventBus.sfx_requested.emit("unlock")
-	var banner := PanelContainer.new()
-	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("#2B1A4A")
-	sb.set_corner_radius_all(36)
-	sb.border_width_bottom = 8
-	sb.border_color = Color("#FFC93C")
-	sb.content_margin_left = 40
-	sb.content_margin_right = 40
-	sb.content_margin_top = 20
-	sb.content_margin_bottom = 24
-	sb.shadow_color = Color(0, 0, 0, 0.35)
-	sb.shadow_size = 16
-	banner.add_theme_stylebox_override("panel", sb)
-	var col := VBoxContainer.new()
-	banner.add_child(col)
-	var t := Label.new()
-	t.text = "Chef Rank %d!" % rank
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_theme_font_size_override("font_size", 64)
-	t.add_theme_color_override("font_color", Color("#FFC93C"))
-	col.add_child(t)
-	var r := Label.new()
-	r.text = reward_text
-	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	r.add_theme_font_size_override("font_size", 34)
-	r.add_theme_color_override("font_color", Color.WHITE)
-	col.add_child(r)
-	add_child(banner)
-	move_child(banner, %BottomBar.get_index() + 1)
-	await get_tree().process_frame
-	var vp := get_viewport().get_visible_rect().size
-	banner.position = Vector2((vp.x - banner.size.x) * 0.5, vp.y * 0.3)
-	banner.pivot_offset = banner.size * 0.5
-	banner.scale = Vector2(0.3, 0.3)
-	var tw := banner.create_tween()
-	tw.tween_property(banner, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(2.0)
-	tw.tween_property(banner, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(banner.queue_free)
 
 
 # --- Weekend event diner -------------------------------------------------------

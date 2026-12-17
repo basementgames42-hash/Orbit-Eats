@@ -182,8 +182,6 @@ func _menus() -> void:
 	await _capture("menu_quests")
 	hud.quests_menu.close()
 	await _seconds(0.5)
-	GameState.chef_rank = 4
-	GameState.chef_xp = 9
 	Economy.streak = 11
 	EventBus.streak_changed.emit(11, false)
 	await _seconds(0.5)

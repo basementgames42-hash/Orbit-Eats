@@ -358,7 +358,9 @@ func _try_swap(carrier: Node3D, stack: CarryStack, needed: Array) -> void:
 	if spare < 0:
 		# Full shelf and nothing on the tray anyone wants: clear unwanted
 		# items off the tray, one per tick, so the captain is never stuck.
-		if not holds_wanted and not carrier.get("is_robot"):
+		var for_tables: Array = _dining.table_demand() if _dining else []
+		var holds_table_food := stack.items.any(func(it: FoodItem) -> bool: return for_tables.has(it.product_id))
+		if not holds_wanted and not holds_table_food and not carrier.get("is_robot"):
 			var junk := stack.take()
 			if junk:
 				junk.fly_to(self, Vector3(0, 0.4, 0), func() -> void: junk.release())

@@ -166,7 +166,6 @@
     "upgrade_drain_time": 0.7
   },
   "notifications": { "ask_from_session": 2, "max_per_day": 2, "quiet_start_hour": 21, "quiet_end_hour": 9, "crate_hour": 10, "weekly_warn_hours": 6 },
-  "chef_rank": { "base_xp": 15, "xp_growth": 1.18, "gems": 3, "crate_every": 3, "crate_gems": 5, "big_every": 5, "big_gems": 10, "big_earnings": 0.03 },
   "planet_chests": [
     { "at": 0.25, "gems": 5 },
     { "at": 0.5, "gems": 5, "crate": 1 },

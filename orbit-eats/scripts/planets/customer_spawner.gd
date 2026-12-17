@@ -79,7 +79,9 @@ func spawn_customer() -> void:
 ## the counter, sit at a free table and order from there.
 func _try_table_customer(pick: Dictionary) -> bool:
 	var dining := counter.get_node_or_null(counter.dining_path) as Dining
-	if dining == null or not Dining.has_table_staff(get_tree()):
+	# The captain can wait tables too, so no Waiter-bot is needed (not during
+	# the tutorial, to keep the first minutes simple).
+	if dining == null or dining.tables.is_empty() or not GameState.tutorial_done:
 		return false
 	var chance := float(BalanceDB.get_planet_value("seating", {}).get("table_order_chance", 0.35))
 	if randf() >= chance or dining.find_free_seat().is_empty():

@@ -127,34 +127,6 @@ func _run() -> void:
 	check(mock.scheduled.is_empty(), "nothing is scheduled with notifications off")
 	mock.supported = false
 
-	# --- Chef Rank ---
-	GameState.chef_rank = 1
-	GameState.chef_xp = 0
-	var gems0 := GameState.gems
-	var crates0 := int(Daily.state().get("crate_bonus", 0))
-	var ranked := [0, ""]
-	EventBus.chef_rank_up.connect(func(r: int, t: String) -> void:
-		ranked[0] = r
-		ranked[1] = t)
-	GameState.add_chef_xp(GameState.chef_xp_needed() - 1)
-	check(GameState.chef_rank == 1, "Chef Rank waits until the XP bar is full")
-	GameState.add_chef_xp(1)
-	check(GameState.chef_rank == 2 and GameState.chef_xp == 0 and ranked[0] == 2, "a full bar ranks up")
-	check(GameState.gems == gems0 + 3 and str(ranked[1]).contains("gems"), "rank 2 pays 3 gems")
-	check(GameState.chef_xp_needed(5) > GameState.chef_xp_needed(2), "later ranks need more XP")
-	GameState.add_chef_xp(GameState.chef_xp_needed())
-	check(GameState.chef_rank == 3 and int(Daily.state().get("crate_bonus", 0)) == crates0 + 1, "rank 3 gives a Mystery Crate")
-	check(is_equal_approx(GameState.chef_reward(5)["earnings"], 0.03) and GameState.chef_earnings_bonus() == 0.0, "rank 5 adds +3% earnings for good")
-	GameState.chef_rank = 5
-	check(is_equal_approx(GameState.chef_earnings_bonus(), 0.03), "…and it counts from then on")
-	var saved := GameState.to_dict()
-	GameState.chef_rank = 1
-	GameState.from_dict(saved)
-	check(GameState.chef_rank == 5, "Chef Rank is saved")
-	GameState.chef_rank = 1
-	GameState.chef_xp = 0
-	check(hud.get_node_or_null("ChefRank") == null, "no Chef Rank pill on the HUD")
-
 	# --- Service streak ---
 	Economy.streak = 0
 	for i in 5:

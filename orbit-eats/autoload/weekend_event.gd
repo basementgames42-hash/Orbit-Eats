@@ -4,7 +4,7 @@ extends Node
 ## Maps rotate from weekend to weekend. Each has its own Credits, unlocks and
 ## station levels (GameState.weekend), all reset when the next weekend opens.
 ## Buying the map's last unlock wins an exclusive cosmetic plus Star Gems.
-## Captain upgrades, Gear, boosts and Chef Rank come along from home.
+## Captain upgrades, Gear and boosts come along from home.
 ##
 ## While inside, GameState.event_home holds the home planet. Saves always
 ## record the home planet, so a restart lands back home; the event's

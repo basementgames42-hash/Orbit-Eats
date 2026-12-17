@@ -235,14 +235,14 @@ func all_quests_claimed() -> bool:
 	return not qs.is_empty() and qs.all(func(q: Dictionary) -> bool: return q.get("claimed", false))
 
 
-## Finishing all three quests earns a Mystery Crate roll and a few Star Gems.
+## Finishing all three quests opens a Mystery Crate right away (with its
+## reveal animation) and gives a few Star Gems.
 func claim_bonus() -> bool:
 	if not all_quests_claimed() or state().get("bonus_claimed", false):
 		return false
 	state()["bonus_claimed"] = true
-	state()["crate_bonus"] = int(state().get("crate_bonus", 0)) + 1
 	GameState.add_gems(int(BalanceDB.get_global("gems", {}).get("quest_bonus", 0)))
-	changed.emit()
+	_roll()  # emits crate_opened (the HUD plays CrateReveal) and changed
 	return true
 
 

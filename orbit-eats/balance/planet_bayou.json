@@ -517,7 +517,7 @@
       "name": "Rocket Fuel 3/3",
       "cost": 5600000000,
       "goal": "Fuel the rocket (3/3)",
-      "toast": "Rocket fueled! Ready for launch!",
+      "toast": "FUELED! Ready for launch!",
       "completes_planet": true
     }
   ],

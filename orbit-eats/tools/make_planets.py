@@ -418,7 +418,7 @@ def build_config(p, index, nxt):
     cfg["next_planet_name"] = nxt["name"] if nxt else ""
     cfg["next_planet"] = nxt["id"] if nxt else ""
     if not nxt:
-        cfg["complete_goal"] = "Rocket fueled! More planets are on the way."
+        cfg["complete_goal"] = "FUELED! MORE PLANETS SOON"
     cfg["intro_line"] = p["intro"]
     cfg["twists"] = {"new": tw["id"], "returning": "hot_food"}
     lanes_src = LANES_A if p["lanes"] == "A" else LANES_B
@@ -522,7 +522,7 @@ def build_config(p, index, nxt):
         OD([("id", "fuel_1"), ("name", "Rocket Fuel 1/3"), ("cost", money(330000 * m)), ("goal", "Fuel the rocket (1/3)"), ("toast", "Fuel tank 1 filled!")]),
         OD([("id", "fuel_2"), ("name", "Rocket Fuel 2/3"), ("cost", money(330000 * m)), ("goal", "Fuel the rocket (2/3)"), ("toast", "Fuel tank 2 filled!")]),
         OD([("id", "fuel_3"), ("name", "Rocket Fuel 3/3"), ("cost", money(340000 * m)), ("goal", "Fuel the rocket (3/3)"),
-            ("toast", "Rocket fueled! Ready for launch!"), ("completes_planet", True)]),
+            ("toast", "FUELED! Ready for launch!"), ("completes_planet", True)]),
     ]
     looks = OD([("food", OD()), ("station", OD()), ("species", OD())])
     for iid, _n, shape, a, b, c in prods:
@@ -645,7 +645,7 @@ def main():
     lava = open(lpath, encoding="utf-8").read()
     lava = re.sub(r'"next_planet_name": "[^"]*"', '"next_planet_name": "%s"' % PLANETS[0]["name"], lava, count=1)
     lava = re.sub(r'"next_planet": "[^"]*"', '"next_planet": "%s"' % PLANETS[0]["id"], lava, count=1)
-    lava = re.sub(r'"complete_goal": "[^"]*"', '"complete_goal": "Galactic HQ online! The beacon can beam you to %s."' % PLANETS[0]["name"], lava, count=1)
+    lava = re.sub(r'"complete_goal": "[^"]*"', '"complete_goal": "HQ ONLINE! NEXT STOP: %s"' % PLANETS[0]["name"].upper(), lava, count=1)
     json.loads(lava)
     with open(lpath, "w", encoding="utf-8", newline="\n") as f:
         f.write(lava)

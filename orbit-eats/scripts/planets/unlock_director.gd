@@ -232,7 +232,7 @@ func _update_goal() -> void:
 		if GameState.planet_complete:
 			var done_text := str(BalanceDB.get_planet_value("complete_goal", ""))
 			if done_text.is_empty():
-				done_text = "Rocket fueled! Next stop: %s" % BalanceDB.get_planet_value("next_planet_name", "the stars")
+				done_text = "FUELED! NEXT STOP: %s" % str(BalanceDB.get_planet_value("next_planet_name", "the stars")).to_upper()
 			EventBus.goal_changed.emit(done_text, -1.0)
 		return
 	if _waiting_for_levels:

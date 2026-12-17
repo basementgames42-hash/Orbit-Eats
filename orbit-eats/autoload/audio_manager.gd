@@ -71,9 +71,6 @@ func _connect_events() -> void:
 			haptic(HAPTIC_LIGHT))
 	EventBus.captain_upgraded.connect(func(_s: String, _l: int) -> void: haptic(HAPTIC_FIRM))
 	EventBus.robot_upgraded.connect(func(_s: String, _l: int) -> void: haptic(HAPTIC_FIRM))
-	EventBus.chef_rank_up.connect(func(_r: int, _t: String) -> void:
-		haptic_double()
-		EventBus.camera_shake.emit(0.15))
 	EventBus.streak_changed.connect(func(streak: int, broke: bool) -> void:
 		if broke:
 			haptic(HAPTIC_FIRM)

@@ -3,7 +3,8 @@ extends Node3D
 ## Dining area: owns the tables, the walking route customers use to get from
 ## the counter queue to the tables (around the counter) and back, and table
 ## service: customers who skip the counter, sit down and order from their
-## seat. Waiter-bots bring those orders straight to the table.
+## seat. Waiter-bots bring those orders straight to the table, and so can
+## the captain: walk up to a seated customer with their food on the tray.
 
 @export var route_path: NodePath
 
@@ -11,6 +12,9 @@ var tables: Array[Table] = []
 ## Seated customers waiting for (or eating) a table order.
 var table_orders: Array[Customer] = []
 var _route: Array[Vector3] = []
+## How close the captain must be to a seated customer to hand food over.
+const CAPTAIN_SERVE_RANGE := 1.9
+var _captain_serve_cd: float = 0.0
 
 
 func _ready() -> void:
@@ -129,6 +133,37 @@ func seat_table_customer(customer: Customer) -> bool:
 	customer.gave_up.connect(_on_table_gave_up)
 	customer.order_at_table(table, seat["seat"], route_in(), route_out())
 	return true
+
+
+## Captain table service: standing next to a seated customer who is waiting,
+## the captain hands over matching food from the tray, one item per pickup tick.
+func _physics_process(delta: float) -> void:
+	_captain_serve_cd = maxf(0.0, _captain_serve_cd - delta)
+	if _captain_serve_cd > 0.0 or table_orders.is_empty():
+		return
+	var captain := get_tree().get_first_node_in_group("captain") as Captain
+	if captain == null or captain.carry.items.is_empty():
+		return
+	for c in waiting_customers():
+		var d := Vector2(c.global_position.x - captain.global_position.x, c.global_position.z - captain.global_position.z).length()
+		if d > CAPTAIN_SERVE_RANGE:
+			continue
+		var item: FoodItem = captain.carry.take(c.order.duplicate())
+		if item == null:
+			continue
+		c.receive(item)
+		EventBus.sfx_requested.emit("pickup")
+		_captain_serve_cd = captain.pickup_time
+		return
+
+
+## Products the seated customers are still waiting for (so the counter
+## never clears table food off the captain's tray).
+func table_demand() -> Array:
+	var out: Array = []
+	for c in waiting_customers():
+		out.append_array(c.order)
+	return out
 
 
 ## Customers seated and still waiting for food.

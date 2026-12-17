@@ -42,7 +42,7 @@ func _build() -> void:
 	var bcol := VBoxContainer.new()
 	bcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bcol.add_child(make_label("All three done", &"TitleLabel", true))
-	bcol.add_child(make_label("Bonus: a Mystery Crate roll + %d Star Gems" % int(BalanceDB.get_global("gems", {}).get("quest_bonus", 0)), &"MutedLabel", true))
+	bcol.add_child(make_label("Bonus: open a Mystery Crate + %d Star Gems" % int(BalanceDB.get_global("gems", {}).get("quest_bonus", 0)), &"MutedLabel", true))
 	brow.add_child(bcol)
 	var bbtn := Button.new()
 	bbtn.name = "ClaimBonus"
@@ -53,7 +53,7 @@ func _build() -> void:
 	bbtn.disabled = bonus_taken or not Daily.all_quests_claimed()
 	bbtn.pressed.connect(func() -> void:
 		if Daily.claim_bonus():
-			EventBus.toast_requested.emit("Bonus Mystery Crate roll and Star Gems added!"))
+			close())  # step aside so the crate reveal plays on the game screen
 	brow.add_child(bbtn)
 	content.add_child(bonus)
 

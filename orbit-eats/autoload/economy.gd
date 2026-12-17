@@ -38,7 +38,6 @@ func streak_bonus() -> float:
 func _on_served() -> void:
 	if not GameState.tutorial_done:
 		return
-	GameState.add_chef_xp(1)
 	streak += 1
 	EventBus.streak_changed.emit(streak, false)
 	if (_streak_cfg().get("milestones", []) as Array).has(float(streak)) or (_streak_cfg().get("milestones", []) as Array).has(streak):
@@ -96,7 +95,7 @@ func customer_payment(species: Dictionary, served: Array, time_waited: float) ->
 		tip *= float(BalanceDB.get_planet_value("rush", {}).get("tip_multiplier", 1.0))
 	tip *= 1.0 + Gear.bonus("tips")
 	var weekly := float(WeeklyEvents.modifier("pay_multiplier", 1.0))
-	var bonus := (1.0 + GameState.chef_earnings_bonus()) * (1.0 + streak_bonus())
+	var bonus := 1.0 + streak_bonus()
 	return maxi(1, roundi(base * (1.0 + tip) * income_multiplier() * weekly * bonus))
 
 

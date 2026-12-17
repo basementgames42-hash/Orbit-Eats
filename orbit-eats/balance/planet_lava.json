@@ -3,7 +3,7 @@
   "display_name": "Magma Market",
   "next_planet_name": "Coral Cove",
   "next_planet": "coral",
-  "complete_goal": "Galactic HQ online! The beacon can beam you to Coral Cove.",
+  "complete_goal": "HQ ONLINE! NEXT STOP: CORAL COVE",
   "intro_line": "Magma Market: the floor heats up! Glowing magma lanes cycle cool, warming and hot. Cross them while they're cool.",
   "twists": { "new": "heat_tiles", "returning": "ice_floor" },
   "heat_tiles": {

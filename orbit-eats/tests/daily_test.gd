@@ -96,7 +96,7 @@ func _run() -> void:
 	Daily.claim_quest(1)
 	Daily.claim_quest(2)
 	var rolls := Daily.bonus_rolls()
-	check(Daily.claim_bonus() and Daily.bonus_rolls() == rolls + 1, "finishing all three earns a Mystery Crate roll")
+	check(Daily.claim_bonus() and Daily.bonus_rolls() == rolls, "finishing all three opens a Mystery Crate right away")
 	Daily.state()["quests"] = [{"type": "upgrade", "target": 1, "progress": 0, "claimed": false, "text": "x", "reward": {"type": "credits", "minutes": 1.0}},
 		{"type": "rush", "target": 1, "progress": 0, "claimed": false, "text": "y", "reward": {"type": "credits", "minutes": 1.0}},
 		{"type": "toasty", "target": 1, "progress": 0, "claimed": false, "text": "z", "reward": {"type": "credits", "minutes": 1.0}}]
