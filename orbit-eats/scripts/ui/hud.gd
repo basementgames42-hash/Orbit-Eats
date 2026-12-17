@@ -1079,9 +1079,74 @@ func _watch_vip() -> void:
 
 # --- Debug -----------------------------------------------------------------
 
+## Test tools show in debug builds, and on the web build when the page is
+## opened with "?dev" in the address (e.g. .../Orbit-Eats/?dev=1).
+static func dev_mode() -> bool:
+	if OS.is_debug_build():
+		return true
+	if OS.has_feature("web") and ClassDB.class_exists("JavaScriptBridge"):
+		var q: Variant = JavaScriptBridge.eval("window.location.search", true)
+		return q != null and str(q).contains("dev")
+	return false
+
+
+## Test helper: a grid of every planet; tapping one flies there straight away
+## (ignores unlock order; each planet keeps its own saved progress).
+func _open_planet_picker() -> void:
+	var old := get_node_or_null("PlanetPicker")
+	if old:
+		old.queue_free()
+	var shade := ColorRect.new()
+	shade.name = "PlanetPicker"
+	shade.color = Color(0, 0, 0, 0.55)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(shade)
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.custom_minimum_size = Vector2(760, 0)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	shade.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = "Go to planet (test)"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 40)
+	box.add_child(title)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	box.add_child(grid)
+	var ids := BalanceDB.planet_ids()
+	for i in ids.size():
+		var id: String = ids[i]
+		var b := Button.new()
+		b.name = "Go_" + id
+		var nm := str(BalanceDB.planet_info(id).get("name", id.capitalize()))
+		b.text = "%d. %s" % [i + 1, nm]
+		b.custom_minimum_size = Vector2(360, 76)
+		b.add_theme_font_size_override("font_size", 30)
+		if id == GameState.current_planet:
+			b.text += "  (here)"
+			b.disabled = true
+		b.pressed.connect(func() -> void:
+			shade.queue_free()
+			Travel.begin(get_tree(), id))
+		grid.add_child(b)
+	var close := Button.new()
+	close.text = "Close"
+	close.custom_minimum_size = Vector2(0, 76)
+	close.add_theme_font_size_override("font_size", 30)
+	close.pressed.connect(shade.queue_free)
+	box.add_child(close)
+
 func _setup_debug() -> void:
 	debug_panel.visible = false
-	debug_button.visible = OS.is_debug_build()
+	debug_button.visible = dev_mode()
 	debug_button.pressed.connect(func() -> void: debug_panel.visible = not debug_panel.visible)
 	%AddSmall.pressed.connect(func() -> void: GameState.add_credits(1000))
 	%AddBig.pressed.connect(func() -> void: GameState.add_credits(10000))
@@ -1102,6 +1167,13 @@ func _setup_debug() -> void:
 		WeekendEvent.debug_open = not WeekendEvent.debug_open
 		weekend_debug.text = "Weekend event: %s" % ("forced open" if WeekendEvent.debug_open else "open")
 		_update_weekend_button())
+	var pick_planet := Button.new()
+	pick_planet.name = "PickPlanet"
+	pick_planet.text = "Go to planet…"
+	(%StartRush as Button).get_parent().add_child(pick_planet)
+	pick_planet.pressed.connect(func() -> void:
+		debug_panel.visible = false
+		_open_planet_picker())
 	%NextPlanet.pressed.connect(func() -> void:
 		var next := str(BalanceDB.get_planet_value("next_planet", ""))
 		if bool(BalanceDB.planet_info(next).get("available", false)):
