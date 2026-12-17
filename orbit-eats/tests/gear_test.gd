@@ -1,7 +1,7 @@
 extends Node
 ## Headless test for Captain Gear, short number formatting and onboarding
 ## hints: crates (gems, odds), new items and duplicates, levelling up,
-## equipping, every gear effect, saving, Franchise keeping gear, the Gear
+## equipping, every gear effect, saving, the Gear
 ## menu and crate reveal, the Mystery Crate gear reward, HUD.format_number,
 ## and the one-time onboarding hint queue.
 ## Run: godot --headless --path . res://tests/gear_test.tscn
@@ -100,17 +100,13 @@ func _run() -> void:
 	var pay := Economy.customer_payment({"tip": [0.5, 0.5]}, [{"product": "space_burger"}], 0.0)
 	check(pay == roundi(5 * (1.0 + 0.5 * 1.1) * 1.2), "Chrome Ladle: tips +10%% (%d)" % pay)
 
-	# --- Saving and Franchise ---
+	# --- Saving ---
 	var d := GameState.to_dict()
 	GameState.reset()
 	check(GameState.gear.is_empty(), "a fresh install has no gear")
 	GameState.from_dict(d)
 	check(Gear.owns("time_crystal") and Gear.equipped("gadget") == "time_crystal" and Gear.level("plasma_whisk") == 1,
 		"gear and equipped slots are saved")
-	GameState.franchise_unlocked = true
-	GameState.lifetime_credits = 50000 * 4
-	GameState.franchise_reset()
-	check(Gear.owns("time_crystal") and Gear.equipped("gadget") == "time_crystal", "a Franchise reset keeps gear")
 
 	# --- Mystery Crate reward ---
 	var owned_before := 0

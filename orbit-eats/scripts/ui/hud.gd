@@ -24,7 +24,6 @@ const TOAST_TIME := 2.2
 @onready var settings_menu: SettingsMenu = %SettingsMenu
 @onready var pause_menu: PauseMenu = %PauseMenu
 @onready var recap_menu: RecapMenu = %RecapMenu
-@onready var franchise_menu: FranchiseMenu = %FranchiseMenu
 @onready var shop_menu: ShopMenu = %ShopMenu
 @onready var credits_menu: CreditsMenu = %CreditsMenu
 @onready var quests_menu: QuestsMenu = %QuestsMenu
@@ -43,6 +42,7 @@ var _toast_busy: bool = false
 var _hint_tween: Tween
 var _coin_pool: Array[Panel] = []
 var _vip_bonus: int = 0
+var _vip_prize: Dictionary = {}  # the rolled ads.vip_prizes entry on offer
 var _tutorial_text: String = ""
 var _tutorial_hand: bool = false
 var _vip_tween: Tween
@@ -350,7 +350,7 @@ func show_hint(text: String, duration: float) -> void:
 # --- Menus -----------------------------------------------------------------
 
 func _setup_menus() -> void:
-	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, franchise_menu, shop_menu, credits_menu, quests_menu, boost_menu, gear_menu] as Array[MenuPanel]
+	_menus = [upgrades_menu, codex_menu, settings_menu, pause_menu, recap_menu, shop_menu, credits_menu, quests_menu, boost_menu, gear_menu] as Array[MenuPanel]
 	upgrades_menu.gear_requested.connect(open_menu.bind(gear_menu))
 	Gear.changed.connect(_update_badges)
 	%QuestsButton.pressed.connect(open_menu.bind(quests_menu))
@@ -361,8 +361,6 @@ func _setup_menus() -> void:
 	shop_menu.gear_reveal_requested.connect(func(result: Dictionary) -> void:
 		open_menu(gear_menu)
 		gear_menu.show_reveal(result))
-	EventBus.franchise_menu_requested.connect(open_menu.bind(franchise_menu))
-	EventBus.franchise_unlocked.connect(_update_travel_buttons)
 	for m in _menus:
 		m.closed.connect(_on_menu_closed)
 	%UpgradesButton.pressed.connect(open_menu.bind(upgrades_menu))
@@ -1036,20 +1034,29 @@ func _update_gems() -> void:
 		_gems_label.create_tween().tween_property(_gems_label, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-## Species with "ad_tip_multiplier" (the VIP) offer a rewarded ad to
-## earn a big tip (at least ads.vip_offer_minutes of income), for a few
-## seconds after they're served. The purple card slides in on the right,
-## under the Boost button, with a shrinking timer bar.
+## Species with "ad_tip_multiplier" (the VIP) offer a rewarded ad for a
+## prize rolled from ads.vip_prizes: a tip (a few minutes of income), a
+## jackpot (lots of income), Star Gems or a Gear Crate. The purple card
+## slides in on the right, under the Boost button, with a shrinking timer bar.
 func _maybe_offer_vip(species_id: String, amount: int) -> void:
 	var mult := float(BalanceDB.get_species(species_id).get("ad_tip_multiplier", 0.0))
 	if mult <= 1.0 or not AdsManager.is_rewarded_ready():
 		return
 	# Worth a video: at least a few minutes of the diner's income, not just
 	# the VIP's own (small) tip times three.
-	var floor_minutes := float(BalanceDB.get_global("ads", {}).get("vip_offer_minutes", 3.0))
-	_vip_bonus = maxi(roundi(amount * (mult - 1.0)), Daily.credits_for(floor_minutes))
+	_vip_prize = roll_vip_prize()
 	var offer: Button = %VipOffer
-	offer.text = "VIP tip\n+%s" % MenuPanel.money(_vip_bonus)
+	match str(_vip_prize.get("type", "cash")):
+		"gems":
+			_vip_bonus = 0
+			offer.text = "%s\n+%d Gems" % [_vip_prize.get("title", "VIP gift"), int(_vip_prize.get("amount", 10))]
+		"gear":
+			_vip_bonus = 0
+			offer.text = "%s\nGear Crate" % _vip_prize.get("title", "VIP gift")
+		_:
+			var minutes := float(_vip_prize.get("minutes", BalanceDB.get_global("ads", {}).get("vip_offer_minutes", 3.0)))
+			_vip_bonus = maxi(roundi(amount * (mult - 1.0)), Daily.credits_for(minutes))
+			offer.text = "%s\n+%s" % [_vip_prize.get("title", "VIP tip"), MenuPanel.money(_vip_bonus)]
 	var secs := float(BalanceDB.get_global("ads", {}).get("vip_offer_seconds", 8.0))
 	if not offer.visible:
 		_slide_in(offer)
@@ -1071,10 +1078,46 @@ func _watch_vip() -> void:
 	if _vip_tween:
 		_vip_tween.kill()
 	var bonus := _vip_bonus
+	var prize := _vip_prize
 	_vip_bonus = 0
-	if bonus > 0 and await AdsManager.show_rewarded("vip_tip"):
-		GameState.add_credits(bonus)
-		show_toast("VIP tip! +" + MenuPanel.money(bonus))
+	_vip_prize = {}
+	if prize.is_empty() or not await AdsManager.show_rewarded("vip_tip"):
+		return
+	match str(prize.get("type", "cash")):
+		"gems":
+			var gems := int(prize.get("amount", 10))
+			GameState.add_gems(gems)
+			show_toast("VIP gift! +%d Star Gems" % gems)
+		"gear":
+			var got := Gear.open_crate(str(prize.get("crate", "gear_crate")))
+			if not got.is_empty():
+				open_menu(gear_menu)
+				gear_menu.show_reveal(got)
+		_:
+			if bonus > 0:
+				GameState.add_credits(bonus)
+				show_toast("%s! +%s" % [prize.get("title", "VIP tip"), MenuPanel.money(bonus)])
+
+
+## Picks a VIP prize by weight (ads.vip_prizes). Tests can set
+## `vip_prize_override` to force one.
+var vip_prize_override: Dictionary = {}
+
+func roll_vip_prize() -> Dictionary:
+	if not vip_prize_override.is_empty():
+		return vip_prize_override
+	var prizes: Array = BalanceDB.get_global("ads", {}).get("vip_prizes", [])
+	if prizes.is_empty():
+		return {"type": "cash", "title": "VIP tip"}
+	var total := 0.0
+	for p: Dictionary in prizes:
+		total += float(p.get("weight", 1.0))
+	var pick := randf() * total
+	for p: Dictionary in prizes:
+		pick -= float(p.get("weight", 1.0))
+		if pick <= 0.0:
+			return p
+	return prizes.back()
 
 
 # --- Debug -----------------------------------------------------------------
@@ -1180,14 +1223,6 @@ func _setup_debug() -> void:
 			Travel.begin(get_tree(), next)
 		else:
 			show_toast("No next planet yet"))
-	%DebugFranchise.pressed.connect(func() -> void:
-		# Test Franchise Mode without playing to the end: light the beacon
-		# flag and count 5M Credits as earned (then open the menu).
-		GameState.franchise_unlocked = true
-		GameState.lifetime_credits += 5000000
-		%DebugPanel.visible = false
-		_update_travel_buttons()
-		open_menu(franchise_menu))
 	%DebugCosmetics.pressed.connect(func() -> void:
 		for c: Dictionary in Cosmetics.defs():
 			GameState.cosmetics[str(c["id"])] = true
@@ -1429,8 +1464,7 @@ func _setup_upgrades_count() -> void:
 	_upgrades_count.add_theme_color_override("font_color", Color("#2B2D42"))
 	_upgrades_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.add_child(_upgrades_count)
-	for sig: Signal in [EventBus.credits_changed, EventBus.unlock_purchased, EventBus.station_upgraded,
-			EventBus.franchise_changed]:
+	for sig: Signal in [EventBus.credits_changed, EventBus.unlock_purchased, EventBus.station_upgraded]:
 		sig.connect(func(_a: Variant = null, _b: Variant = null) -> void: _buy_dirty = true)
 	_watch_director.call_deferred()
 	var goal: Control = $Goal

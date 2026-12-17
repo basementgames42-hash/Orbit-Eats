@@ -76,7 +76,7 @@ func _build() -> void:
 ## Permanent multiplier upgrades, bought with Star Tokens.
 func _build_upgrade() -> void:
 	add_section("Permanent upgrade")
-	content.add_child(make_label("You have ★ %d Star Tokens. Earn them for upgrade levels (next in %d), from Day 7 rewards, the Mystery Crate and Franchise resets." % [
+	content.add_child(make_label("You have ★ %d Star Tokens. Earn them for upgrade levels (next in %d), from Day 7 rewards and the Mystery Crate." % [
 		GameState.star_tokens, GameState.levels_to_next_star()], &"MutedLabel", true))
 	var level := GameState.ad_boost_level
 	var cost := GameState.ad_boost_upgrade_cost()

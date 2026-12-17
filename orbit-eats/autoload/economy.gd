@@ -149,24 +149,23 @@ func ad_boost_text() -> String:
 	return "×" + ("%.1f" % ad_boost_multiplier()).trim_suffix(".0")
 
 
-## The ad boost while it runs, times the Galactic Income franchise boost.
+## The ad boost while it runs, times gear income bonuses.
 func income_multiplier() -> float:
 	var ad := ad_boost_multiplier() if boost_seconds_left() > 0 else 1.0
-	return ad * (1.0 + GameState.franchise_value("income")) * (1.0 + Gear.bonus("income"))
+	return ad * (1.0 + Gear.bonus("income"))
 
 
-## Robot speed multiplier: the staff boost while it runs, times the Turbo
-## Robots franchise boost.
+## Robot speed multiplier: the staff boost while it runs, times gear bonuses.
 func staff_speed_multiplier() -> float:
 	var ad := float(BalanceDB.get_global("ads", {}).get("staff_boost_multiplier", 1.5)) if staff_boost_seconds_left() > 0 else 1.0
-	return ad * (1.0 + GameState.franchise_value("robot_speed")) * (1.0 + Gear.bonus("robot_speed"))
+	return ad * (1.0 + Gear.bonus("robot_speed"))
 
 
-## A planet's offline earnings cap in hours (plus the Night Shift boost).
+## A planet's offline earnings cap in hours.
 func offline_cap_hours(planet_id: String = "") -> float:
 	var id := planet_id if not planet_id.is_empty() else GameState.current_planet
 	var cfg: Dictionary = BalanceDB.planet_config(id).get("offline", {})
-	return float(cfg.get("cap_hours", 2.0)) + GameState.franchise_value("offline_hours")
+	return float(cfg.get("cap_hours", 2.0))
 
 
 ## Watching a boost ad (or a daily reward) adds boost_seconds on top of

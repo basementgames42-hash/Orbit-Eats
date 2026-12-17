@@ -18,7 +18,7 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	content.add_child(make_label("You have %d Star Gems. Gear is kept forever, even through a Franchise reset." % GameState.gems, &"MutedLabel", true))
+	content.add_child(make_label("You have %d Star Gems. Gear is kept forever." % GameState.gems, &"MutedLabel", true))
 
 	add_section("Equipped")
 	for s: Dictionary in Gear.slots():

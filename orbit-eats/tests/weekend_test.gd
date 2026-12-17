@@ -92,7 +92,6 @@ func _run() -> void:
 	check(GameState.is_unlocked("grill") and GameState.is_unlocked("soda"), "its free stations are open")
 	GameState.add_credits(100)
 	check(GameState.lifetime_credits == lifetime, "event Credits don't count toward Star Tokens")
-	check(not GameState.can_franchise(), "no Franchise reset from inside the event")
 	check(GameState.planet_chests().is_empty(), "no planet chests in the event")
 	var d := GameState.to_dict()
 	check(str(d["current_planet"]) == "moon" and int(d["credits"]) == 5000, "a save inside records the home planet and its Credits")

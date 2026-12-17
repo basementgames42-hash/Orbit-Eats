@@ -1,9 +1,7 @@
 extends Node
-## Headless test for Star Gems, the stacking ×2 boost and the new Franchise
-## boosts: gem sources (start, crate, login, quest bonus, franchise, gem
-## packs), +3 min per ad up to the cap, buying boost time with gems, the
-## Boost menu and HUD gem counter, Hot Kitchens, Bulk Deals, VIP Lounge and
-## Seed Money.
+## Headless test for Star Gems and the stacking ×2 boost: gem sources
+## (start, crate, login, quest bonus, gem packs), +3 min per ad up to the
+## cap, buying boost time with gems, the Boost menu and HUD gem counter.
 ## Run: godot --headless --path . res://tests/gems_boost_test.tscn
 
 const MOON := preload("res://scenes/planets/moon.tscn")
@@ -88,39 +86,7 @@ func _run() -> void:
 	check(await IAPManager.restore() == 0, "Restore Purchases doesn't bring gems back")
 	store.auto_result = -1
 
-	# --- Franchise: new boosts ---
-	GameState.reset()
-	_skip_first_launch()
-	GameState.star_tokens = 100
-	var full_level := GameState.station_level_cost("combo", 20)
-	check(GameState.discounted(1000) == 1000, "full price before Bulk Deals")
-	GameState.buy_franchise_boost("bulk_deals")
-	GameState.buy_franchise_boost("bulk_deals")
-	check(GameState.discounted(1000) == 900 and GameState.station_level_cost("combo", 20) == roundi(full_level * 0.9),
-		"Bulk Deals Lv 2: 10% off unlocks and station levels")
-	GameState.buy_franchise_boost("hot_kitchens")
-	check(is_equal_approx(GameState.station_time_multiplier("grill"), 1.0 / 1.1), "Hot Kitchens Lv 1: cooks 10% faster")
-	GameState.buy_franchise_boost("vip_lounge")
-	check(is_equal_approx(GameState.franchise_value("vip_chance"), 0.25), "VIP Lounge Lv 1: +25% VIPs")
-	check(GameState.seed_money() == 0, "no Seed Money before buying it")
-	GameState.buy_franchise_boost("seed_money")
-	check(GameState.seed_money("moon") == 400 and GameState.seed_money("ice") == 1200,
-		"Seed Money Lv 1: 2× each planet's first unlock (₡400 Moon, ₡1,200 Frostbite)")
-	var credits_before := GameState.credits
-	var lifetime_before := GameState.lifetime_credits
-	GameState.switch_planet("ice")
-	check(GameState.credits == credits_before + 1200 and GameState.lifetime_credits == lifetime_before,
-		"a new planet starts with its Seed Money (not counted as lifetime earnings)")
-	GameState.switch_planet("moon")
-	check(GameState.credits == credits_before + 1200, "revisiting a planet pays no Seed Money")
-	GameState.franchise_unlocked = true
-	GameState.lifetime_credits = 50000 * 4  # 2 tokens
-	var gems_before := GameState.gems
-	var gained := GameState.franchise_reset()
-	check(gained == 2 and GameState.gems == gems_before + 10, "franchising pays 5 gems per Star Token")
-	check(GameState.credits == 400, "after a franchise the Moon starts with its Seed Money")
-
-	# --- In the world: discounted unlocks, Boost menu, HUD gems ---
+	# --- In the world: Boost menu, HUD gems ---
 	_skip_first_launch()
 	var moon: Node3D = MOON.instantiate()
 	add_child(moon)
@@ -131,8 +97,8 @@ func _run() -> void:
 	get_tree().paused = false
 	var director: UnlockDirector = moon.get_node("UnlockDirector")
 	var full := int(director.current_entry().get("cost", 0))
-	check(director.current_entry().get("id", "") == "cashier_bot" and director.price_of(director.current_entry()) == roundi(full * 0.9),
-		"the Cashier-bot is 10%% off on the buy card (₡%d → ₡%d)" % [full, director.price_of(director.current_entry())])
+	check(director.current_entry().get("id", "") == "cashier_bot" and director.price_of(director.current_entry()) == full,
+		"the Cashier-bot is full price (₡%d)" % full)
 	var gems_label := hud.find_child("GemsLabel", true, false) as Label
 	check(gems_label != null and gems_label.text == HUD.format_number(GameState.gems), "the HUD shows the gem count")
 	GameState.add_gems(7)
@@ -144,7 +110,7 @@ func _run() -> void:
 	check(hud.boost_menu.is_open() and get_tree().paused, "it opens the Boost menu")
 	var gem_btn := hud.boost_menu.find_child("Gems0", true, false) as Button
 	check(gem_btn != null and gem_btn.text == "10 Gems" and not gem_btn.disabled, "the menu offers +30 min for 10 gems")
-	gems_before = GameState.gems
+	var gems_before := GameState.gems
 	gem_btn.pressed.emit()
 	await _frames(2)
 	check(GameState.gems == gems_before - 10 and Economy.boost_seconds_left() > 1790, "buying from the menu starts the boost")

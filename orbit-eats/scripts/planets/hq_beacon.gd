@@ -1,8 +1,8 @@
 class_name HQBeacon
 extends Node3D
 ## Magma Market's final unlock: the Galactic HQ beacon. It stands dark until
-## "hq_beacon" is bought, then lights up with a beam into the sky. Lighting
-## it unlocks Franchise Mode (GameState.franchise_unlocked, opened from the Upgrades menu).
+## "hq_beacon" is bought, then lights up with a beam into the sky (finishing
+## the planet).
 
 @export var unlock_id: String = "hq_beacon"
 

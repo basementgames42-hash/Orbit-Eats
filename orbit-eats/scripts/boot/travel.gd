@@ -40,7 +40,7 @@ var _stars: Array[Vector3] = []
 
 
 ## Switches the save to `planet_id`, saves, and plays the travel screen.
-## `from` overrides where the flight starts (a Franchise reset has already
+## `from` overrides where the flight starts (when the planet has already
 ## moved the save back to the first planet).
 static func begin(tree: SceneTree, planet_id: String, from: String = "") -> void:
 	from_planet = from if not from.is_empty() else GameState.current_planet

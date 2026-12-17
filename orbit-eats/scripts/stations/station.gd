@@ -59,7 +59,6 @@ func _ready() -> void:
 	upgrade_pad = null
 	EventBus.unlock_purchased.connect(_on_unlock_purchased)
 	EventBus.station_upgraded.connect(_on_station_upgraded)
-	EventBus.franchise_changed.connect(_apply_level)  # Hot Kitchens
 	Gear.changed.connect(_apply_level)  # cooking-speed gear
 	_build_progress_bar()
 	_build_level_badge()

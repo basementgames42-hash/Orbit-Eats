@@ -55,10 +55,6 @@ func _ready() -> void:
 				_advance()
 			else:
 				_update_goal())
-	EventBus.franchise_changed.connect(func() -> void:  # Bulk Deals changes prices
-		_update_goal()
-		_refresh_fuel_pads()
-		offers_changed.emit())
 	EventBus.unlock_purchased.connect(func(id: String) -> void:
 		if id == str(BalanceDB.get_planet_value("penalties_after", "")):
 			EventBus.onboarding_hint.emit("penalties_on", "Busy diner! Serve customers before they get grumpy, and grab cash before it gets swiped.")
@@ -92,7 +88,7 @@ func _refund_pad_payments() -> void:
 
 
 func price_of(entry: Dictionary) -> int:
-	return GameState.discounted(int(entry.get("cost", 0)))
+	return int(entry.get("cost", 0))
 
 
 ## True when this fuel level is bought by standing on its floor pad (so the

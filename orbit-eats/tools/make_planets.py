@@ -645,7 +645,7 @@ def main():
     lava = open(lpath, encoding="utf-8").read()
     lava = re.sub(r'"next_planet_name": "[^"]*"', '"next_planet_name": "%s"' % PLANETS[0]["name"], lava, count=1)
     lava = re.sub(r'"next_planet": "[^"]*"', '"next_planet": "%s"' % PLANETS[0]["id"], lava, count=1)
-    lava = re.sub(r'"complete_goal": "[^"]*"', '"complete_goal": "Galactic HQ online! Franchise Mode is open, and the beacon can beam you to %s."' % PLANETS[0]["name"], lava, count=1)
+    lava = re.sub(r'"complete_goal": "[^"]*"', '"complete_goal": "Galactic HQ online! The beacon can beam you to %s."' % PLANETS[0]["name"], lava, count=1)
     json.loads(lava)
     with open(lpath, "w", encoding="utf-8", newline="\n") as f:
         f.write(lava)

@@ -146,6 +146,7 @@ func _run() -> void:
 
 	# --- VIP tip ×3 ---
 	await _wait_ready()
+	hud.vip_prize_override = (BalanceDB.get_global("ads", {})["vip_prizes"] as Array)[0]
 	EventBus.customer_served.emit("vip", 20)
 	await _frames(2)
 	var vip: Button = hud.get_node("%VipOffer")
@@ -156,6 +157,35 @@ func _run() -> void:
 	await _seconds(mock.ad_seconds + 0.4)
 	var floor_bonus := Daily.credits_for(float(BalanceDB.get_global("ads", {}).get("vip_offer_minutes", 3.0)))
 	check(GameState.credits == credits + maxi(40, floor_bonus), "VIP ad pays the bigger of 2 × the payment or a few minutes of income")
+	# Other VIP prizes: gems and a Gear Crate.
+	hud.vip_prize_override = {"type": "gems", "amount": 10, "title": "VIP gift"}
+	await _wait_ready()
+	EventBus.customer_served.emit("vip", 20)
+	await _frames(2)
+	check(vip.visible and vip.text.contains("10 Gems"), "a VIP can offer gems (%s)" % vip.text.replace("\n", " "))
+	var gems_before := GameState.gems
+	vip.pressed.emit()
+	await _seconds(mock.ad_seconds + 0.4)
+	check(GameState.gems == gems_before + 10, "the gem prize pays 10 Star Gems")
+	hud.vip_prize_override = {"type": "gear", "crate": "gear_crate", "title": "VIP gift"}
+	await _wait_ready()
+	EventBus.customer_served.emit("vip", 20)
+	await _frames(2)
+	check(vip.visible and vip.text.contains("Gear Crate"), "a VIP can offer a Gear Crate")
+	var gear_before := GameState.gear.size()
+	var copies_before := 0
+	for g in GameState.gear:
+		copies_before += int(GameState.gear[g]["copies"])
+	vip.pressed.emit()
+	await _seconds(mock.ad_seconds + 0.4)
+	var copies_after := 0
+	for g in GameState.gear:
+		copies_after += int(GameState.gear[g]["copies"])
+	check(GameState.gear.size() + copies_after == gear_before + copies_before + 1, "the Gear Crate prize gives a gear item")
+	for m in hud._menus:
+		m.close()
+	get_tree().paused = false
+	hud.vip_prize_override = (BalanceDB.get_global("ads", {})["vip_prizes"] as Array)[0]
 	EventBus.customer_served.emit("blorp", 5)
 	await _frames(2)
 	check(not vip.visible, "ordinary customers don't get the VIP offer")

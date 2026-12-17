@@ -39,7 +39,6 @@ func _run() -> void:
 	GameState.add_credits(GameState.captain_upgrade_cost("move_speed"))
 	GameState.buy_captain_upgrade("move_speed")
 	check(GameState.star_tokens == 1 and GameState.upgrade_stars_awarded == 1, "the 25th level (a captain upgrade) gives a Star Token")
-	check(GameState.tokens_earned_total == 0, "upgrade tokens don't shrink later franchise rewards")
 	check(GameState.stars_for_levels(125) == 5 and GameState.stars_for_levels(174) == 5 and GameState.stars_for_levels(175) == 6,
 		"after 5 early tokens (125 levels) it's one per 50")
 	for i in 24:

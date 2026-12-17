@@ -9,7 +9,6 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/pause_menu.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/recap_menu.tscn" id="8"]
 [ext_resource type="Script" path="res://scripts/ui/tutorial_hand.gd" id="9"]
-[ext_resource type="PackedScene" path="res://scenes/ui/menus/franchise_menu.tscn" id="franchise_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/shop_menu.tscn" id="shop_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/credits_menu.tscn" id="credits_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/menus/quests_menu.tscn" id="quests_menu"]
@@ -609,9 +608,6 @@ unique_name_in_owner = true
 [node name="RecapMenu" parent="." instance=ExtResource("8")]
 unique_name_in_owner = true
 
-[node name="FranchiseMenu" parent="." instance=ExtResource("franchise_menu")]
-unique_name_in_owner = true
-
 [node name="ShopMenu" parent="." instance=ExtResource("shop_menu")]
 unique_name_in_owner = true
 
@@ -822,13 +818,6 @@ custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "Jump to next planet"
-
-[node name="DebugFranchise" type="Button" parent="DebugPanel/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 80)
-layout_mode = 2
-theme_override_font_sizes/font_size = 32
-text = "Unlock Franchise (+5M earned)"
 
 [node name="DebugWeekly" type="Button" parent="DebugPanel/VBox"]
 unique_name_in_owner = true

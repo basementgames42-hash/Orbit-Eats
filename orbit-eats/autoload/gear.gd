@@ -3,7 +3,7 @@ extends Node
 ## each with a rarity and one effect (income, tips, cooking speed, move
 ## speed, carry, offline earnings, robot speed, VIP chance). Items come from
 ## Gear Crates bought with Star Gems (or from the daily Mystery Crate).
-## Duplicates level an item up. Gear is never reset, not even by a Franchise
+## Duplicates level an item up. Gear is never reset, not even by a
 ## reset. Config: global.json "gear". State: GameState.gear (item id ->
 ## {"level", "copies"}) and GameState.gear_equipped (slot -> item id).
 

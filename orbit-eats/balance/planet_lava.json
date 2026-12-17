@@ -3,7 +3,7 @@
   "display_name": "Magma Market",
   "next_planet_name": "Coral Cove",
   "next_planet": "coral",
-  "complete_goal": "Galactic HQ online! Franchise Mode is open, and the beacon can beam you to Coral Cove.",
+  "complete_goal": "Galactic HQ online! The beacon can beam you to Coral Cove.",
   "intro_line": "Magma Market: the floor heats up! Glowing magma lanes cycle cool, warming and hot. Cross them while they're cool.",
   "twists": { "new": "heat_tiles", "returning": "ice_floor" },
   "heat_tiles": {
@@ -105,6 +105,6 @@
     { "id": "heat_shield_boots", "name": "Heat Shield Boots", "goal": "Buy Heat Shield Boots", "cost": 250000, "toast": "Heat Shield Boots on! Hot tiles only slow you down now." },
     { "id": "pack_pipes", "name": "Cooling Pipes 2–3 + Cashier-bot", "goal": "Lay Cooling Pipes 2–3", "cost": 340000, "grants": ["cooling_pipe_2", "cooling_pipe_3", "cashier_bot"] },
     { "id": "combo", "name": "Combo Station", "cost": 350000 },
-    { "id": "hq_beacon", "name": "Galactic HQ Beacon", "goal": "Light the Galactic HQ beacon", "cost": 1000000, "toast": "Galactic HQ is online! Franchise Mode is open in the Upgrades menu.", "completes_planet": true }
+    { "id": "hq_beacon", "name": "Galactic HQ Beacon", "goal": "Light the Galactic HQ beacon", "cost": 1000000, "toast": "Galactic HQ is online! Its beacon can beam you to Coral Cove.", "completes_planet": true }
   ]
 }
