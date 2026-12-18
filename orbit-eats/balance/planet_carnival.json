@@ -15,18 +15,18 @@
   },
   "intro_line": "Welcome to the Comet Carnival! This pop-up diner has its own Credits. Finish it before the weekend ends to win the Ringmaster Hat.",
   "hot_food": {
-    "warmth_time": 30.0,
+    "warmth_time": 30,
     "warm_bonus": 0.25,
-    "cold_multiplier": 1.0,
+    "cold_multiplier": 1,
     "hint": "Serve it hot for a bonus!"
   },
   "spawn_interval": {
-    "start": 5.0,
-    "end": 2.2
+    "start": 4.5,
+    "end": 1.9
   },
   "offline": {
-    "income_ratio": 0.0,
-    "cap_hours": 0.0
+    "income_ratio": 0,
+    "cap_hours": 0
   },
   "products": [
     {
@@ -53,7 +53,7 @@
       "id": "grill",
       "name": "Hot Dog Grill",
       "product": "space_burger",
-      "time": 3.0,
+      "time": 3,
       "unlock_cost": 0,
       "upgrade_base_cost": 100,
       "capacity": 6
@@ -62,7 +62,7 @@
       "id": "soda",
       "name": "Lemonade Stand",
       "product": "cosmic_soda",
-      "time": 2.0,
+      "time": 2,
       "unlock_cost": 150,
       "capacity": 6
     },
@@ -70,15 +70,15 @@
       "id": "fryer",
       "name": "Fry Wagon",
       "product": "moon_fries",
-      "time": 4.0,
+      "time": 4,
       "unlock_cost": 900,
       "capacity": 6
     }
   ],
-  "penalties_after": "tables_2",
+  "penalties_after": "tables_1",
   "penalties": {
-    "steal_seconds": 60,
-    "walkout_penalty": 0.1
+    "steal_seconds": 45,
+    "walkout_penalty": 0.15
   },
   "station_upgrades_after": "soda",
   "station_level_cost_multiplier": 0.04,
@@ -91,12 +91,12 @@
       "name": "Blorp",
       "items": [
         1,
-        2
+        3
       ],
       "orders": "any",
-      "patience": 40,
+      "patience": 32,
       "tip": [
-        0.0,
+        0,
         0.1
       ],
       "unlock_after": null
@@ -112,39 +112,39 @@
         2
       ],
       "orders": "any",
-      "patience": 15,
+      "patience": 12,
       "tip": [
         0.5,
         0.5
       ],
-      "fast_serve_time": 8.0,
+      "fast_serve_time": 8,
       "unlock_after": "cashier_bot"
     },
     {
       "id": "vip",
       "trait": "Rare and golden. Orders 2–3 items.",
       "lore": "Nobody knows what VIP aliens do for a living. They glow gold, tip like royalty and always ask for extra napkins.",
-      "weight": 0.5,
+      "weight": 0.8,
       "name": "VIP",
       "items": [
         2,
         3
       ],
       "orders": "any",
-      "patience": 25,
+      "patience": 20,
       "tip": [
-        0.0,
-        0.0
+        0,
+        0
       ],
-      "ad_tip_multiplier": 3.0,
+      "ad_tip_multiplier": 3,
       "unlock_after": "tables_1"
     }
   ],
   "seating": {
     "bonus": 0.2,
-    "eat_time": 6.0,
+    "eat_time": 6,
     "table_order_chance": 0.35,
-    "table_patience_multiplier": 2.0
+    "table_patience_multiplier": 2
   },
   "staff": [
     {
@@ -152,14 +152,14 @@
       "name": "Cook-bot",
       "hire_cost": 500,
       "station": "grill",
-      "boost": 2.0,
+      "boost": 2,
       "low_pile_fraction": 0.5
     },
     {
       "id": "waiter_bot",
       "name": "Waiter-bot",
       "hire_cost": 800,
-      "speed": 3.0,
+      "speed": 3,
       "carry": 2
     },
     {
@@ -172,7 +172,7 @@
     {
       "id": "cook_bot",
       "name": "Cook-bot",
-      "cost": 700,
+      "cost": 900,
       "after": "waiter_bot",
       "toast": "Cook-bot hired!"
     }
@@ -195,7 +195,7 @@
     {
       "id": "cashier_bot",
       "name": "Cashier-bot",
-      "cost": 80,
+      "cost": 100,
       "goal": "Hire a Cashier-bot",
       "toast": "Cashier-bot hired! It serves the counter for you."
     },
@@ -203,7 +203,7 @@
       "id": "tables_1",
       "name": "Tables 1–2",
       "goal": "Unlock Tables 1–2",
-      "cost": 450,
+      "cost": 600,
       "grants": [
         "table_1",
         "table_2"
@@ -212,12 +212,12 @@
     {
       "id": "fryer",
       "name": "Fry Wagon",
-      "cost": 900
+      "cost": 1200
     },
     {
       "id": "waiter_bot",
       "name": "Waiter-bot",
-      "cost": 1300,
+      "cost": 1700,
       "goal": "Hire a Waiter-bot",
       "toast": "Waiter-bot hired! It serves customers and takes table orders."
     },
@@ -225,7 +225,7 @@
       "id": "tables_2",
       "name": "Tables 3–4",
       "goal": "Unlock Tables 3–4",
-      "cost": 2200,
+      "cost": 2900,
       "grants": [
         "table_3",
         "table_4"
@@ -234,7 +234,7 @@
     {
       "id": "grand_prize",
       "name": "Grand Prize",
-      "cost": 4500,
+      "cost": 6000,
       "goal": "Win the Grand Prize",
       "toast": "You won the Grand Prize!",
       "completes_planet": true,

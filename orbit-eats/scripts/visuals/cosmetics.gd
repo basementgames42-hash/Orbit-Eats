@@ -106,7 +106,7 @@ static func apply_captain(model: Node3D, head: Node3D) -> void:
 		var acc := accessory(kind)
 		if acc == null:
 			continue
-		var parent := head_space if kind in ["crown", "halo", "goggles", "badge", "antenna", "planet_hat", "top_hat"] else body_space
+		var parent := head_space if kind in ["crown", "halo", "goggles", "badge", "antenna", "planet_hat", "top_hat", "carhop_cap", "lantern_hat"] else body_space
 		parent.add_child(acc)
 
 
@@ -211,6 +211,24 @@ static func accessory(kind: String) -> Node3D:
 			star.radius = 0.045
 			star.height = 0.09
 			root.add_child(_part(star, Color("#FFF3B0"), Vector3(0, 1.6, 0.175), 2.0))
+		"carhop_cap":
+			# Carhop Cap: a teal soda-jerk cap with a red stripe and a star badge.
+			root.add_child(_part(_cyl(0.2, 0.14, 0.19), Color("#2EC4B6"), Vector3(0, 1.6, 0)))
+			root.add_child(_part(_cyl(0.205, 0.04), Palette.DINER_RED, Vector3(0, 1.58, 0)))
+			root.add_child(_part(_cyl(0.16, 0.02), Color("#F1FAEE"), Vector3(0, 1.55, 0.16)))
+			var badge := SphereMesh.new()
+			badge.radius = 0.04
+			badge.height = 0.08
+			root.add_child(_part(badge, Palette.COIN_GOLD, Vector3(0, 1.63, 0.2), 1.2))
+		"lantern_hat":
+			# Paper Lantern Hat: a little glowing lantern on a gold stand.
+			root.add_child(_part(_cyl(0.06, 0.08), Color("#3E2420"), Vector3(0, 1.56, 0)))
+			var lamp := SphereMesh.new()
+			lamp.radius = 0.14
+			lamp.height = 0.34
+			root.add_child(_part(lamp, Color("#FF8C42"), Vector3(0, 1.77, 0), 2.0))
+			root.add_child(_part(_cyl(0.07, 0.03), Color("#3E2420"), Vector3(0, 1.93, 0)))
+			root.add_child(_part(_cyl(0.01, 0.12), Palette.COIN_GOLD, Vector3(0, 1.58, 0), 0.6))
 		"planet_hat":
 			var ball := SphereMesh.new()
 			ball.radius = 0.13

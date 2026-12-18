@@ -131,6 +131,7 @@ func _ready() -> void:
 	joystick.blockers = [%BottomBar, %Gear, %Help, %BoostButton, %VipOffer, %LaunchButton, debug_button, debug_panel, $Goal, crate_button, planet_bar] as Array[Control]
 	_setup_weekly()
 	_setup_weekend()
+	_setup_side_stack()
 	_update_travel_buttons()
 	_update_ad_buttons()
 	_update_badges()
@@ -630,6 +631,41 @@ func _update_ad_buttons() -> void:
 
 
 var _boost_pulse: Tween
+
+const SIDE_TOP := 196.0     # just under the settings gear (top 72..172)
+const SIDE_GAP := 14.0
+const SIDE_HEIGHT := 132.0
+
+
+## The right-edge buttons (Free crate, ×2 Boost, Weekend Diner, VIP tip)
+## stack top to bottom under the settings gear, with no gaps or overlaps,
+## whichever are showing. They hang from the top of the screen (below the
+## notch) so they stay out of the way of the diner.
+func _setup_side_stack() -> void:
+	for c: Control in _side_buttons():
+		c.visibility_changed.connect(_layout_side_buttons)
+	_layout_side_buttons.call_deferred()
+
+
+func _side_buttons() -> Array[Control]:
+	var out: Array[Control] = []
+	for c in [crate_button, %BoostButton, _weekend_button, %VipOffer]:
+		if c != null:
+			out.append(c)
+	return out
+
+
+func _layout_side_buttons() -> void:
+	var top := SIDE_TOP + safe_insets.x
+	for c: Control in _side_buttons():
+		if not c.visible:
+			continue
+		c.anchor_top = 0.0
+		c.anchor_bottom = 0.0
+		var h := SIDE_HEIGHT if c != %VipOffer else 170.0
+		c.offset_top = top
+		c.offset_bottom = top + h
+		top += h + SIDE_GAP
 
 
 ## While a boost is on offer but not running, the button gives a gentle
@@ -1208,6 +1244,21 @@ func _setup_debug() -> void:
 	weekend_debug.pressed.connect(func() -> void:
 		WeekendEvent.debug_open = not WeekendEvent.debug_open
 		weekend_debug.text = "Weekend event: %s" % ("forced open" if WeekendEvent.debug_open else "open")
+		_update_weekend_button())
+	# Cycle which weekend map is on (this weekend's, then each map in turn).
+	var weekend_map := Button.new()
+	weekend_map.text = "Weekend map: this weekend's"
+	(%StartRush as Button).get_parent().add_child(weekend_map)
+	weekend_map.pressed.connect(func() -> void:
+		if WeekendEvent.inside():
+			return
+		var ids: Array[String] = [""]
+		for m: Dictionary in WeekendEvent.maps():
+			ids.append(str(m["id"]))
+		var i := (ids.find(WeekendEvent.debug_map) + 1) % ids.size()
+		WeekendEvent.debug_map = ids[i]
+		GameState.weekend = {}  # start the picked map fresh
+		weekend_map.text = "Weekend map: %s" % (WeekendEvent.map_name() if i > 0 else "this weekend's")
 		_update_weekend_button())
 	var pick_planet := Button.new()
 	pick_planet.name = "PickPlanet"

@@ -2,7 +2,10 @@ class_name CarnivalDecor
 extends Node3D
 ## The Comet Carnival's look (weekend event diner): a night sky with a comet,
 ## a Ferris wheel and striped tents behind the diner, bunting and lamp posts
-## along the walls, and the Prize Booth by the back wall.
+## along the walls, and the Prize Booth by the back wall. The diner is laid
+## out as a midway ring: a turning carousel in the middle (a collider, so
+## everyone walks round it), food booths round its north side and tables
+## round the south.
 ## The booth shows the weekend's prize (the Ringmaster Hat) on a turning
 ## pedestal and lights up with confetti when the Grand Prize is bought.
 ## Everything is built in code; only the booth has a collider.
@@ -24,10 +27,14 @@ void fragment() {
 
 const FLAG_COLORS := ["#E63946", "#FFC93C", "#2EC4B6", "#FF7EB6", "#F1FAEE"]
 ## Where the booth stands: against the back wall, behind the tables.
-const BOOTH_POS := Vector3(-1.6, 0, -6.9)
+const BOOTH_POS := Vector3(0, 0, -6.9)
+const CAROUSEL_POS := Vector3(0, 0, -1.6)
+const CAROUSEL_R := 1.7
 const PRIZE_UNLOCK := "grand_prize"
 
 var _wheel: Node3D
+var _carousel: Node3D
+var _horses: Array[Node3D] = []
 var _gondolas: Array[Node3D] = []
 var _prize: Node3D
 var _booth_lights: Array[MeshInstance3D] = []
@@ -51,6 +58,7 @@ func _ready() -> void:
 	for p in [Vector3(-11.2, 0, -9.2), Vector3(11.2, 0, -9.2), Vector3(-11.2, 0, 3.0), Vector3(11.2, 0, 3.0)]:
 		_build_lamp(p)
 	_build_booth()
+	_build_carousel()
 	_won = GameState.is_unlocked(PRIZE_UNLOCK)
 	_set_booth_lit(_won)
 	EventBus.unlock_purchased.connect(func(id: String) -> void:
@@ -65,6 +73,10 @@ func _process(delta: float) -> void:
 		_wheel.rotation.z += delta * speed
 		for g in _gondolas:
 			g.global_rotation = Vector3.ZERO  # cars hang level
+	if _carousel:
+		_carousel.rotation.y += delta * (0.0 if _calm else 0.45)
+		for i in _horses.size():
+			_horses[i].position.y = 0.95 + (0.0 if _calm else sin(_t * 2.4 + i * 1.3) * 0.18)
 	if _prize:
 		_prize.rotation.y += delta * (2.2 if _won else 0.9) * (0.3 if _calm else 1.0)
 		_prize.position.y = 1.55 + (0.0 if _calm else sin(_t * 2.0) * 0.06)
@@ -297,7 +309,7 @@ func _build_booth() -> void:
 	_prize = Node3D.new()
 	_prize.position = Vector3(0, 1.55, 0)
 	booth.add_child(_prize)
-	var prize_id := str(WeekendEvent.map().get("prize", {}).get("id", "ringmaster_hat"))
+	var prize_id := str(WeekendEvent.map_for("carnival").get("prize", {}).get("id", "ringmaster_hat"))
 	var kind := str(Cosmetics.def(prize_id).get("accessory", "top_hat"))
 	var acc := Cosmetics.accessory(kind)
 	if acc:
@@ -305,6 +317,69 @@ func _build_booth() -> void:
 		acc.position.y = -1.53 * 2.0  # accessories sit at head height; drop to the pedestal
 		_prize.add_child(acc)
 	for mi in booth.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The carousel: a striped canopy on a turning platform with horses that
+## bob up and down, in a fixed fence (the collider).
+func _build_carousel() -> void:
+	var body := StaticBody3D.new()
+	body.name = "Carousel"
+	body.position = CAROUSEL_POS
+	body.add_to_group("navmesh_source")
+	add_child(body)
+	var shape := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = CAROUSEL_R
+	cyl.height = 2.0
+	shape.shape = cyl
+	shape.position.y = 1.0
+	body.add_child(shape)
+	# Fence ring with gold posts.
+	_add(_cyl(CAROUSEL_R, 0.12, CAROUSEL_R, 32), Color("#7B2CBF"), Vector3(0, 0.06, 0), 0.0, body)
+	for i in 16:
+		var a := TAU * i / 16.0
+		_add(_cyl(0.04, 0.55), Color("#FFC93C"), Vector3(cos(a) * CAROUSEL_R, 0.35, sin(a) * CAROUSEL_R), 0.3, body)
+	var rail := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = CAROUSEL_R - 0.03
+	tm.outer_radius = CAROUSEL_R + 0.03
+	rail.mesh = tm
+	rail.material_override = Palette.mat(Color("#FFC93C"), 0.3)
+	rail.position.y = 0.62
+	body.add_child(rail)
+	# The turning part.
+	_carousel = Node3D.new()
+	body.add_child(_carousel)
+	_add(_cyl(CAROUSEL_R - 0.25, 0.16, CAROUSEL_R - 0.25, 32), Color("#F7F1E3"), Vector3(0, 0.2, 0), 0.0, _carousel)
+	_add(_cyl(0.14, 2.6), Color("#FFC93C"), Vector3(0, 1.5, 0), 0.4, _carousel)
+	var canopy := MeshInstance3D.new()
+	canopy.mesh = _cyl(CAROUSEL_R - 0.05, 0.75, 0.05, 16)
+	canopy.material_override = _stripes(Color("#E63946"), Color("#F7F1E3"), 8.0)
+	canopy.position.y = 2.95
+	_carousel.add_child(canopy)
+	_add(_sphere(0.16), Color("#FFC93C"), Vector3(0, 3.42, 0), 1.2, _carousel)
+	for i in 12:
+		var a := TAU * i / 12.0
+		_add(_sphere(0.06), Color("#FFF3B0"), Vector3(cos(a) * (CAROUSEL_R - 0.1), 2.6, sin(a) * (CAROUSEL_R - 0.1)), 2.5, _carousel)
+	var cols := [Color("#FF7EB6"), Color("#2EC4B6"), Color("#FFC93C"), Color("#8ECAE6")]
+	for i in 4:
+		var a := TAU * i / 4.0 + 0.4
+		var r := CAROUSEL_R - 0.6
+		_add(_cyl(0.025, 2.3), Color("#E9ECEF"), Vector3(cos(a) * r, 1.45, sin(a) * r), 0.2, _carousel)
+		var horse := Node3D.new()
+		horse.position = Vector3(cos(a) * r, 0.95, sin(a) * r)
+		horse.rotation.y = -a
+		_carousel.add_child(horse)
+		_add(_box(Vector3(0.18, 0.24, 0.55)), cols[i], Vector3.ZERO, 0.0, horse)
+		_add(_box(Vector3(0.14, 0.3, 0.16)), cols[i], Vector3(0, 0.2, 0.26), 0.0, horse)
+		_add(_box(Vector3(0.12, 0.12, 0.22)), cols[i], Vector3(0, 0.33, 0.38), 0.0, horse)
+		_add(_box(Vector3(0.04, 0.2, 0.12)), Color("#F7F1E3"), Vector3(0, 0.38, 0.22), 0.0, horse)
+		for lx in [-0.06, 0.06]:
+			for lz in [-0.2, 0.2]:
+				_add(_box(Vector3(0.05, 0.3, 0.05)), cols[i].darkened(0.2), Vector3(lx, -0.24, lz), 0.0, horse)
+		_horses.append(horse)
+	for mi in body.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 

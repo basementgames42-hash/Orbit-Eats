@@ -55,6 +55,20 @@ func _ready() -> void:
 		await _planet("gas", "gas")
 	if _want("lava"):
 		await _planet("lava", "lava")
+	for p: String in _extra_planets():
+		if only.has(p):
+			await _planet(p, p)
+		if only.has(p + "_wide"):
+			await _planet(p, p + "_wide", true)
+	for o: String in only:
+		if o.begins_with("stalls_"):
+			await _stalls(o.trim_prefix("stalls_"))
+	for m: Dictionary in WeekendEvent.maps():
+		var ep := str(m["planet"])
+		if only.has(ep):
+			await _event(m, ep)
+		if only.has(ep + "_wide"):
+			await _event(m, ep + "_wide", true)
 	if _want("menus"):
 		await _menus()
 	if _want("crate"):
@@ -84,7 +98,12 @@ func _setup_state(planet: String) -> void:
 		GameState.hints_seen["practice_" + p] = true
 	GameState.hints_seen["heat_warning"] = true
 	GameState.hints_seen["shop_opened"] = true
-	for p in ["ice", "gas", "lava"]:
+	for e: Dictionary in BalanceDB.get_global("planets", []):
+		var p := str(e["id"])
+		if p == "moon":
+			continue
+		GameState.intros_seen[p] = true
+		GameState.hints_seen["practice_" + p] = true
 		GameState.switch_planet(p)
 		if p == planet:
 			break
@@ -109,7 +128,7 @@ func _load(planet: String) -> void:
 		scene.queue_free()
 		await get_tree().process_frame
 	get_tree().paused = false
-	scene = (load(PLANETS[planet]) as PackedScene).instantiate()
+	scene = (load(PLANETS.get(planet, "res://scenes/planets/%s.tscn" % planet)) as PackedScene).instantiate()
 	vp.add_child(scene)
 	await get_tree().process_frame
 	var hud: HUD = scene.get_node("HUD")
@@ -117,7 +136,7 @@ func _load(planet: String) -> void:
 	hud.debug_panel.visible = false
 
 
-func _planet(planet: String, shot: String) -> void:
+func _planet(planet: String, shot: String, wide: bool = false) -> void:
 	_setup_state(planet)
 	await _load(planet)
 	var spawner: CustomerSpawner = scene.get_node("CustomerSpawner")
@@ -125,7 +144,71 @@ func _planet(planet: String, shot: String) -> void:
 		spawner.spawn_customer()
 		await _seconds(0.4)
 	await _seconds(7.0)
+	if wide:
+		var cam := vp.get_camera_3d()
+		var rig := cam.get_parent()
+		rig.set_process(false)
+		rig.set_physics_process(false)
+		cam.global_position = Vector3(0, 30, 20)
+		cam.look_at(Vector3(0, 0, -1))
+		await _seconds(0.3)
 	await _capture(shot)
+
+
+## Close-ups of a planet's stations (--only=stalls_<planet>): stall_<planet>_<n>.png.
+func _stalls(planet: String) -> void:
+	_setup_state(planet)
+	var order: Array = BalanceDB.get_planet_value("unlock_order", [])
+	for e: Dictionary in order:
+		GameState.unlock_entry(e)
+	await _load(planet)
+	await _seconds(4.0)
+	var cam := vp.get_camera_3d()
+	var rig := cam.get_parent()
+	rig.set_process(false)
+	rig.set_physics_process(false)
+	var n := 0
+	for s in scene.get_tree().get_nodes_in_group("stations"):
+		var st := s as Node3D
+		if st == null or not scene.is_ancestor_of(st):
+			continue
+		var front := -st.global_transform.basis.z
+		cam.global_position = st.global_position + front * 3.0 + Vector3(0, 2.3, 0) + st.global_transform.basis.x * 0.8
+		cam.look_at(st.global_position + Vector3(0, 0.9, 0))
+		await _seconds(0.4)
+		await _capture("stall_%s_%d" % [planet, n])
+		n += 1
+
+
+## A weekend event diner (--only=carnival / drivein / nightmarket, or <id>_wide).
+func _event(m: Dictionary, shot: String, wide: bool = false) -> void:
+	_setup_state("moon")
+	WeekendEvent.debug_open = true
+	WeekendEvent.debug_map = str(m["id"])
+	var planet := str(m["planet"])
+	GameState.intros_seen[planet] = true
+	GameState.enter_event(planet, WeekendEvent._state())
+	var order: Array = BalanceDB.get_planet_value("unlock_order", [])
+	for i in order.size() - 2:
+		GameState.unlock_entry(order[i])
+	GameState.credits = 2400
+	await _load(planet)
+	var spawner: CustomerSpawner = scene.get_node("CustomerSpawner")
+	for i in 5:
+		spawner.spawn_customer()
+		await _seconds(0.4)
+	await _seconds(7.0)
+	if wide:
+		var cam := vp.get_camera_3d()
+		var rig := cam.get_parent()
+		rig.set_process(false)
+		rig.set_physics_process(false)
+		cam.global_position = Vector3(0, 30, 20)
+		cam.look_at(Vector3(0, 0, -1))
+		await _seconds(0.3)
+	await _capture(shot)
+	GameState.leave_event()
+	WeekendEvent.debug_map = ""
 
 
 ## Camera pulled in on the captain and the queue, to judge models.
@@ -238,3 +321,12 @@ func _capture(shot: String) -> void:
 		img.resize(540, 960, Image.INTERPOLATE_LANCZOS)
 	img.save_png(shots_dir.path_join(shot + ".png"))
 	print("captured ", shot)
+
+
+## Planets 5+ (not in PLANETS): shot with --only=<id> or --only=<id>_wide.
+func _extra_planets() -> Array[String]:
+	var out: Array[String] = []
+	for e: Dictionary in BalanceDB.get_global("planets", []):
+		if not PLANETS.has(str(e["id"])):
+			out.append(str(e["id"]))
+	return out

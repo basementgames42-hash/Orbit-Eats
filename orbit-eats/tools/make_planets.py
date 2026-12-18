@@ -14,6 +14,12 @@ zone_twist.gd): lanes cycle calm -> warning -> active, and an active lane
 slows, pushes, boosts, stuns, sticks or bounces the captain. Covers (the
 lane "pipe" unlocks) settle a lane for good. Models come from "looks"
 specs (toy_builder.gd) unless a Blender .glb with the same name exists.
+
+Planets 5-8 (coral, dune, volt, fungi) are now hand-built: their scenes have
+their own layouts and PlanetTheme scripts (scripts/planets/themes/) and their
+configs their own twists (tides, sandstorm, power_outage, foraging). Their
+specs stay below so the planet chain and prices line up, but this script no
+longer writes their files or Field Manual cards (see HANDMADE).
 """
 import collections
 import json
@@ -24,6 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BAL = os.path.join(ROOT, "balance")
 SCN = os.path.join(ROOT, "scenes", "planets")
 OD = collections.OrderedDict
+HANDMADE = {"coral", "dune", "volt", "fungi"}
 
 # Magma Market's lane layout (known to keep stations and the counter clear),
 # and its mirror image.
@@ -614,6 +621,8 @@ def main():
     ids = [p["id"] for p in PLANETS]
     for i, p in enumerate(PLANETS):
         nxt = PLANETS[i + 1] if i + 1 < len(PLANETS) else None
+        if p["id"] in HANDMADE:
+            continue
         cfg = build_config(p, 4 + i, nxt)
         with open(os.path.join(BAL, "planet_%s.json" % p["id"]), "w", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n")
@@ -630,6 +639,8 @@ def main():
     defs = re.search(r'\n    "defs": \{\n(.*?)\n    \}', g, re.S)
     body = defs.group(1)
     for p in PLANETS:
+        if p["id"] in HANDMADE:
+            continue
         tw = p["twist"]
         line = '      "%s": { "name": "%s", "rule": "%s", "hint": "%s" }' % (tw["id"], tw["name"], tw["rule"], tw["hint"])
         if '"%s":' % tw["id"] in body:

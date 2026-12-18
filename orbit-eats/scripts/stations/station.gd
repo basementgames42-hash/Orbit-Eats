@@ -28,6 +28,9 @@ var input_capacity: int = 6
 var pile: Array[FoodItem] = []
 var input_items: Dictionary = {}  # product_id -> Array[FoodItem]
 var _progress: float = 0.0
+## Production speed set by a planet twist (sandstorm burial, power cuts, truffle boosts).
+var twist_rate: float = 1.0
+var _dress: StallDress
 var _active: bool = false
 var _cfg: Dictionary
 var _cook: Node3D = null
@@ -49,6 +52,9 @@ func _ready() -> void:
 	for pid: String in inputs:
 		input_items[pid] = [] as Array[FoodItem]
 	visual_root.add_child(ModelFactory.station(station_id))
+	_dress = StallDress.new()
+	add_child(_dress)
+	_dress.setup(self)
 	var lt := locked_tile as MeshInstance3D
 	if lt and lt.mesh is PlaneMesh:
 		lt.material_override = FloorSkin.locked_material((lt.mesh as PlaneMesh).size)
@@ -96,9 +102,9 @@ func _set_active(active: bool) -> void:
 func _physics_process(delta: float) -> void:
 	var can_make := pile.size() < capacity and _has_inputs()
 	if can_make:
-		var rate := 1.0
+		var rate := twist_rate
 		if _cook and pile.size() < ceili(capacity * _cook_low_fraction):
-			rate = _cook_boost
+			rate = twist_rate * _cook_boost
 		_progress += delta * rate
 		if _progress >= production_time:
 			_progress = 0.0
@@ -123,6 +129,8 @@ func _produce() -> void:
 	var item := FoodItem.spawn(product_id, pile_root)
 	pile.append(item)
 	item.pop_in(_pile_slot(pile.size() - 1))
+	if _dress:
+		_dress.bounce(visual_root)
 	if not inputs.is_empty():
 		GameState.discover_recipe(product_id)
 

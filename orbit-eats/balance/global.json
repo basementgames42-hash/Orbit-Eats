@@ -106,10 +106,10 @@
       "ice_floor": { "name": "Ice Floors", "rule": "Ice: you slide. Stand on Snow Mats to stop.", "hint": "Slow down before the counter!" },
       "low_gravity": { "name": "Low Gravity", "rule": "Walk into Jump Pads to float across the gaps.", "hint": "Walk into the pad to float across!" },
       "heat_tiles": { "name": "Heat Tiles", "rule": "Magma tiles heat up in cycles. Cross them while they're cool.", "hint": "Wait for it to cool, or run fast!" },
-      "tides": { "name": "Tides", "rule": "Tide pools flood in cycles: you wade slowly. Boardwalks keep a lane dry.", "hint": "Cross before the tide comes in!" },
-      "sandstorm": { "name": "Sandstorms", "rule": "Gusts blow down the sandy lanes and push you along. Windbreaks block a lane.", "hint": "Lean into the wind!" },
-      "lightning": { "name": "Lightning Lanes", "rule": "Charged lanes zap you: a short stop and one dropped item. Grounding Rods tame a lane.", "hint": "Wait for the sparks to fade!" },
-      "bounce_caps": { "name": "Bounce Caps", "rule": "Popped-up caps bounce you back and knock an item off. Moss Mats flatten a lane.", "hint": "Wait for the caps to sink!" },
+      "tides": { "name": "Tides", "rule": "The tide floods the sand in cycles: you wade slowly off the boardwalks. Low tide leaves pearls to collect.", "hint": "Stick to the boardwalks at high tide!" },
+      "sandstorm": { "name": "Sandstorms", "rule": "Storms shove you along and bury stations without an awning. Stand at a buried station to dig it out.", "hint": "Dig out buried stations!" },
+      "power_outage": { "name": "Power Outages", "rule": "The power cuts out now and then and every station stops. Stand at a breaker to switch it back on.", "hint": "Hit the breaker!" },
+      "foraging": { "name": "Foraging", "rule": "Golden truffles sprout around the grove. Pick one up and take it to a station: it cooks much faster for a while.", "hint": "Feed truffles to your stations!" },
       "conveyors": { "name": "Conveyor Belts", "rule": "Running belts carry you along. Use them, or fit Belt Brakes to stop a lane.", "hint": "Ride the belt the right way!" },
       "caramel": { "name": "Caramel Floods", "rule": "Warm caramel floods the lanes and slows you right down. Gumdrop Paths keep a lane clear.", "hint": "Don't get stuck in the caramel!" },
       "goo": { "name": "Sticky Goo", "rule": "Bubbling goo glues your feet for a moment. Lily Pads cover a lane.", "hint": "Hop over when the goo settles!" },
@@ -231,7 +231,9 @@
     "opens_hour_utc": 0,
     "hours": 72,
     "maps": [
-      { "id": "comet_carnival", "planet": "carnival", "name": "Comet Carnival", "start_credits": 40, "gems": 20, "prize": { "id": "ringmaster_hat", "name": "Ringmaster Hat" } }
+      { "id": "comet_carnival", "planet": "carnival", "name": "Comet Carnival", "start_credits": 30, "gems": 25, "prize": { "id": "ringmaster_hat", "name": "Ringmaster Hat" } },
+      { "id": "starlight_drivein", "planet": "drivein", "name": "Starlight Drive-In", "start_credits": 30, "gems": 25, "prize": { "id": "carhop_cap", "name": "Carhop Cap" } },
+      { "id": "nebula_night_market", "planet": "nightmarket", "name": "Nebula Night Market", "start_credits": 30, "gems": 25, "prize": { "id": "lantern_hat", "name": "Paper Lantern Hat" } }
     ]
   },
   "cosmetic_slots": [
@@ -253,6 +255,8 @@
     {"id": "ember_boots", "name": "Ember Boots", "slot": "extra", "source": "Weekly event: Lava Rush", "accessory": "boots"},
     {"id": "golden_tray", "name": "Golden Tray", "slot": "tray", "source": "Weekly event: Double VIPs", "swaps": {"chrome": "#FFC93C", "steel": "#D9A21B"}},
     {"id": "ringmaster_hat", "name": "Ringmaster Hat", "slot": "hat", "source": "Weekend event: Comet Carnival", "accessory": "top_hat"},
+    {"id": "carhop_cap", "name": "Carhop Cap", "slot": "hat", "source": "Weekend event: Starlight Drive-In", "accessory": "carhop_cap"},
+    {"id": "lantern_hat", "name": "Paper Lantern Hat", "slot": "hat", "source": "Weekend event: Nebula Night Market", "accessory": "lantern_hat"},
     {"id": "frosty_robot_skin", "name": "Frosty", "slot": "robot_skin", "source": "Complete the Frostbite Station Codex", "swaps": {"teal": "#8ECAE6", "chrome": "#F1FAFF"}},
     {"id": "cloud_robot_skin", "name": "Cloud White", "slot": "robot_skin", "source": "Complete the Nimbus Station Codex", "swaps": {"teal": "#F7F3FF", "chrome": "#CDB4DB"}},
     {"id": "molten_robot_skin", "name": "Molten", "slot": "robot_skin", "source": "Complete the Magma Market Codex", "swaps": {"teal": "#FF6B35", "chrome": "#3A3A44"}},

@@ -5,163 +5,261 @@
   "sign_color": "#2EC4B6",
   "next_planet_name": "Dune Diner",
   "next_planet": "dune",
-  "intro_line": "Coral Cove: the tide rolls in! Flooded tide pools slow you to a wade. Boardwalks keep a lane dry.",
+  "intro_line": "Coral Cove: the tide rolls in from the sea! At high tide you wade slowly anywhere off the boardwalks. When it goes out, scoop up the pearls it leaves behind.",
   "twists": {
     "new": "tides",
     "returning": "hot_food"
   },
   "tides": {
     "name": "Tides",
-    "rule": "Tide pools flood in cycles: you wade slowly. Boardwalks keep a lane dry.",
-    "hint": "Cross before the tide comes in!",
-    "effect": "slow",
-    "slow": 0.42,
+    "rule": "The tide floods the sand in cycles: you wade slowly off the boardwalks. Low tide leaves pearls to collect.",
+    "hint": "Stick to the boardwalks at high tide!",
     "shout": "Splash!",
-    "warning_hint": "Cross before the tide comes in!",
-    "contact_hint": "Splash! Boardwalks settle a lane for good: look for them in Upgrades.",
-    "cool_time": 6.0,
-    "warming_time": 2.0,
-    "hot_time": 3.5,
-    "wave_step": 0.35,
-    "look": {
-      "style": "ripples",
-      "calm": "#9ED8E6",
-      "active": "#1F7FB8",
-      "accent": "#E8FBFF",
-      "cover": "#B07D4F"
-    },
-    "lanes": [
+    "shout_color": "#9EF0FF",
+    "sfx": "drop",
+    "warning_hint": "Tide's coming in! Get on the boardwalks.",
+    "contact_hint": "Splash! You wade slowly at high tide. More boardwalks are in Upgrades.",
+    "slow": 0.5,
+    "low_time": 14,
+    "rise_time": 4,
+    "high_time": 9,
+    "ebb_time": 3,
+    "pearls": 3,
+    "pearl_value": 0.6,
+    "pearl_spots": [
+      [
+        -3.4,
+        -2.4
+      ],
+      [
+        3.4,
+        -2.4
+      ],
+      [
+        -2.6,
+        -0.8
+      ],
+      [
+        2.8,
+        -1
+      ],
+      [
+        -4.6,
+        -3.4
+      ],
+      [
+        4.4,
+        -3.4
+      ],
+      [
+        -2.8,
+        6.8
+      ],
+      [
+        2.8,
+        7.2
+      ],
+      [
+        -8.6,
+        1.4
+      ],
+      [
+        8.8,
+        1.6
+      ],
+      [
+        -1.8,
+        -6.4
+      ],
+      [
+        1.6,
+        -6.4
+      ]
+    ],
+    "boardwalks": [
       {
-        "id": "lane_1",
-        "pipe": "tides_1",
-        "phase": 0.0,
-        "cells": [
-          [
-            2,
-            0
-          ],
-          [
-            2,
-            1
-          ],
-          [
-            2,
-            2
-          ],
-          [
-            2,
-            3
-          ],
-          [
-            2,
-            4
-          ],
-          [
-            2,
-            5
-          ],
-          [
-            2,
-            6
-          ],
-          [
-            2,
-            7
-          ]
-        ]
+        "from": [
+          -7.6,
+          -4.6
+        ],
+        "to": [
+          7.6,
+          -4.6
+        ],
+        "width": 1.6,
+        "unlock": ""
       },
       {
-        "id": "lane_2",
-        "pipe": "tides_2",
-        "phase": 5.5,
-        "cells": [
-          [
-            7,
-            0
-          ],
-          [
-            7,
-            1
-          ],
-          [
-            7,
-            2
-          ],
-          [
-            7,
-            3
-          ],
-          [
-            7,
-            4
-          ],
-          [
-            7,
-            5
-          ],
-          [
-            7,
-            6
-          ],
-          [
-            7,
-            7
-          ]
-        ]
+        "from": [
+          0,
+          -4.6
+        ],
+        "to": [
+          0,
+          1.8
+        ],
+        "width": 1.6,
+        "unlock": ""
       },
       {
-        "id": "lane_3",
-        "pipe": "tides_3",
-        "phase": 2.5,
-        "cells": [
-          [
-            3,
-            3
-          ],
-          [
-            4,
-            3
-          ],
-          [
-            5,
-            3
-          ],
-          [
-            6,
-            3
-          ]
-        ]
+        "from": [
+          0,
+          0.4
+        ],
+        "to": [
+          -8.2,
+          0.4
+        ],
+        "width": 1.6,
+        "unlock": "tides_1"
       },
       {
-        "id": "lane_4",
-        "pipe": "tides_4",
-        "phase": 8.0,
-        "cells": [
-          [
-            8,
-            5
-          ],
-          [
-            9,
-            5
-          ]
-        ]
+        "from": [
+          -5.5,
+          0.4
+        ],
+        "to": [
+          -5.5,
+          6.6
+        ],
+        "width": 1.6,
+        "unlock": "tides_1"
+      },
+      {
+        "from": [
+          -7,
+          3
+        ],
+        "to": [
+          -7,
+          3
+        ],
+        "width": 3.4,
+        "unlock": "tides_1"
+      },
+      {
+        "from": [
+          -7,
+          6.4
+        ],
+        "to": [
+          -7,
+          6.4
+        ],
+        "width": 3.4,
+        "unlock": "tides_1"
+      },
+      {
+        "from": [
+          -4,
+          5.4
+        ],
+        "to": [
+          -4,
+          5.4
+        ],
+        "width": 3.4,
+        "unlock": "tides_1"
+      },
+      {
+        "from": [
+          0,
+          0.4
+        ],
+        "to": [
+          8.2,
+          0.4
+        ],
+        "width": 1.6,
+        "unlock": "tides_2"
+      },
+      {
+        "from": [
+          5.5,
+          0.4
+        ],
+        "to": [
+          5.5,
+          6.6
+        ],
+        "width": 1.6,
+        "unlock": "tides_2"
+      },
+      {
+        "from": [
+          7,
+          3
+        ],
+        "to": [
+          7,
+          3
+        ],
+        "width": 3.4,
+        "unlock": "tides_2"
+      },
+      {
+        "from": [
+          7,
+          6.4
+        ],
+        "to": [
+          7,
+          6.4
+        ],
+        "width": 3.4,
+        "unlock": "tides_2"
+      },
+      {
+        "from": [
+          4,
+          5.4
+        ],
+        "to": [
+          4,
+          5.4
+        ],
+        "width": 3.4,
+        "unlock": "tides_2"
+      },
+      {
+        "from": [
+          -6.4,
+          -4.6
+        ],
+        "to": [
+          -1.4,
+          1.8
+        ],
+        "width": 1.4,
+        "unlock": "tides_3"
+      },
+      {
+        "from": [
+          6.4,
+          -4.6
+        ],
+        "to": [
+          1.4,
+          1.8
+        ],
+        "width": 1.4,
+        "unlock": "tides_4"
       }
     ]
   },
   "hot_food": {
-    "warmth_time": 14.0,
+    "warmth_time": 14,
     "warm_bonus": 0.25,
-    "cold_multiplier": 1.0,
+    "cold_multiplier": 1,
     "hint": "Serve it hot for a bonus!"
   },
   "spawn_interval": {
-    "start": 4.0,
+    "start": 4,
     "end": 1.5
   },
   "offline": {
     "income_ratio": 0.3,
-    "cap_hours": 4.0
+    "cap_hours": 4
   },
   "floor": {
     "a": "#EAD9B5",
@@ -254,7 +352,7 @@
       "id": "kelp_grill",
       "name": "Kelp Grill",
       "product": "kelp_burger",
-      "time": 4.0,
+      "time": 4,
       "unlock_cost": 0,
       "capacity": 6,
       "upgrade_base_cost": 26000
@@ -263,7 +361,7 @@
       "id": "tea_tank",
       "name": "Bubble Tea Tank",
       "product": "bubble_tea",
-      "time": 2.0,
+      "time": 2,
       "unlock_cost": 40000,
       "capacity": 6
     },
@@ -271,7 +369,7 @@
       "id": "sushi_bar",
       "name": "Sushi Bar",
       "product": "pearl_sushi",
-      "time": 5.0,
+      "time": 5,
       "unlock_cost": 300000,
       "capacity": 6
     },
@@ -279,7 +377,7 @@
       "id": "chip_fryer",
       "name": "Chip Fryer",
       "product": "coral_chips",
-      "time": 5.0,
+      "time": 5,
       "unlock_cost": 600000,
       "capacity": 6
     },
@@ -287,7 +385,7 @@
       "id": "reef_combo",
       "name": "Reef Combo Bar",
       "product": "reef_platter",
-      "time": 2.0,
+      "time": 2,
       "unlock_cost": 1400000,
       "capacity": 6,
       "inputs": [
@@ -313,7 +411,7 @@
       "orders": "any",
       "patience": 35,
       "tip": [
-        0.0,
+        0,
         0.1
       ],
       "unlock_after": null
@@ -351,10 +449,10 @@
       "orders": "any",
       "patience": 12,
       "tip": [
-        1.0,
-        1.0
+        1,
+        1
       ],
-      "fast_serve_time": 6.0,
+      "fast_serve_time": 6,
       "unlock_after": "chip_fryer"
     },
     {
@@ -370,18 +468,18 @@
       "orders": "combo_plus",
       "patience": 30,
       "tip": [
-        0.0,
-        0.0
+        0,
+        0
       ],
-      "ad_tip_multiplier": 3.0,
+      "ad_tip_multiplier": 3,
       "unlock_after": "reef_combo"
     }
   ],
   "seating": {
     "bonus": 0.2,
-    "eat_time": 6.0,
+    "eat_time": 6,
     "table_order_chance": 0.35,
-    "table_patience_multiplier": 2.0
+    "table_patience_multiplier": 2
   },
   "staff": [
     {
@@ -389,14 +487,14 @@
       "name": "Cook-bot",
       "hire_cost": 130000,
       "station": "kelp_grill",
-      "boost": 2.0,
+      "boost": 2,
       "low_pile_fraction": 0.5
     },
     {
       "id": "waiter_bot",
       "name": "Waiter-bot",
       "hire_cost": 200000,
-      "speed": 3.0,
+      "speed": 3,
       "carry": 2
     },
     {
@@ -408,7 +506,7 @@
       "id": "busser_bot",
       "name": "Busser-bot",
       "hire_cost": 640000,
-      "speed": 3.0
+      "speed": 3
     }
   ],
   "side_unlocks": [
@@ -462,10 +560,10 @@
     },
     {
       "id": "tides_1",
-      "name": "Boardwalk 1",
+      "name": "West Pier",
       "cost": 480000,
-      "goal": "Lay Boardwalk 1",
-      "toast": "Boardwalk in! That lane is settled for good."
+      "goal": "Build the West Pier",
+      "toast": "West Pier built! Its tables stay dry at high tide."
     },
     {
       "id": "chip_fryer",
@@ -474,7 +572,7 @@
     },
     {
       "id": "pack_final",
-      "name": "Tables 3–6, Busser-bot, Boardwalk 4",
+      "name": "Tables 3–6, Busser-bot, Shortcut 2",
       "goal": "Unlock the dining pack",
       "cost": 880000,
       "grants": [
@@ -488,8 +586,8 @@
     },
     {
       "id": "pack_covers",
-      "name": "Boardwalks 2–3 + Cashier-bot",
-      "goal": "Lay Boardwalks 2–3",
+      "name": "East Pier, Shortcut + Cashier-bot",
+      "goal": "Build the East Pier",
       "cost": 1400000,
       "grants": [
         "tides_2",

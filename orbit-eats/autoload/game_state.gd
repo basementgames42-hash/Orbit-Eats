@@ -595,7 +595,7 @@ func claim_chest(index: int) -> Dictionary:
 	if int(chest.get("gems", 0)) > 0:
 		add_gems(int(chest["gems"]))
 	if int(chest.get("crate", 0)) > 0:
-		Daily.state()["crate_bonus"] = int(Daily.state().get("crate_bonus", 0)) + int(chest["crate"])
+		Daily.add_bonus_rolls(int(chest["crate"]))
 		Daily.changed.emit()
 	if int(chest.get("boost_minutes", 0)) > 0:
 		Economy.add_boost_seconds(int(chest["boost_minutes"]) * 60)

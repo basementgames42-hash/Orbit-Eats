@@ -18,6 +18,8 @@ const MAP_DIR := "res://scenes/planets/%s.tscn"
 
 ## Debug menu: open the event now, whatever the day (not saved).
 var debug_open: bool = false
+## Debug menu: this map id instead of the weekly rotation ("" = rotation; not saved).
+var debug_map: String = ""
 ## Tests: pretend it's this unix time (-1 = the real clock).
 var now_override: int = -1
 
@@ -74,7 +76,23 @@ func map() -> Dictionary:
 	var maps: Array = _cfg().get("maps", [])
 	if maps.is_empty():
 		return {}
+	if not debug_map.is_empty():
+		for m: Dictionary in maps:
+			if str(m.get("id", "")) == debug_map:
+				return m
 	return maps[posmod(instance(), maps.size())]
+
+
+## The map entry that uses this event planet ({} if none).
+func map_for(planet: String) -> Dictionary:
+	for m: Dictionary in _cfg().get("maps", []):
+		if str(m.get("planet", "")) == planet:
+			return m
+	return {}
+
+
+func maps() -> Array:
+	return _cfg().get("maps", [])
 
 
 func planet_id() -> String:

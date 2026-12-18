@@ -8,6 +8,9 @@ static func spawn(parent: Node, world_pos: Vector3, text: String, color: Color =
 	label.text = text
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
+	# Draw over see-through floors (lava, water) too.
+	label.render_priority = 20
+	label.outline_render_priority = 19
 	label.font_size = size
 	label.pixel_size = 0.005
 	label.outline_size = 28

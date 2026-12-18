@@ -1,0 +1,152 @@
+shader_type spatial;
+// Floors for the hand-built planets 5-8 (PlanetTheme). One plane over the
+// whole diner floor; `mode` picks the look:
+//   0 beach sand (Coral Cove): soft ripples, shell specks, damp patches
+//   1 sandstone flags under drifting sand (Dune Diner)
+//   2 dark metal plates with pulsing circuit traces (Volt Vista)
+//   3 moss and grass with clover and fallen petals (Fungi Grove)
+//   4 night asphalt with glittery grain and painted parking bays (Starlight Drive-In)
+//   5 wet cobblestones catching lantern light (Nebula Night Market)
+render_mode cull_back;
+
+uniform int mode = 0;
+uniform vec2 area = vec2(20.0, 16.0);
+uniform vec4 col_a : source_color = vec4(0.92, 0.85, 0.70, 1.0);
+uniform vec4 col_b : source_color = vec4(0.85, 0.76, 0.58, 1.0);
+uniform vec4 col_c : source_color = vec4(0.70, 0.60, 0.45, 1.0);
+uniform vec4 glow : source_color = vec4(0.4, 0.9, 1.0, 1.0);
+uniform float glow_energy = 2.0;
+uniform float power = 1.0;   // Volt Vista: 0 during a power cut (traces go dark)
+
+varying vec2 wp;
+
+float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float noise(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p) {
+	float v = 0.0; float a = 0.5;
+	for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
+	return v;
+}
+
+void vertex() {
+	wp = (UV - 0.5) * area;
+}
+
+void fragment() {
+	vec3 col = col_a.rgb;
+	float rough = 0.9;
+	vec3 emit = vec3(0.0);
+	if (mode == 0) {
+		float n = fbm(wp * 0.35);
+		col = mix(col_a.rgb, col_b.rgb, smoothstep(0.35, 0.7, n));
+		// Wind ripples.
+		float r = sin(wp.x * 2.2 + wp.y * 0.7 + fbm(wp * 0.6) * 5.0);
+		col *= 1.0 - 0.06 * smoothstep(0.6, 1.0, r);
+		// Damp patches.
+		float damp = smoothstep(0.62, 0.7, fbm(wp * 0.18 + 7.0));
+		col = mix(col, col_c.rgb, damp * 0.5);
+		rough = mix(0.95, 0.45, damp);
+		// Shell and pebble specks.
+		vec2 c = floor(wp * 3.0);
+		float s = step(0.985, hash(c)) * smoothstep(0.35, 0.1, length(fract(wp * 3.0) - 0.5));
+		col = mix(col, vec3(1.0, 0.86, 0.82), s);
+	} else if (mode == 1) {
+		// Staggered flagstones, 1.6 m x 1.1 m.
+		vec2 q = wp / vec2(1.6, 1.1);
+		q.x += 0.5 * mod(floor(q.y), 2.0);
+		vec2 f = fract(q);
+		vec2 id = floor(q);
+		float edge = min(min(f.x, 1.0 - f.x) * 1.6, min(f.y, 1.0 - f.y) * 1.1);
+		float seam = smoothstep(0.03, 0.07, edge);
+		vec3 stone = mix(col_a.rgb, col_b.rgb, hash(id)) * (0.92 + 0.12 * fbm(wp * 1.3));
+		col = mix(col_c.rgb * 0.8, stone, seam);
+		// Drifting sand piles in the corners of the stones and in swirls.
+		float drift = smoothstep(0.5, 0.68, fbm(wp * 0.25 + vec2(TIME * 0.01, 0.0)) + (1.0 - seam) * 0.2);
+		col = mix(col, col_c.rgb * 1.15, drift * 0.85);
+		rough = 0.92;
+	} else if (mode == 2) {
+		// Metal plates.
+		vec2 q = wp / 2.0;
+		vec2 f = fract(q);
+		vec2 id = floor(q);
+		float seam = smoothstep(0.0, 0.03, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+		col = mix(col_c.rgb, mix(col_a.rgb, col_b.rgb, hash(id) * 0.6), seam);
+		// Rivets in the plate corners.
+		vec2 rv = abs(f - 0.5);
+		float rivet = smoothstep(0.035, 0.02, length(rv - vec2(0.43)));
+		col += vec3(0.08) * rivet;
+		// Circuit traces: grid lines on a finer lattice, some cells only.
+		vec2 g = wp * 1.25;
+		vec2 gi = floor(g);
+		vec2 gf = fract(g);
+		float h = hash(gi);
+		float lx = step(0.5, h) * smoothstep(0.06, 0.02, abs(gf.y - 0.5));
+		float ly = step(h, 0.35) * smoothstep(0.06, 0.02, abs(gf.x - 0.5));
+		float trace = max(lx, ly);
+		float node = step(0.82, hash(gi + 4.0)) * smoothstep(0.14, 0.09, length(gf - 0.5));
+		// A pulse runs along the traces, out from the centre.
+		float pulse = 0.35 + 0.65 * smoothstep(0.7, 1.0, sin(length(wp) * 1.4 - TIME * 4.0));
+		float lit = max(trace * pulse, node);
+		col = mix(col, glow.rgb * 0.5, lit * 0.6);
+		emit = glow.rgb * lit * glow_energy * power;
+		rough = mix(0.45, 0.3, seam);
+		METALLIC = 0.55;
+	} else if (mode == 4) {
+		float n = fbm(wp * 1.7);
+		col = mix(col_a.rgb, col_b.rgb, n) * (0.85 + 0.3 * noise(wp * 22.0));
+		// Glitter in the grain.
+		float sp = step(0.985, hash(floor(wp * 30.0))) * (0.5 + 0.5 * sin(TIME * 3.0 + hash(floor(wp * 30.0)) * 40.0));
+		col += vec3(0.35) * sp;
+		// Painted bay lines every 3.6 m along x, south half and north half.
+		float bx = abs(fract(wp.x / 3.6) - 0.5) * 3.6;
+		float line = smoothstep(0.07, 0.04, abs(bx - 1.8)) * step(abs(wp.y + 3.0), 2.4);
+		float paint = line * (0.6 + 0.4 * noise(wp * 6.0));
+		col = mix(col, col_c.rgb, paint);
+		// A dashed centre lane from the gate.
+		float dash = smoothstep(0.08, 0.05, abs(wp.x)) * step(0.5, fract(wp.y * 0.6)) * step(1.5, wp.y);
+		col = mix(col, vec3(1.0, 0.85, 0.3), dash * 0.8);
+		emit = col_c.rgb * paint * 0.25 * glow_energy;
+		rough = 0.75;
+	} else if (mode == 5) {
+		// Rounded cobbles in staggered rows.
+		vec2 q = wp * vec2(1.6, 2.0);
+		q.x += step(1.0, mod(floor(q.y), 2.0)) * 0.5;
+		vec2 id = floor(q);
+		vec2 f = fract(q) - 0.5;
+		vec2 a = abs(f);
+		float d = length(max(a - vec2(0.3, 0.26), 0.0));
+		float stone = smoothstep(0.2, 0.13, d);
+		vec3 sc = mix(col_a.rgb, col_b.rgb, hash(id)) * (0.85 + 0.25 * fbm(wp * 3.0));
+		col = mix(col_c.rgb, sc, stone);
+		// Wet sheen: puddles that mirror the lantern glow.
+		float wet = smoothstep(0.55, 0.75, fbm(wp * 0.35 + 7.0));
+		col = mix(col, col * 0.7 + glow.rgb * 0.18, wet);
+		emit = glow.rgb * wet * 0.12 * glow_energy * (0.8 + 0.2 * sin(TIME * 1.5 + wp.x));
+		rough = mix(0.85, 0.2, wet);
+	} else {
+		float n = fbm(wp * 0.45);
+		col = mix(col_a.rgb, col_b.rgb, smoothstep(0.3, 0.75, n));
+		// Grass blades: fine streaky noise.
+		float blades = noise(vec2(wp.x * 14.0, wp.y * 3.0)) * noise(vec2(wp.x * 3.0, wp.y * 14.0));
+		col *= 0.9 + 0.25 * blades;
+		// Darker soil showing through.
+		float soil = smoothstep(0.66, 0.74, fbm(wp * 0.22 + 3.0));
+		col = mix(col, col_c.rgb, soil * 0.7);
+		// Clover and fallen petals.
+		vec2 c = floor(wp * 2.5);
+		vec2 f = fract(wp * 2.5) - 0.5;
+		float h = hash(c);
+		float petal = step(0.975, h) * smoothstep(0.2, 0.12, length(f));
+		col = mix(col, vec3(1.0, 0.72, 0.84), petal);
+		float clover = step(0.93, hash(c + 9.0)) * step(h, 0.975) * smoothstep(0.25, 0.15, length(f));
+		col = mix(col, col_b.rgb * 1.25, clover * 0.6);
+		rough = 0.95;
+	}
+	ALBEDO = col;
+	ROUGHNESS = rough;
+	EMISSION = emit;
+}

@@ -59,10 +59,14 @@ func state() -> Dictionary:
 		d["bonus_claimed"] = false
 		d["crate_free_used"] = false
 		d["crate_ad_used"] = false
-		d["crate_bonus"] = int(d.get("crate_bonus", 0))
+		# Bonus rolls are for today only: unused ones don't carry over.
+		d["crate_bonus"] = 0
+		d["crate_bonus_earned"] = 0
 		d["login_index"] = int(d.get("login_index", 0))
 		d["login_last_day"] = int(d.get("login_last_day", -1))
 		GameState.daily = d
+	if int(d.get("crate_bonus", 0)) > MAX_BONUS_ROLLS:  # older saves stacked them up
+		d["crate_bonus"] = MAX_BONUS_ROLLS
 	return d
 
 
@@ -143,7 +147,7 @@ func grant(r: Dictionary) -> String:
 			text = "a Gear Crate: %s%s" % [Gear.item(got["item"]).get("name", ""), " (new!)" if got["new"] else ""]
 		"star_token":
 			GameState.add_star_tokens(int(r.get("amount", 1)))
-			state()["crate_bonus"] = int(state().get("crate_bonus", 0)) + int(r.get("crate", 0))
+			add_bonus_rolls(int(r.get("crate", 0)))
 	if str(r.get("type", "")) != "gems":
 		GameState.add_gems(int(r.get("gems", 0)))
 	return text
@@ -306,6 +310,23 @@ func free_roll_available() -> bool:
 
 func bonus_rolls() -> int:
 	return int(state().get("crate_bonus", 0))
+
+
+## At most this many bonus rolls can be earned in a day (chests, quests,
+## Star Token rolls); they expire at the daily reset.
+const MAX_BONUS_ROLLS := 3
+
+
+## Adds bonus rolls up to today's cap. Returns how many were added.
+func add_bonus_rolls(n: int) -> int:
+	var d := state()
+	var earned := int(d.get("crate_bonus_earned", 0))
+	var add := clampi(n, 0, MAX_BONUS_ROLLS - earned)
+	d["crate_bonus_earned"] = earned + add
+	d["crate_bonus"] = bonus_rolls() + add
+	if add > 0:
+		changed.emit()
+	return add
 
 
 func ad_roll_available() -> bool:

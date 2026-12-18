@@ -169,7 +169,7 @@ func _build_crate() -> void:
 	col.add_child(make_label("Open it for Credits, a boost, Star Gems or (rarely) a Star Token.", &"", true))
 	var bonus := Daily.bonus_rolls()
 	if bonus > 0:
-		col.add_child(make_label("Bonus rolls waiting: %d" % bonus, &"MutedLabel", true))
+		col.add_child(make_label("Bonus rolls today: %d (max %d a day, they don't carry over)" % [bonus, Daily.MAX_BONUS_ROLLS], &"MutedLabel", true))
 	var open := Button.new()
 	open.name = "OpenCrate"
 	open.custom_minimum_size = Vector2(0, 110)

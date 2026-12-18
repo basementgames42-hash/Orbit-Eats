@@ -52,7 +52,17 @@ func _run() -> void:
 	check(not we.is_open(), "closed from Monday 00:00 UTC")
 	we.now_override = FRI + 604800
 	check(we.instance() == first + 1, "next Friday is a new weekend")
-	we.now_override = FRI + 3600
+	# Three maps take turns, one per weekend; find a Comet Carnival weekend.
+	var seen := {}
+	for k in 3:
+		we.now_override = FRI + 3600 + k * 604800
+		seen[we.planet_id()] = true
+	check(seen.size() == 3 and seen.has("drivein") and seen.has("nightmarket"), "three event maps take turns")
+	for k in 3:
+		we.now_override = FRI + 3600 + k * 604800
+		if we.planet_id() == "carnival":
+			break
+	var carn := we.now_override
 	check(we.available() and we.planet_id() == "carnival", "the Comet Carnival is available")
 	GameState.tutorial_done = false
 	check(not we.available(), "not before the tutorial is done")
@@ -77,7 +87,7 @@ func _run() -> void:
 	we.now_override = TUE
 	hud._update_weekend_button()
 	check(not btn.visible, "no button while the event is closed")
-	we.now_override = FRI + 3600
+	we.now_override = carn
 	moon.queue_free()
 	await get_tree().process_frame
 
@@ -88,7 +98,7 @@ func _run() -> void:
 	GameState.enter_event(we.planet_id(), we._state())
 	check(GameState.in_event() and GameState.current_planet == "carnival", "inside the carnival")
 	check(BalanceDB.current_planet_id == "carnival", "the carnival's config is loaded")
-	check(GameState.credits == 40, "the carnival starts with its own ₡40")
+	check(GameState.credits == 30, "the carnival starts with its own ₡30")
 	check(GameState.is_unlocked("grill") and GameState.is_unlocked("soda"), "its free stations are open")
 	GameState.add_credits(100)
 	check(GameState.lifetime_credits == lifetime, "event Credits don't count toward Star Tokens")
@@ -96,7 +106,7 @@ func _run() -> void:
 	var d := GameState.to_dict()
 	check(str(d["current_planet"]) == "moon" and int(d["credits"]) == 5000, "a save inside records the home planet and its Credits")
 	check(not (d["planets"] as Dictionary).has("carnival"), "the event isn't saved as a planet")
-	check(int(d["weekend"]["credits"]) == 140 and (d["weekend"]["planet"]["unlocked"] as Array).has("grill"), "the event's Credits and unlocks are saved in weekend")
+	check(int(d["weekend"]["credits"]) == 130 and (d["weekend"]["planet"]["unlocked"] as Array).has("grill"), "the event's Credits and unlocks are saved in weekend")
 
 	GameState.leave_event()
 	check(not GameState.in_event() and GameState.current_planet == "moon", "back home")
@@ -105,14 +115,14 @@ func _run() -> void:
 	check(BalanceDB.current_planet_id == "moon", "the Moon's config is back")
 
 	GameState.enter_event(we.planet_id(), we._state())
-	check(GameState.credits == 140 and GameState.is_unlocked("grill"), "coming back restores the carnival's ₡140")
+	check(GameState.credits == 130 and GameState.is_unlocked("grill"), "coming back restores the carnival's ₡130")
 	GameState.add_credits(60)
 	# A restart while inside lands back home with everything kept.
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(GameState.to_dict()))
 	GameState.from_dict(saved)
 	check(GameState.current_planet == "moon" and not GameState.in_event() and GameState.credits == 5000, "loading a save made inside starts at home")
 	GameState.enter_event(we.planet_id(), we._state())
-	check(GameState.credits == 200, "the carnival's ₡200 survived the save")
+	check(GameState.credits == 190, "the carnival's ₡190 survived the save")
 
 	# --- Map scene ---
 	var carnival: Node3D = CARNIVAL.instantiate()
@@ -155,9 +165,9 @@ func _run() -> void:
 		GameState.unlock_entry(entry)
 	check(we.is_complete() and won[0] == 1, "buying the Grand Prize wins the event")
 	check(GameState.cosmetics.has("ringmaster_hat"), "the Ringmaster Hat is unlocked")
-	check(GameState.gems == gems + 20, "plus 20 Star Gems")
+	check(GameState.gems == gems + 25, "plus 25 Star Gems")
 	EventBus.planet_completed.emit("carnival")
-	check(won[0] == 1 and GameState.gems == gems + 20, "the prize is only given once")
+	check(won[0] == 1 and GameState.gems == gems + 25, "the prize is only given once")
 	var hat := Cosmetics.accessory("top_hat")
 	check(hat != null, "the Ringmaster Hat has a model")
 	if hat:
@@ -167,7 +177,7 @@ func _run() -> void:
 	GameState.leave_event()
 
 	# --- A new weekend starts fresh ---
-	we.now_override = FRI + 604800 + 3600
+	we.now_override = carn + 604800
 	check(not we.is_complete() and we.progress() == 0.0, "next weekend's diner starts over")
-	check(int(we._state()["credits"]) == 40, "with fresh starting Credits")
+	check(int(we._state()["credits"]) == 30, "with fresh starting Credits")
 	check(GameState.cosmetics.has("ringmaster_hat"), "the hat is kept for good")

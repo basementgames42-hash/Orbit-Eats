@@ -13,6 +13,10 @@ const MODULES := {
 	"ice_floor": preload("res://scripts/twists/ice_floor.gd"),
 	"low_gravity": preload("res://scripts/twists/low_gravity.gd"),
 	"heat_tiles": preload("res://scripts/twists/heat_tiles.gd"),
+	"tides": preload("res://scripts/twists/tide_twist.gd"),
+	"sandstorm": preload("res://scripts/twists/sandstorm_twist.gd"),
+	"power_outage": preload("res://scripts/twists/outage_twist.gd"),
+	"foraging": preload("res://scripts/twists/forage_twist.gd"),
 }
 
 var modules: Dictionary = {}  # twist_id -> TwistModule

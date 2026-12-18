@@ -16,11 +16,9 @@
 [ext_resource type="Script" path="res://scripts/planets/rush_manager.gd" id="17"]
 [ext_resource type="Script" path="res://scripts/planets/space_backdrop.gd" id="space_backdrop"]
 
-[ext_resource type="Script" path="res://scripts/planets/glass_walls.gd" id="glass_walls"]
-[ext_resource type="Script" path="res://scripts/planets/floor_tiles.gd" id="floor_tiles"]
-[ext_resource type="Script" path="res://scripts/planets/zone_floor.gd" id="zone_floor"]
-[ext_resource type="Script" path="res://scripts/planets/planet_decor.gd" id="planet_decor"]
 [ext_resource type="Script" path="res://scripts/planets/rocket.gd" id="rocket"]
+[ext_resource type="Script" path="res://scripts/planets/themes/coral_theme.gd" id="theme"]
+[ext_resource type="Script" path="res://scripts/planets/tide_water.gd" id="twist_world"]
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.04, 0.12, 0.18, 1)
@@ -114,8 +112,8 @@ environment = SubResource("env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.819152, 0.469846, -0.32899, 0, 0.573576, 0.819152, 0.573576, -0.67101, 0.469846, 0, 10, 0)
-light_color = Color(1, 0.86, 0.74, 1)
-light_energy = 1.1
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 1.35
 shadow_enabled = true
 shadow_blur = 1.5
 directional_shadow_max_distance = 40.0
@@ -123,16 +121,15 @@ directional_shadow_max_distance = 40.0
 [node name="Floor" type="StaticBody3D" parent="." groups=["navmesh_source"]]
 collision_mask = 0
 
-[node name="Tiles" type="Node3D" parent="Floor"]
-script = ExtResource("floor_tiles")
-style = "coral"
-
-[node name="Zones" type="Node3D" parent="Floor"]
-script = ExtResource("zone_floor")
-
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("floor_shape")
+
+[node name="Theme" type="Node3D" parent="."]
+script = ExtResource("theme")
+
+[node name="Tide" type="Node3D" parent="."]
+script = ExtResource("twist_world")
 
 [node name="Outside" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4.05, 3)
@@ -144,12 +141,7 @@ script = ExtResource("space_backdrop")
 camera_path = NodePath("../CameraRig/Camera3D")
 previous_position = Vector3(14, -13, -50)
 
-[node name="Decor" type="Node3D" parent="."]
-script = ExtResource("planet_decor")
-
 [node name="Walls" type="Node3D" parent="." groups=["navmesh_source"]]
-script = ExtResource("glass_walls")
-glass_tint = Color(0.6, 0.9, 1.0, 1)
 
 [node name="North" type="StaticBody3D" parent="Walls"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -8.2)
@@ -228,7 +220,7 @@ asset = "airlock"
 face_forward = false
 
 [node name="ChargingBay" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, 0, -5.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.2, 0, -3.7)
 script = ExtResource("9")
 
 [node name="Pad" type="MeshInstance3D" parent="ChargingBay"]
@@ -237,7 +229,7 @@ mesh = SubResource("pad_mesh")
 surface_material_override/0 = SubResource("mat_teal")
 
 [node name="RocketPad" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0, -5.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 0, -2.4)
 script = ExtResource("rocket")
 
 [node name="Pad" type="Node3D" parent="RocketPad"]
@@ -256,30 +248,30 @@ face_forward = false
 [node name="Stations" type="Node3D" parent="." groups=["navmesh_source"]]
 
 [node name="Station1" parent="Stations" instance=ExtResource("2")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -9.2, 0, -1.5)
+transform = Transform3D(-0.892288, 0, -0.451466, 0, 1, 0, 0.451466, 0, -0.892288, -6.4, 0, -6.1)
 station_id = "kelp_grill"
 upgrade_pad_side = 1
 
 [node name="Station3" parent="Stations" instance=ExtResource("2")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -9.2, 0, 2.5)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.2, 0, -7)
 station_id = "sushi_bar"
 upgrade_pad_side = 1
 
 [node name="Station5" parent="Stations" instance=ExtResource("2")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -9.2, 0, 5.5)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -9, 0, -0.6)
 station_id = "reef_combo"
 upgrade_pad_side = 1
 
 [node name="Station2" parent="Stations" instance=ExtResource("2")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 9.2, 0, -1.5)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.2, 0, -7)
 station_id = "tea_tank"
 
 [node name="Station4" parent="Stations" instance=ExtResource("2")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 9.2, 0, 2.5)
+transform = Transform3D(-0.893106, 0, 0.449846, 0, 1, 0, -0.449846, 0, -0.893106, 6.4, 0, -6.1)
 station_id = "chip_fryer"
 
 [node name="Counter" parent="." groups=["navmesh_source"] instance=ExtResource("3")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3)
 wait_spots_path = NodePath("../WaitSpots")
 dining_path = NodePath("../Dining")
 trash_offset = Vector3(3.4, 0, 1)
@@ -289,90 +281,90 @@ script = ExtResource("11")
 route_path = NodePath("../DiningRoute")
 
 [node name="Table1" parent="Dining" instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 3)
 
 [node name="Table2" parent="Dining" instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 3)
 table_id = "table_2"
 
 [node name="Table3" parent="Dining" instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, -3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 5.4)
 table_id = "table_3"
 
 [node name="Table4" parent="Dining" instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 0, -5.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 5.4)
 table_id = "table_4"
 
 [node name="Table5" parent="Dining" instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0, -5.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 6.4)
 table_id = "table_5"
 
 [node name="Table6" parent="Dining" instance=ExtResource("12")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 6.4)
 table_id = "table_6"
 
 [node name="DiningRoute" type="Node3D" parent="."]
 
 [node name="Lane0" type="Marker3D" parent="DiningRoute"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, 3.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0, 4.6)
 
 [node name="Lane1" type="Marker3D" parent="DiningRoute"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0, -1.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0, 1.6)
 
 [node name="UnlockPads" type="Node3D" parent="."]
 
 [node name="Pad_tea_tank" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, -1.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0, -5.6)
 unlock_id = "tea_tank"
 
 [node name="Pad_waiter_bot" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, 0, -3.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.2, 0, -3.7)
 unlock_id = "waiter_bot"
 
 [node name="Pad_tides_1" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.0, 0, 3.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 0.4)
 unlock_id = "tides_1"
 
 [node name="Pad_pack_1" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0, -5.6)
 unlock_id = "pack_1"
 
 [node name="Pad_pack_covers" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0, 0, 6.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, 0.4)
 unlock_id = "pack_covers"
 
 [node name="Pad_reef_combo" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 5.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0, -0.6)
 unlock_id = "reef_combo"
 
 [node name="Pad_pack_final" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, -5.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 5.4)
 unlock_id = "pack_final"
 
 [node name="Pad_fuel_1" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0, -3.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 0, -0.4)
 unlock_id = "fuel_1"
 
 [node name="Pad_fuel_2" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0, -3.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 0, -0.4)
 unlock_id = "fuel_2"
 
 [node name="Pad_fuel_3" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0, -3.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 0, -0.4)
 unlock_id = "fuel_3"
 
 [node name="Pad_cook_bot" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.2, 0, -7.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.2, 0, -3.7)
 unlock_id = "cook_bot"
 radius = 0.7
 glow_color = Color(0.180392, 0.768627, 0.713726, 1)
 
 [node name="Pad_chip_fryer" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.0, 0, 2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 0, -5)
 unlock_id = "chip_fryer"
 
 [node name="KitchenLight" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 3.2, 2.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, -5)
 light_color = Color(0.8, 1, 1, 1)
 light_energy = 1.6
 omni_range = 9.0
@@ -416,7 +408,7 @@ spawn_point_path = NodePath("../SpawnPoint")
 entry_point_path = NodePath("../EntryPoint")
 
 [node name="Captain" parent="." instance=ExtResource("1")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0, 2.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("5")

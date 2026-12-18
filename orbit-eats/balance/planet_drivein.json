@@ -1,0 +1,246 @@
+{
+  "planet_id": "drivein",
+  "display_name": "Starlight Drive-In",
+  "sign_text": "STARLIGHT DRIVE-IN",
+  "sign_color": "#3DDCCB",
+  "event": true,
+  "music": "moon",
+  "next_planet_name": "",
+  "next_planet": "",
+  "complete_goal": "Drive-In complete! Prize won",
+  "finale_name": "the Grand Prize",
+  "twists": {
+    "new": null,
+    "returning": null
+  },
+  "intro_line": "Welcome to the Starlight Drive-In! The snack bar is across the lot from the ticket booth, so plan your runs. Finish before the weekend ends to win the Carhop Cap.",
+  "hot_food": {
+    "warmth_time": 30,
+    "warm_bonus": 0.25,
+    "cold_multiplier": 1,
+    "hint": "Serve it hot for a bonus!"
+  },
+  "spawn_interval": {
+    "start": 4.5,
+    "end": 1.9
+  },
+  "offline": {
+    "income_ratio": 0,
+    "cap_hours": 0
+  },
+  "products": [
+    {
+      "id": "space_burger",
+      "name": "Double-Feature Burger",
+      "price": 6,
+      "hot": true
+    },
+    {
+      "id": "cosmic_soda",
+      "name": "Starlight Shake",
+      "price": 4,
+      "hot": false
+    },
+    {
+      "id": "moon_fries",
+      "name": "Popcorn Fries",
+      "price": 5,
+      "hot": true
+    }
+  ],
+  "stations": [
+    {
+      "id": "grill",
+      "name": "Burger Grill",
+      "product": "space_burger",
+      "time": 2.5,
+      "unlock_cost": 0,
+      "upgrade_base_cost": 100,
+      "capacity": 6
+    },
+    {
+      "id": "soda",
+      "name": "Shake Machine",
+      "product": "cosmic_soda",
+      "time": 2,
+      "unlock_cost": 150,
+      "capacity": 6
+    },
+    {
+      "id": "fryer",
+      "name": "Popcorn Fryer",
+      "product": "moon_fries",
+      "time": 3.5,
+      "unlock_cost": 900,
+      "capacity": 6
+    }
+  ],
+  "penalties_after": "tables_1",
+  "penalties": {
+    "steal_seconds": 45,
+    "walkout_penalty": 0.15
+  },
+  "station_upgrades_after": "soda",
+  "station_level_cost_multiplier": 0.04,
+  "customers": [
+    {
+      "id": "blorp",
+      "trait": "Patient. Small tips.",
+      "lore": "Blorps are 98% jelly and 2% optimism. They will wait for a burger until the heat death of the universe, then tip you a shiny pebble.",
+      "weight": 5,
+      "name": "Blorp",
+      "items": [
+        1,
+        3
+      ],
+      "orders": "any",
+      "patience": 32,
+      "tip": [
+        0,
+        0.1
+      ],
+      "unlock_after": null
+    },
+    {
+      "id": "zipper",
+      "trait": "Impatient. Big tip if served in under 8 s.",
+      "lore": "Zippers run on static electricity and spite. Keep one waiting and it will vibrate clean out of its sneakers.",
+      "weight": 3,
+      "name": "Zipper",
+      "items": [
+        1,
+        2
+      ],
+      "orders": "any",
+      "patience": 12,
+      "tip": [
+        0.5,
+        0.5
+      ],
+      "fast_serve_time": 8,
+      "unlock_after": "cashier_bot"
+    },
+    {
+      "id": "vip",
+      "trait": "Rare and golden. Orders 2–3 items.",
+      "lore": "Nobody knows what VIP aliens do for a living. They glow gold, tip like royalty and always ask for extra napkins.",
+      "weight": 0.8,
+      "name": "VIP",
+      "items": [
+        2,
+        3
+      ],
+      "orders": "any",
+      "patience": 20,
+      "tip": [
+        0,
+        0
+      ],
+      "ad_tip_multiplier": 3,
+      "unlock_after": "tables_1"
+    }
+  ],
+  "seating": {
+    "bonus": 0.2,
+    "eat_time": 6,
+    "table_order_chance": 0.35,
+    "table_patience_multiplier": 2.2
+  },
+  "staff": [
+    {
+      "id": "cook_bot",
+      "name": "Cook-bot",
+      "hire_cost": 500,
+      "station": "grill",
+      "boost": 2,
+      "low_pile_fraction": 0.5
+    },
+    {
+      "id": "waiter_bot",
+      "name": "Waiter-bot",
+      "hire_cost": 800,
+      "speed": 3,
+      "carry": 2
+    },
+    {
+      "id": "cashier_bot",
+      "name": "Cashier-bot",
+      "hire_cost": 600
+    }
+  ],
+  "side_unlocks": [
+    {
+      "id": "cook_bot",
+      "name": "Cook-bot",
+      "cost": 900,
+      "after": "waiter_bot",
+      "toast": "Cook-bot hired!"
+    }
+  ],
+  "unlock_order": [
+    {
+      "id": "grill",
+      "name": "Burger Grill",
+      "cost": 0,
+      "grants": [
+        "grill",
+        "counter"
+      ]
+    },
+    {
+      "id": "soda",
+      "name": "Shake Machine",
+      "cost": 0
+    },
+    {
+      "id": "cashier_bot",
+      "name": "Cashier-bot",
+      "cost": 100,
+      "goal": "Hire a Cashier-bot",
+      "toast": "Cashier-bot hired! It serves the counter for you."
+    },
+    {
+      "id": "tables_1",
+      "name": "Tables 1–2",
+      "goal": "Unlock Tables 1–2",
+      "cost": 600,
+      "grants": [
+        "table_1",
+        "table_2"
+      ]
+    },
+    {
+      "id": "fryer",
+      "name": "Popcorn Fryer",
+      "cost": 1200
+    },
+    {
+      "id": "waiter_bot",
+      "name": "Waiter-bot",
+      "cost": 1700,
+      "goal": "Hire a Waiter-bot",
+      "toast": "Waiter-bot hired! It serves customers and takes table orders."
+    },
+    {
+      "id": "tables_2",
+      "name": "Tables 3–4",
+      "goal": "Unlock Tables 3–4",
+      "cost": 2900,
+      "grants": [
+        "table_3",
+        "table_4"
+      ]
+    },
+    {
+      "id": "grand_prize",
+      "name": "Grand Prize",
+      "cost": 6000,
+      "goal": "Win the Grand Prize",
+      "toast": "You won the Grand Prize!",
+      "completes_planet": true,
+      "pad": true,
+      "showcase": "PrizeBooth",
+      "pad_hint": "The Grand Prize is on sale! Stand on the gold circle by the Prize Booth to win it."
+    }
+  ]
+}
