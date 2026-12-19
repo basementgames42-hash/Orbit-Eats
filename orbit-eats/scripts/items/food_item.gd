@@ -71,7 +71,10 @@ func pulse_steam(seconds: float = 2.5) -> void:
 
 ## Snapshot used for payment ("served warm?").
 func serve_state() -> Dictionary:
-	return {"warm": is_warm()}
+	var s := {"warm": is_warm()}
+	if has_meta("sparkle"):  # Prism Peak: caught in a prism beam
+		s["sparkle"] = true
+	return s
 
 
 func _build_steam() -> void:
@@ -156,6 +159,11 @@ func release() -> void:
 
 func _on_pool_release() -> void:
 	set_process(false)
+	if has_meta("sparkle"):
+		remove_meta("sparkle")
+		var fx := get_node_or_null("Sparkle")
+		if fx:
+			fx.queue_free()
 	warmth_paused = false
 	if _tween:
 		_tween.kill()

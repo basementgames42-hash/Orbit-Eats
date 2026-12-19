@@ -16,6 +16,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_back;
 uniform vec4 color : source_color = vec4(1.0, 0.96, 0.88, 0.35);
 uniform vec2 size = vec2(1.6, 1.2);
+uniform float corner = 0.3;
 float rounded_box(vec2 p, vec2 b, float r) {
 	vec2 q = abs(p) - b + r;
 	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
@@ -23,7 +24,7 @@ float rounded_box(vec2 p, vec2 b, float r) {
 void fragment() {
 	// A faint fill with a crisp thin rim and soft rounded corners.
 	vec2 p = (UV - 0.5) * size;
-	float d = rounded_box(p, size * 0.5 - 0.08, 0.3);
+	float d = rounded_box(p, size * 0.5 - 0.08, min(corner, min(size.x, size.y) * 0.5 - 0.08));
 	float aa = max(fwidth(d), 0.002);
 	float inside = 1.0 - smoothstep(-aa, aa, d);
 	float rim = (1.0 - smoothstep(0.0, aa * 1.5, abs(d + 0.035) - 0.022)) * inside;
@@ -45,6 +46,17 @@ func _ready() -> void:
 
 
 ## Rebuild the floor marker after the collision shape was changed in code.
+## Rounder corners (a big value makes a circle).
+func set_marker_corner(r: float) -> void:
+	if _marker_mat:
+		_marker_mat.set_shader_parameter("corner", r)
+
+
+func set_marker_visible(on: bool) -> void:
+	if _marker:
+		_marker.visible = on
+
+
 func rebuild_marker() -> void:
 	if _marker:
 		_marker.queue_free()

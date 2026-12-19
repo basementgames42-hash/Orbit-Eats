@@ -30,7 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BAL = os.path.join(ROOT, "balance")
 SCN = os.path.join(ROOT, "scenes", "planets")
 OD = collections.OrderedDict
-HANDMADE = {"coral", "dune", "volt", "fungi"}
+HANDMADE = {"coral", "dune", "volt", "fungi", "gear", "candy", "bayou", "prism", "nebula", "horizon"}
 
 # Magma Market's lane layout (known to keep stations and the counter clear),
 # and its mirror image.

@@ -28,6 +28,7 @@ var _thief: Node3D = null
 var _thief_sack: Node3D = null
 var _thief_tween: Tween
 var _thief_from: Vector3
+var _hide_empty_marker := false
 
 
 func _ready() -> void:
@@ -41,6 +42,9 @@ func _ready() -> void:
 		box.size = zone_size
 		shape_node.shape = box
 		zone.rebuild_marker()
+		# Table piles: a soft round marker, only while there's cash to grab.
+		zone.set_marker_corner(9.0)
+		_hide_empty_marker = true
 	zone.carrier_entered.connect(_try_collect)
 	zone.carrier_tick.connect(_try_collect)
 	# Uncollected cash survives closing the game.
@@ -127,6 +131,8 @@ func _remember() -> void:
 # --- Theft -------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	if _hide_empty_marker:
+		zone.set_marker_visible(total > 0)
 	if total <= 0:
 		return
 	var cfg: Dictionary = BalanceDB.get_global("cash", {})

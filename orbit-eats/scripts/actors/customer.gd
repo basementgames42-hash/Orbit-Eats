@@ -16,6 +16,7 @@ enum State { IDLE, WALK_IN, OUTSIDE, QUEUE, ORDERING, TO_SEAT, EATING, LEAVING, 
 const SCENE_PATH := "res://scenes/actors/customer.tscn"
 
 @onready var visual_root: Node3D = $Visual
+var _arrive_tween: Tween
 @onready var bubble: Node3D = $Bubble
 @onready var bubble_bg: MeshInstance3D = $Bubble/Background
 @onready var bubble_item_root: Node3D = $Bubble/Item
@@ -85,6 +86,71 @@ func start(p_species_id: String, p_order: Array[String], spawn_pos: Vector3, p_e
 	_orders_at_table = false
 	claimed_by = null
 	state = State.WALK_IN
+	_arrive_fx()
+
+
+## A tidy entrance: a soft poof and a springy pop-in instead of just
+## appearing. On sky planets (cloud docks) they drift down out of the sky.
+func _arrive_fx() -> void:
+	if _arrive_tween:
+		_arrive_tween.kill()
+	scale = Vector3.ONE * 0.05
+	_arrive_tween = create_tween().set_parallel(true)
+	_arrive_tween.tween_property(self, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if BalanceDB.get_planet_value("sky_deck", {}).has("docks"):
+		var land := global_position
+		global_position = land + Vector3(0, 2.6, 0)
+		_arrive_tween.tween_property(self, "global_position:y", land.y, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_poof(global_position)
+
+
+## Shrink away with a poof when leaving (instead of vanishing).
+func _depart_fx(done: Callable) -> void:
+	if _arrive_tween:
+		_arrive_tween.kill()
+	_poof(global_position)
+	_arrive_tween = create_tween()
+	_arrive_tween.tween_property(self, "scale", Vector3.ONE * 0.05, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	_arrive_tween.tween_callback(func() -> void:
+		scale = Vector3.ONE
+		done.call())
+
+
+func _poof(at: Vector3) -> void:
+	var host := get_parent()
+	if host == null or not is_inside_tree():
+		return
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.9
+	p.amount = 10
+	p.lifetime = 0.55
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.3
+	p.direction = Vector3.UP
+	p.spread = 80.0
+	p.initial_velocity_min = 0.6
+	p.initial_velocity_max = 1.4
+	p.gravity = Vector3.ZERO
+	p.damping_min = 2.0
+	p.damping_max = 3.0
+	var sm := SphereMesh.new()
+	sm.radius = 0.16
+	sm.height = 0.32
+	sm.radial_segments = 12
+	sm.rings = 6
+	sm.material = Palette.mat(Color(0.98, 0.96, 1.0), 0.15, 1.0)
+	p.mesh = sm
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 0.6))
+	curve.add_point(Vector2(0.3, 1.0))
+	curve.add_point(Vector2(1, 0))
+	p.scale_amount_curve = curve
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	host.add_child(p)
+	p.global_position = at + Vector3(0, 0.4, 0)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
 
 
 func _show_species() -> void:
@@ -156,7 +222,7 @@ func leave(happy: bool, via: Array[Vector3] = []) -> void:
 		"♥" if happy else "☹", Palette.DINER_RED if happy else Palette.CHROME, 140)
 	_walk(exit_pos, func() -> void:
 		state = State.IDLE
-		despawned.emit(self), via)
+		_depart_fx(func() -> void: despawned.emit(self)), via)
 
 
 ## Take the order to a table (seat already reserved), eat, then pay there.
@@ -457,6 +523,9 @@ func _on_pool_release() -> void:
 	claimed_by = null
 	_orders_at_table = false
 	visual_root.scale = Vector3.ONE
+	if _arrive_tween:
+		_arrive_tween.kill()
+	scale = Vector3.ONE
 	group = []
 	_table = null
 	_seat = -1

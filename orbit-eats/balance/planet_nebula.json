@@ -5,190 +5,31 @@
   "sign_color": "#FF8FC0",
   "next_planet_name": "Event Horizon",
   "next_planet": "horizon",
-  "intro_line": "Nebula Night: swirling star currents drift through the diner and carry you off course. Anchor Plates still a lane.",
+  "intro_line": "Nebula Night: Meteors rain down on the deck. Get out of the red circles! Each one leaves stardust worth credits.",
   "twists": {
-    "new": "star_currents",
+    "new": "meteors",
     "returning": "hot_food"
   },
-  "star_currents": {
-    "name": "Star Currents",
-    "rule": "Glowing star currents drift you along. Anchor Plates still a lane.",
-    "hint": "Go with the flow, or wait it out!",
-    "effect": "push",
-    "push_speed": 2.8,
-    "shout": "Wheee!",
-    "warning_hint": "Go with the flow, or wait it out!",
-    "contact_hint": "Wheee! Anchor Plates settle a lane for good: look for them in Upgrades.",
-    "cool_time": 6.0,
-    "warming_time": 2.0,
-    "hot_time": 3.5,
-    "wave_step": 0.35,
-    "look": {
-      "style": "glitter",
-      "calm": "#3C1F5C",
-      "active": "#7B2CBF",
-      "accent": "#FFC8DD",
-      "cover": "#5C677D",
-      "flow": [
-        1,
-        1
-      ]
-    },
-    "lanes": [
-      {
-        "id": "lane_1",
-        "pipe": "star_currents_1",
-        "phase": 0.0,
-        "cells": [
-          [
-            2,
-            0
-          ],
-          [
-            2,
-            1
-          ],
-          [
-            2,
-            2
-          ],
-          [
-            2,
-            3
-          ],
-          [
-            2,
-            4
-          ],
-          [
-            2,
-            5
-          ],
-          [
-            2,
-            6
-          ],
-          [
-            2,
-            7
-          ]
-        ],
-        "dir": [
-          1,
-          0
-        ]
-      },
-      {
-        "id": "lane_2",
-        "pipe": "star_currents_2",
-        "phase": 5.5,
-        "cells": [
-          [
-            7,
-            0
-          ],
-          [
-            7,
-            1
-          ],
-          [
-            7,
-            2
-          ],
-          [
-            7,
-            3
-          ],
-          [
-            7,
-            4
-          ],
-          [
-            7,
-            5
-          ],
-          [
-            7,
-            6
-          ],
-          [
-            7,
-            7
-          ]
-        ],
-        "dir": [
-          -1,
-          0
-        ]
-      },
-      {
-        "id": "lane_3",
-        "pipe": "star_currents_3",
-        "phase": 2.5,
-        "cells": [
-          [
-            3,
-            3
-          ],
-          [
-            4,
-            3
-          ],
-          [
-            5,
-            3
-          ],
-          [
-            6,
-            3
-          ]
-        ],
-        "dir": [
-          0,
-          1
-        ]
-      },
-      {
-        "id": "lane_4",
-        "pipe": "star_currents_4",
-        "phase": 8.0,
-        "cells": [
-          [
-            8,
-            5
-          ],
-          [
-            9,
-            5
-          ]
-        ],
-        "dir": [
-          0,
-          -1
-        ]
-      }
-    ]
-  },
   "hot_food": {
-    "warmth_time": 14.0,
+    "warmth_time": 14,
     "warm_bonus": 0.25,
-    "cold_multiplier": 1.0,
+    "cold_multiplier": 1,
     "hint": "Serve it hot for a bonus!"
   },
   "spawn_interval": {
-    "start": 4.0,
+    "start": 4,
     "end": 1.5
   },
   "offline": {
     "income_ratio": 0.3,
-    "cap_hours": 4.0
+    "cap_hours": 4
   },
   "floor": {
     "a": "#2B2D52",
     "b": "#26284A",
     "grout": "#7B2CBF",
     "grout_strength": 0.4,
-    "sparkle": 1.0
+    "sparkle": 1
   },
   "look": {
     "sky": [
@@ -271,7 +112,7 @@
       "id": "nova_grill",
       "name": "Nova Grill",
       "product": "nova_burger",
-      "time": 4.0,
+      "time": 4,
       "unlock_cost": 0,
       "capacity": 6,
       "upgrade_base_cost": 1700000000
@@ -280,7 +121,7 @@
       "id": "stardust_tap",
       "name": "Stardust Tap",
       "product": "stardust_shake",
-      "time": 2.0,
+      "time": 2,
       "unlock_cost": 2600000000,
       "capacity": 6
     },
@@ -288,7 +129,7 @@
       "id": "comet_spit",
       "name": "Comet Spit",
       "product": "comet_kebab",
-      "time": 5.0,
+      "time": 5,
       "unlock_cost": 20000000000,
       "capacity": 6
     },
@@ -296,7 +137,7 @@
       "id": "galaxy_oven",
       "name": "Galaxy Oven",
       "product": "galaxy_donut",
-      "time": 5.0,
+      "time": 5,
       "unlock_cost": 39000000000,
       "capacity": 6
     },
@@ -304,7 +145,7 @@
       "id": "cosmos_combo",
       "name": "Cosmos Combo Bar",
       "product": "cosmos_feast",
-      "time": 2.0,
+      "time": 2,
       "unlock_cost": 92000000000,
       "capacity": 6,
       "inputs": [
@@ -330,7 +171,7 @@
       "orders": "any",
       "patience": 35,
       "tip": [
-        0.0,
+        0,
         0.1
       ],
       "unlock_after": null
@@ -368,10 +209,10 @@
       "orders": "any",
       "patience": 12,
       "tip": [
-        1.0,
-        1.0
+        1,
+        1
       ],
-      "fast_serve_time": 6.0,
+      "fast_serve_time": 6,
       "unlock_after": "galaxy_oven"
     },
     {
@@ -387,18 +228,18 @@
       "orders": "combo_plus",
       "patience": 30,
       "tip": [
-        0.0,
-        0.0
+        0,
+        0
       ],
-      "ad_tip_multiplier": 3.0,
+      "ad_tip_multiplier": 3,
       "unlock_after": "cosmos_combo"
     }
   ],
   "seating": {
     "bonus": 0.2,
-    "eat_time": 6.0,
+    "eat_time": 6,
     "table_order_chance": 0.35,
-    "table_patience_multiplier": 2.0
+    "table_patience_multiplier": 2
   },
   "staff": [
     {
@@ -406,14 +247,14 @@
       "name": "Cook-bot",
       "hire_cost": 8400000000,
       "station": "nova_grill",
-      "boost": 2.0,
+      "boost": 2,
       "low_pile_fraction": 0.5
     },
     {
       "id": "waiter_bot",
       "name": "Waiter-bot",
       "hire_cost": 13000000000,
-      "speed": 3.0,
+      "speed": 3,
       "carry": 2
     },
     {
@@ -425,7 +266,7 @@
       "id": "busser_bot",
       "name": "Busser-bot",
       "hire_cost": 42000000000,
-      "speed": 3.0
+      "speed": 3
     }
   ],
   "side_unlocks": [
@@ -478,11 +319,11 @@
       ]
     },
     {
-      "id": "star_currents_1",
-      "name": "Anchor Plate 1",
+      "id": "meteors_1",
+      "name": "Kitchen Shield",
       "cost": 31000000000,
-      "goal": "Lay Anchor Plate 1",
-      "toast": "Anchor Plate in! That lane is settled for good."
+      "goal": "Put up the Kitchen Shield",
+      "toast": "Shield dome up! No meteors over the kitchen."
     },
     {
       "id": "galaxy_oven",
@@ -491,7 +332,7 @@
     },
     {
       "id": "pack_final",
-      "name": "Tables 3–6, Busser-bot, Anchor Plate 4",
+      "name": "Tables 3–6, Busser-bot, Meteor Radar",
       "goal": "Unlock the dining pack",
       "cost": 58000000000,
       "grants": [
@@ -500,17 +341,17 @@
         "table_5",
         "table_6",
         "busser_bot",
-        "star_currents_4"
+        "meteors_4"
       ]
     },
     {
       "id": "pack_covers",
-      "name": "Anchor Plates 2–3 + Cashier-bot",
-      "goal": "Lay Anchor Plates 2–3",
+      "name": "Shields 2–3 + Cashier-bot",
+      "goal": "Shields 2–3",
       "cost": 89000000000,
       "grants": [
-        "star_currents_2",
-        "star_currents_3",
+        "meteors_2",
+        "meteors_3",
         "cashier_bot"
       ]
     },
@@ -632,5 +473,58 @@
         "extra": "crown"
       }
     }
+  },
+  "meteors": {
+    "name": "Meteor Showers",
+    "rule": "Meteors rain down on the deck. Get out of the red circles! Each one leaves stardust worth credits.",
+    "hint": "Dodge the red circles!",
+    "shout": "Bonk!",
+    "shout_color": "#FF6B6B",
+    "sfx": "thud",
+    "contact_hint": "Bonk! A meteor knocks food off your tray. Grab the stardust! Shield domes are in Upgrades.",
+    "every": 22,
+    "count": 4,
+    "warn": 1.4,
+    "radius": 1.1,
+    "stun": 0.9,
+    "dust_value": 0.5,
+    "dust_life": 14,
+    "area": [
+      -9,
+      -7,
+      9,
+      7
+    ],
+    "zones": [
+      {
+        "rect": [
+          -10,
+          -8,
+          -5,
+          2
+        ],
+        "unlock": "meteors_1"
+      },
+      {
+        "rect": [
+          -5,
+          -8,
+          2.5,
+          -4.5
+        ],
+        "unlock": "meteors_2"
+      },
+      {
+        "rect": [
+          -3.5,
+          1.5,
+          3.5,
+          8
+        ],
+        "unlock": "meteors_3"
+      }
+    ],
+    "radar": "meteors_4",
+    "radar_warn": 2.4
   }
 }

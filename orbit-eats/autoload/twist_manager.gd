@@ -17,6 +17,12 @@ const MODULES := {
 	"sandstorm": preload("res://scripts/twists/sandstorm_twist.gd"),
 	"power_outage": preload("res://scripts/twists/outage_twist.gd"),
 	"foraging": preload("res://scripts/twists/forage_twist.gd"),
+	"conveyors": preload("res://scripts/twists/conveyor_twist.gd"),
+	"jelly_pads": preload("res://scripts/twists/jelly_twist.gd"),
+	"frogs": preload("res://scripts/twists/frog_twist.gd"),
+	"prism": preload("res://scripts/twists/prism_twist.gd"),
+	"meteors": preload("res://scripts/twists/meteor_twist.gd"),
+	"wormholes": preload("res://scripts/twists/wormhole_twist.gd"),
 }
 
 var modules: Dictionary = {}  # twist_id -> TwistModule

@@ -173,6 +173,16 @@ static func station(id: String, spec: Dictionary) -> Node3D:
 			root.add_child(box(Vector3(0.9, 0.03, 0.45), accent, Vector3(0, 0.99, 0), 1.0))
 			root.add_child(cyl(0.07, 0.7, base.darkened(0.2), Vector3(-0.5, 1.3, 0.35)))
 			root.add_child(cyl(0.07, 0.7, base.darkened(0.2), Vector3(0.5, 1.3, 0.35)))
+		"cloud_oven":
+			# A rounded oven with a little smooth cloud puffing from its chimney.
+			root.add_child(box(Vector3(1.1, 0.62, 0.72), base.darkened(0.1), Vector3(0, 1.25, 0.12)))
+			root.add_child(box(Vector3(0.72, 0.32, 0.04), accent, Vector3(0, 1.24, -0.25), 1.2))
+			root.add_child(cyl(0.1, 0.28, base.darkened(0.3), Vector3(0.38, 1.7, 0.25)))
+			for c: Array in [[Vector3(0.38, 1.98, 0.25), 0.17], [Vector3(0.24, 2.03, 0.25), 0.13], [Vector3(0.52, 2.02, 0.22), 0.12], [Vector3(0.4, 2.13, 0.27), 0.11]]:
+				var puff := ball(float(c[1]), Color("#FBF8FF"), c[0], 0.85, 0.25)
+				(puff.mesh as SphereMesh).radial_segments = 18
+				(puff.mesh as SphereMesh).rings = 9
+				root.add_child(puff)
 		"oven":
 			root.add_child(box(Vector3(1.1, 0.7, 0.75), base.darkened(0.15), Vector3(0, 1.3, 0.1)))
 			root.add_child(box(Vector3(0.7, 0.35, 0.04), accent, Vector3(0, 1.28, -0.27), 1.2))

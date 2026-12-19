@@ -1065,5 +1065,3 @@ func penalties_active() -> bool:
 		return false
 	var gate := str(BalanceDB.get_planet_value("penalties_after", ""))
 	return gate.is_empty() or is_unlocked(gate)
-
-

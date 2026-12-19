@@ -55,6 +55,9 @@ func _ready() -> void:
 		await _planet("gas", "gas")
 	if _want("lava"):
 		await _planet("lava", "lava")
+	for p in PLANETS:
+		if only.has("arrive_" + p):
+			await _arrive(p)
 	for p: String in _extra_planets():
 		if only.has(p):
 			await _planet(p, p)
@@ -153,6 +156,19 @@ func _planet(planet: String, shot: String, wide: bool = false) -> void:
 		cam.look_at(Vector3(0, 0, -1))
 		await _seconds(0.3)
 	await _capture(shot)
+
+
+## Frames of customers arriving (--only=arrive_<planet>): arrive_<planet>_<n>.png.
+func _arrive(planet: String) -> void:
+	_setup_state(planet)
+	await _load(planet)
+	await _seconds(2.0)
+	var spawner: CustomerSpawner = scene.get_node("CustomerSpawner")
+	spawner.set_process(false)
+	spawner.spawn_customer()
+	for n in 10:
+		await _seconds(0.35)
+		await _capture("arrive_%s_%d" % [planet, n])
 
 
 ## Close-ups of a planet's stations (--only=stalls_<planet>): stall_<planet>_<n>.png.

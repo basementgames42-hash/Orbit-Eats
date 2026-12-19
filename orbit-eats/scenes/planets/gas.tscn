@@ -144,6 +144,9 @@ spawn_point_path = NodePath("../DockWest/Spawn")
 entry_point_path = NodePath("../DockWest/Entry")
 has_trash_bin = false
 
+[node name="CashPile" parent="CounterWest"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0, -0.9)
+
 [node name="CounterEast" parent="." groups=["navmesh_source"] instance=ExtResource("3")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 10.2, 0.0, -3.4)
 wait_spots_path = NodePath("../WaitSpotsEast")

@@ -22,6 +22,7 @@
     "slowmo_seconds": 0.8,
     "practice": { "text": "Walk into the glowing Jump Pad to float across!", "target": "JumpPads/LaneW_B", "reach_distance": 1.6, "seconds": 15.0 }
   },
+  "looks": { "station": { "oven": { "top": "cloud_oven", "base": "#E9E3FF", "accent": "#FF8FAB" } } },
   "sky_deck": {
     "platforms": [
       { "id": "main", "rect": [-6.5, 1.0, 6.5, 10.5] },
@@ -53,7 +54,7 @@
     { "id": "nebula_floss", "name": "Nebula Floss", "price": 70, "hot": false }
   ],
   "stations": [
-    { "id": "oven", "name": "Cloud Oven", "model": "cloud_oven", "product": "puff_pizza", "time": 4.0, "unlock_cost": 0, "upgrade_base_cost": 1600, "capacity": 6 },
+    { "id": "oven", "name": "Cloud Oven", "model": "toy_oven", "product": "puff_pizza", "time": 4.0, "unlock_cost": 0, "upgrade_base_cost": 1600, "capacity": 6 },
     { "id": "vapour", "name": "Vapour Tap", "model": "vapour_tap", "product": "fizzy_fog", "time": 2.0, "unlock_cost": 2500, "capacity": 6 },
     { "id": "star_fryer", "name": "Star Fryer", "model": "star_fryer", "product": "comet_wings", "time": 4.0, "unlock_cost": 18000, "capacity": 6 },
     { "id": "spinner", "name": "Cotton Spinner", "model": "cotton_spinner", "product": "nebula_floss", "time": 3.0, "unlock_cost": 35000, "capacity": 6 }

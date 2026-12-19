@@ -7,6 +7,12 @@ shader_type spatial;
 //   3 moss and grass with clover and fallen petals (Fungi Grove)
 //   4 night asphalt with glittery grain and painted parking bays (Starlight Drive-In)
 //   5 wet cobblestones catching lantern light (Nebula Night Market)
+//   6 factory diamond-plate steel with oil stains (Gearworks)
+//   7 frosted candy checkerboard with sprinkles (Sugar Moon)
+//   8 weathered swamp planks with moss in the cracks (Gloop Bayou)
+//   9 faceted crystal tiles with rainbow glints (Prism Peak)
+//  10 dark observatory deck with a glowing star chart (Nebula Night)
+//  11 black-glass station floor with warped light rings (Event Horizon)
 render_mode cull_back;
 
 uniform int mode = 0;
@@ -127,6 +133,101 @@ void fragment() {
 		col = mix(col, col * 0.7 + glow.rgb * 0.18, wet);
 		emit = glow.rgb * wet * 0.12 * glow_energy * (0.8 + 0.2 * sin(TIME * 1.5 + wp.x));
 		rough = mix(0.85, 0.2, wet);
+	} else if (mode == 6) {
+		vec2 q = wp / 2.5;
+		vec2 f = fract(q);
+		float seam = smoothstep(0.0, 0.025, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+		// Diamond-plate bumps.
+		vec2 d = fract(wp * 2.2) - 0.5;
+		vec2 dr = vec2(d.x + d.y, d.x - d.y) * 0.707;
+		float bump = smoothstep(0.1, 0.04, abs(dr.x) * 0.6 + abs(dr.y) * 2.2 - 0.02) * step(0.5, fract((floor(wp.x * 2.2) + floor(wp.y * 2.2)) * 0.5));
+		col = mix(col_a.rgb, col_b.rgb, fbm(wp * 0.6)) * (0.92 + 0.12 * bump);
+		col = mix(col_c.rgb * 0.5, col, seam);
+		float oil = smoothstep(0.62, 0.72, fbm(wp * 0.3 + 2.0));
+		col = mix(col, col * 0.45, oil * 0.6);
+		rough = mix(0.45, 0.2, oil);
+		METALLIC = 0.6;
+	} else if (mode == 7) {
+		vec2 c = floor(wp / 1.6);
+		float chk = mod(c.x + c.y, 2.0);
+		col = mix(col_a.rgb, col_b.rgb, chk);
+		// Frosting drips along the tile edges.
+		vec2 f = fract(wp / 1.6);
+		float edge = smoothstep(0.06, 0.0, min(f.y, 1.0 - f.y) - 0.04 * sin(wp.x * 6.0));
+		col = mix(col, vec3(1.0, 0.97, 0.98), edge * 0.7);
+		// Sprinkles.
+		vec2 sc = floor(wp * 4.0);
+		vec2 sf = fract(wp * 4.0) - 0.5;
+		float h = hash(sc);
+		float ang = h * 6.283;
+		vec2 r = vec2(cos(ang) * sf.x + sin(ang) * sf.y, -sin(ang) * sf.x + cos(ang) * sf.y);
+		float spr = step(0.86, h) * smoothstep(0.05, 0.02, abs(r.y)) * step(abs(r.x), 0.18);
+		vec3 sprc = mix(mix(vec3(1.0, 0.35, 0.55), vec3(0.4, 0.8, 1.0), step(0.93, h)), vec3(1.0, 0.85, 0.3), step(0.965, h));
+		col = mix(col, sprc, spr);
+		rough = 0.5;
+	} else if (mode == 8) {
+		float plank = floor(wp.x / 0.9);
+		float off = hash(vec2(plank, 3.0)) * 4.0;
+		float along = fract((wp.y + off) / 3.2);
+		float gap = smoothstep(0.0, 0.04, min(fract(wp.x / 0.9), 1.0 - fract(wp.x / 0.9))) * smoothstep(0.0, 0.01, min(along, 1.0 - along));
+		vec3 wood = mix(col_a.rgb, col_b.rgb, hash(vec2(plank, 1.0)));
+		wood *= 0.85 + 0.2 * noise(vec2(wp.x * 6.0, wp.y * 0.6 + plank));
+		col = mix(col_c.rgb, wood, gap);
+		float moss = smoothstep(0.55, 0.75, fbm(wp * 0.5 + 9.0)) * (1.0 - gap * 0.6);
+		col = mix(col, vec3(0.35, 0.5, 0.2), moss * 0.7);
+		rough = 0.9;
+	} else if (mode == 9) {
+		// Voronoi-ish facets.
+		vec2 g = wp * 0.7;
+		vec2 gi = floor(g);
+		vec2 gf = fract(g);
+		float md = 8.0;
+		float md2 = 8.0;
+		vec2 mid = vec2(0.0);
+		for (int y = -1; y <= 1; y++) {
+			for (int x = -1; x <= 1; x++) {
+				vec2 o = vec2(float(x), float(y));
+				vec2 pnt = o + vec2(hash(gi + o), hash(gi + o + 7.0));
+				float dd = length(gf - pnt);
+				if (dd < md) { md2 = md; md = dd; mid = gi + o; } else if (dd < md2) { md2 = dd; }
+			}
+		}
+		float edge = smoothstep(0.0, 0.06, md2 - md);
+		float hh = hash(mid);
+		col = mix(col_a.rgb, col_b.rgb, hh);
+		vec3 rainbow = 0.5 + 0.5 * cos(6.283 * (hh + vec3(0.0, 0.33, 0.67)) + TIME * 0.5);
+		col = mix(col, rainbow, 0.18);
+		col = mix(col_c.rgb, col, edge);
+		emit = rainbow * (1.0 - edge) * 0.4 * glow_energy;
+		rough = 0.15;
+		METALLIC = 0.2;
+	} else if (mode == 10) {
+		vec2 q = wp / 2.0;
+		vec2 f = fract(q);
+		float seam = smoothstep(0.0, 0.02, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+		col = mix(col_c.rgb, mix(col_a.rgb, col_b.rgb, hash(floor(q)) * 0.5), seam);
+		// Star chart: dots, a few joined by faint lines, and a big circle.
+		vec2 sc = floor(wp * 1.5);
+		vec2 sf = fract(wp * 1.5) - 0.5;
+		float star = step(0.9, hash(sc)) * smoothstep(0.08, 0.02, length(sf));
+		float ringd = abs(length(wp - vec2(0.0, -1.0)) - 6.5);
+		float circle = smoothstep(0.04, 0.0, ringd) + smoothstep(0.03, 0.0, abs(length(wp - vec2(0.0, -1.0)) - 4.0)) * 0.6;
+		float lit = max(star, circle * 0.7);
+		col = mix(col, glow.rgb, lit * 0.5);
+		emit = glow.rgb * lit * glow_energy * (0.7 + 0.3 * sin(TIME * 2.0 + hash(sc) * 20.0));
+		rough = 0.5;
+	} else if (mode == 11) {
+		float r = length(wp - vec2(14.0, -1.0));
+		// Warped rings pulled toward the black hole (east).
+		float rings = smoothstep(0.05, 0.0, abs(fract(r * 0.5 - TIME * 0.15) - 0.5));
+		vec2 q = wp / 1.8;
+		vec2 f = fract(q);
+		float seam = smoothstep(0.0, 0.02, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+		col = mix(col_c.rgb, mix(col_a.rgb, col_b.rgb, hash(floor(q)) * 0.4), seam);
+		col = mix(col, glow.rgb, rings * 0.35);
+		emit = glow.rgb * rings * 0.5 * glow_energy;
+		rough = 0.12;
+		METALLIC = 0.4;
 	} else {
 		float n = fbm(wp * 0.45);
 		col = mix(col_a.rgb, col_b.rgb, smoothstep(0.3, 0.75, n));

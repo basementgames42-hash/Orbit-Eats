@@ -135,6 +135,25 @@ func _produce() -> void:
 		GameState.discover_recipe(product_id)
 
 
+## Gloop Bayou: a frog grabs the top item off the pile. Returns its product id ("" if none).
+func steal_item() -> String:
+	if pile.is_empty():
+		return ""
+	var item: FoodItem = pile.pop_back()
+	var pid := item.product_id
+	item.release()
+	return pid
+
+
+## The frog was caught: the item goes back on the pile (if there is room).
+func give_back_item() -> void:
+	if pile.size() >= int(_cfg.get("capacity", 6)):
+		return
+	var item := FoodItem.spawn(product_id, pile_root)
+	pile.append(item)
+	item.pop_in(_pile_slot(pile.size() - 1))
+
+
 ## Food sits in a neat 3 x 2 grid on the station top, then a second layer,
 ## instead of two tall wobbly towers.
 func _pile_slot(index: int) -> Vector3:

@@ -5,170 +5,31 @@
   "sign_color": "#A2D2FF",
   "next_planet_name": "Nebula Night",
   "next_planet": "nebula",
-  "intro_line": "Prism Peak: crystal speedways light up and zoom you along. Fast, but easy to overshoot! Crystal Rails smooth a lane.",
+  "intro_line": "Prism Peak: Rainbow beams sweep from the giant crystal. Food you carry through a beam sparkles and sells for more.",
   "twists": {
-    "new": "speedways",
+    "new": "prism",
     "returning": "hot_food"
   },
-  "speedways": {
-    "name": "Crystal Speedways",
-    "rule": "Lit-up speedways zoom you along at nearly double speed. Mind the counter!",
-    "hint": "Ride the light, then brake!",
-    "effect": "boost",
-    "boost": 1.9,
-    "shout": "Zoom!",
-    "warning_hint": "Ride the light, then brake!",
-    "contact_hint": "Zoom! Crystal Rails settle a lane for good: look for them in Upgrades.",
-    "cool_time": 5.0,
-    "warming_time": 1.5,
-    "hot_time": 5.0,
-    "wave_step": 0.35,
-    "look": {
-      "style": "glitter",
-      "calm": "#BDE0FE",
-      "active": "#A2D2FF",
-      "accent": "#FFFFFF",
-      "cover": "#CDB4DB"
-    },
-    "lanes": [
-      {
-        "id": "lane_1",
-        "pipe": "speedways_1",
-        "phase": 0.0,
-        "cells": [
-          [
-            7,
-            0
-          ],
-          [
-            7,
-            1
-          ],
-          [
-            7,
-            2
-          ],
-          [
-            7,
-            3
-          ],
-          [
-            7,
-            4
-          ],
-          [
-            7,
-            5
-          ],
-          [
-            7,
-            6
-          ],
-          [
-            7,
-            7
-          ]
-        ]
-      },
-      {
-        "id": "lane_2",
-        "pipe": "speedways_2",
-        "phase": 5.5,
-        "cells": [
-          [
-            2,
-            0
-          ],
-          [
-            2,
-            1
-          ],
-          [
-            2,
-            2
-          ],
-          [
-            2,
-            3
-          ],
-          [
-            2,
-            4
-          ],
-          [
-            2,
-            5
-          ],
-          [
-            2,
-            6
-          ],
-          [
-            2,
-            7
-          ]
-        ]
-      },
-      {
-        "id": "lane_3",
-        "pipe": "speedways_3",
-        "phase": 2.5,
-        "cells": [
-          [
-            3,
-            3
-          ],
-          [
-            4,
-            3
-          ],
-          [
-            5,
-            3
-          ],
-          [
-            6,
-            3
-          ]
-        ]
-      },
-      {
-        "id": "lane_4",
-        "pipe": "speedways_4",
-        "phase": 8.0,
-        "cells": [
-          [
-            1,
-            5
-          ],
-          [
-            0,
-            5
-          ]
-        ]
-      }
-    ]
-  },
   "hot_food": {
-    "warmth_time": 14.0,
+    "warmth_time": 14,
     "warm_bonus": 0.25,
-    "cold_multiplier": 1.0,
+    "cold_multiplier": 1,
     "hint": "Serve it hot for a bonus!"
   },
   "spawn_interval": {
-    "start": 4.0,
+    "start": 4,
     "end": 1.5
   },
   "offline": {
     "income_ratio": 0.3,
-    "cap_hours": 4.0
+    "cap_hours": 4
   },
   "floor": {
     "a": "#E8E8F4",
     "b": "#DCDCEF",
     "grout": "#A2D2FF",
     "grout_strength": 0.4,
-    "sparkle": 1.0
+    "sparkle": 1
   },
   "look": {
     "sky": [
@@ -252,7 +113,7 @@
       "id": "prism_grill",
       "name": "Prism Grill",
       "product": "prism_burger",
-      "time": 4.0,
+      "time": 4,
       "unlock_cost": 0,
       "capacity": 6,
       "upgrade_base_cost": 420000000
@@ -261,7 +122,7 @@
       "id": "soda_spring",
       "name": "Crystal Spring",
       "product": "crystal_soda",
-      "time": 2.0,
+      "time": 2,
       "unlock_cost": 660000000,
       "capacity": 6
     },
@@ -269,7 +130,7 @@
       "id": "geode_oven",
       "name": "Geode Oven",
       "product": "geode_pie",
-      "time": 5.0,
+      "time": 5,
       "unlock_cost": 4900000000,
       "capacity": 6
     },
@@ -277,7 +138,7 @@
       "id": "gem_dome",
       "name": "Gem Dome",
       "product": "gem_drops",
-      "time": 5.0,
+      "time": 5,
       "unlock_cost": 9800000000,
       "capacity": 6
     },
@@ -285,7 +146,7 @@
       "id": "prism_combo",
       "name": "Prism Combo Bar",
       "product": "prism_platter",
-      "time": 2.0,
+      "time": 2,
       "unlock_cost": 23000000000,
       "capacity": 6,
       "inputs": [
@@ -311,7 +172,7 @@
       "orders": "any",
       "patience": 35,
       "tip": [
-        0.0,
+        0,
         0.1
       ],
       "unlock_after": null
@@ -349,10 +210,10 @@
       "orders": "any",
       "patience": 12,
       "tip": [
-        1.0,
-        1.0
+        1,
+        1
       ],
-      "fast_serve_time": 6.0,
+      "fast_serve_time": 6,
       "unlock_after": "gem_dome"
     },
     {
@@ -368,18 +229,18 @@
       "orders": "combo_plus",
       "patience": 30,
       "tip": [
-        0.0,
-        0.0
+        0,
+        0
       ],
-      "ad_tip_multiplier": 3.0,
+      "ad_tip_multiplier": 3,
       "unlock_after": "prism_combo"
     }
   ],
   "seating": {
     "bonus": 0.2,
-    "eat_time": 6.0,
+    "eat_time": 6,
     "table_order_chance": 0.35,
-    "table_patience_multiplier": 2.0
+    "table_patience_multiplier": 2
   },
   "staff": [
     {
@@ -387,14 +248,14 @@
       "name": "Cook-bot",
       "hire_cost": 2100000000,
       "station": "prism_grill",
-      "boost": 2.0,
+      "boost": 2,
       "low_pile_fraction": 0.5
     },
     {
       "id": "waiter_bot",
       "name": "Waiter-bot",
       "hire_cost": 3400000000,
-      "speed": 3.0,
+      "speed": 3,
       "carry": 2
     },
     {
@@ -406,7 +267,7 @@
       "id": "busser_bot",
       "name": "Busser-bot",
       "hire_cost": 10000000000,
-      "speed": 3.0
+      "speed": 3
     }
   ],
   "side_unlocks": [
@@ -459,11 +320,11 @@
       ]
     },
     {
-      "id": "speedways_1",
-      "name": "Crystal Rail 1",
+      "id": "prism_1",
+      "name": "Second Beam",
       "cost": 7900000000,
-      "goal": "Lay Crystal Rail 1",
-      "toast": "Crystal Rail in! That lane is settled for good."
+      "goal": "Split a second beam",
+      "toast": "A second beam! More chances to sparkle."
     },
     {
       "id": "gem_dome",
@@ -472,7 +333,7 @@
     },
     {
       "id": "pack_final",
-      "name": "Tables 3–6, Busser-bot, Crystal Rail 4",
+      "name": "Tables 3–6, Busser-bot, Slow Sweep",
       "goal": "Unlock the dining pack",
       "cost": 14000000000,
       "grants": [
@@ -481,17 +342,17 @@
         "table_5",
         "table_6",
         "busser_bot",
-        "speedways_4"
+        "prism_4"
       ]
     },
     {
       "id": "pack_covers",
-      "name": "Crystal Rails 2–3 + Cashier-bot",
-      "goal": "Lay Crystal Rails 2–3",
+      "name": "Wider + Third Beam, Cashier-bot",
+      "goal": "Wider",
       "cost": 22000000000,
       "grants": [
-        "speedways_2",
-        "speedways_3",
+        "prism_2",
+        "prism_3",
         "cashier_bot"
       ]
     },
@@ -611,6 +472,40 @@
         "belly": "#FFC8DD",
         "eyes": 2,
         "extra": "crown"
+      }
+    }
+  },
+  "prism": {
+    "name": "Prism Beams",
+    "rule": "Rainbow beams sweep from the giant crystal. Food you carry through a beam sparkles and sells for more.",
+    "hint": "Catch the rainbow!",
+    "shout": "Sparkle!",
+    "shout_color": "#A2D2FF",
+    "sfx": "coin",
+    "contact_hint": "Sparkle! Food caught in a beam sells for 50% more. More beams are in Upgrades.",
+    "sparkle_text": "Sparkly!",
+    "crystal": [
+      0,
+      -2.2,
+      1.1
+    ],
+    "beams": 1,
+    "width": 0.16,
+    "speed": 0.55,
+    "bonus": 0.5,
+    "upgrades": {
+      "prism_1": {
+        "beams": 1
+      },
+      "prism_2": {
+        "width": 0.08
+      },
+      "prism_3": {
+        "beams": 1
+      },
+      "prism_4": {
+        "width": 0.06,
+        "speed": -0.15
       }
     }
   }

@@ -5,163 +5,24 @@
   "sign_color": "#FF8FAB",
   "next_planet_name": "Gloop Bayou",
   "next_planet": "bayou",
-  "intro_line": "Sugar Moon: caramel floods the lanes and sticks to your boots. Gumdrop Paths keep a lane clear.",
+  "intro_line": "Sugar Moon: A chocolate river splits the diner. Cross at the bridges, or step on a jelly pad to boing over.",
   "twists": {
-    "new": "caramel",
+    "new": "jelly_pads",
     "returning": "hot_food"
   },
-  "caramel": {
-    "name": "Caramel Floods",
-    "rule": "Warm caramel floods the lanes and slows you right down. Gumdrop Paths keep a lane clear.",
-    "hint": "Don't get stuck in the caramel!",
-    "effect": "slow",
-    "slow": 0.38,
-    "shout": "Squelch!",
-    "warning_hint": "Don't get stuck in the caramel!",
-    "contact_hint": "Squelch! Gumdrop Paths settle a lane for good: look for them in Upgrades.",
-    "cool_time": 6.0,
-    "warming_time": 2.0,
-    "hot_time": 3.5,
-    "wave_step": 0.35,
-    "look": {
-      "style": "bubbles",
-      "calm": "#F6BD60",
-      "active": "#B5651D",
-      "accent": "#FFE8C2",
-      "cover": "#FF8FAB"
-    },
-    "lanes": [
-      {
-        "id": "lane_1",
-        "pipe": "caramel_1",
-        "phase": 0.0,
-        "cells": [
-          [
-            7,
-            0
-          ],
-          [
-            7,
-            1
-          ],
-          [
-            7,
-            2
-          ],
-          [
-            7,
-            3
-          ],
-          [
-            7,
-            4
-          ],
-          [
-            7,
-            5
-          ],
-          [
-            7,
-            6
-          ],
-          [
-            7,
-            7
-          ]
-        ]
-      },
-      {
-        "id": "lane_2",
-        "pipe": "caramel_2",
-        "phase": 5.5,
-        "cells": [
-          [
-            2,
-            0
-          ],
-          [
-            2,
-            1
-          ],
-          [
-            2,
-            2
-          ],
-          [
-            2,
-            3
-          ],
-          [
-            2,
-            4
-          ],
-          [
-            2,
-            5
-          ],
-          [
-            2,
-            6
-          ],
-          [
-            2,
-            7
-          ]
-        ]
-      },
-      {
-        "id": "lane_3",
-        "pipe": "caramel_3",
-        "phase": 2.5,
-        "cells": [
-          [
-            3,
-            3
-          ],
-          [
-            4,
-            3
-          ],
-          [
-            5,
-            3
-          ],
-          [
-            6,
-            3
-          ]
-        ]
-      },
-      {
-        "id": "lane_4",
-        "pipe": "caramel_4",
-        "phase": 8.0,
-        "cells": [
-          [
-            1,
-            5
-          ],
-          [
-            0,
-            5
-          ]
-        ]
-      }
-    ]
-  },
   "hot_food": {
-    "warmth_time": 14.0,
+    "warmth_time": 14,
     "warm_bonus": 0.25,
-    "cold_multiplier": 1.0,
+    "cold_multiplier": 1,
     "hint": "Serve it hot for a bonus!"
   },
   "spawn_interval": {
-    "start": 4.0,
+    "start": 4,
     "end": 1.5
   },
   "offline": {
     "income_ratio": 0.3,
-    "cap_hours": 4.0
+    "cap_hours": 4
   },
   "floor": {
     "a": "#FFE5EC",
@@ -252,7 +113,7 @@
       "id": "gummy_grill",
       "name": "Gummy Grill",
       "product": "gummy_burger",
-      "time": 4.0,
+      "time": 4,
       "unlock_cost": 0,
       "capacity": 6,
       "upgrade_base_cost": 26000000
@@ -261,7 +122,7 @@
       "id": "float_fountain",
       "name": "Float Fountain",
       "product": "fizz_float",
-      "time": 2.0,
+      "time": 2,
       "unlock_cost": 41000000,
       "capacity": 6
     },
@@ -269,7 +130,7 @@
       "id": "taffy_puller",
       "name": "Taffy Puller",
       "product": "taffy_twist",
-      "time": 5.0,
+      "time": 5,
       "unlock_cost": 310000000,
       "capacity": 6
     },
@@ -277,7 +138,7 @@
       "id": "cone_dome",
       "name": "Cone Dome",
       "product": "sprinkle_cone",
-      "time": 5.0,
+      "time": 5,
       "unlock_cost": 610000000,
       "capacity": 6
     },
@@ -285,7 +146,7 @@
       "id": "sugar_combo",
       "name": "Sugar Combo Bar",
       "product": "sugar_feast",
-      "time": 2.0,
+      "time": 2,
       "unlock_cost": 1400000000,
       "capacity": 6,
       "inputs": [
@@ -311,7 +172,7 @@
       "orders": "any",
       "patience": 35,
       "tip": [
-        0.0,
+        0,
         0.1
       ],
       "unlock_after": null
@@ -349,10 +210,10 @@
       "orders": "any",
       "patience": 12,
       "tip": [
-        1.0,
-        1.0
+        1,
+        1
       ],
-      "fast_serve_time": 6.0,
+      "fast_serve_time": 6,
       "unlock_after": "cone_dome"
     },
     {
@@ -368,18 +229,18 @@
       "orders": "combo_plus",
       "patience": 30,
       "tip": [
-        0.0,
-        0.0
+        0,
+        0
       ],
-      "ad_tip_multiplier": 3.0,
+      "ad_tip_multiplier": 3,
       "unlock_after": "sugar_combo"
     }
   ],
   "seating": {
     "bonus": 0.2,
-    "eat_time": 6.0,
+    "eat_time": 6,
     "table_order_chance": 0.35,
-    "table_patience_multiplier": 2.0
+    "table_patience_multiplier": 2
   },
   "staff": [
     {
@@ -387,14 +248,14 @@
       "name": "Cook-bot",
       "hire_cost": 130000000,
       "station": "gummy_grill",
-      "boost": 2.0,
+      "boost": 2,
       "low_pile_fraction": 0.5
     },
     {
       "id": "waiter_bot",
       "name": "Waiter-bot",
       "hire_cost": 210000000,
-      "speed": 3.0,
+      "speed": 3,
       "carry": 2
     },
     {
@@ -406,7 +267,7 @@
       "id": "busser_bot",
       "name": "Busser-bot",
       "hire_cost": 660000000,
-      "speed": 3.0
+      "speed": 3
     }
   ],
   "side_unlocks": [
@@ -459,11 +320,11 @@
       ]
     },
     {
-      "id": "caramel_1",
-      "name": "Gumdrop Path 1",
+      "id": "jelly_pads_1",
+      "name": "Jelly Pads 2",
       "cost": 490000000,
-      "goal": "Lay Gumdrop Path 1",
-      "toast": "Gumdrop Path in! That lane is settled for good."
+      "goal": "Add more jelly pads",
+      "toast": "Jelly pads in! Boing over the river."
     },
     {
       "id": "cone_dome",
@@ -472,7 +333,7 @@
     },
     {
       "id": "pack_final",
-      "name": "Tables 3–6, Busser-bot, Gumdrop Path 4",
+      "name": "Tables 3–6, Busser-bot, Jelly Pads 5",
       "goal": "Unlock the dining pack",
       "cost": 900000000,
       "grants": [
@@ -481,17 +342,17 @@
         "table_5",
         "table_6",
         "busser_bot",
-        "caramel_4"
+        "jelly_pads_4"
       ]
     },
     {
       "id": "pack_covers",
-      "name": "Gumdrop Paths 2–3 + Cashier-bot",
-      "goal": "Lay Gumdrop Paths 2–3",
+      "name": "Jelly Pads 3–4 + Cashier-bot",
+      "goal": "Jelly Pads 3–4",
       "cost": 1400000000,
       "grants": [
-        "caramel_2",
-        "caramel_3",
+        "jelly_pads_2",
+        "jelly_pads_3",
         "cashier_bot"
       ]
     },
@@ -613,5 +474,79 @@
         "extra": "crown"
       }
     }
+  },
+  "jelly_pads": {
+    "name": "Jelly Pads",
+    "rule": "A chocolate river splits the diner. Cross at the bridges, or step on a jelly pad to boing over.",
+    "hint": "Boing over the river!",
+    "shout": "Boing!",
+    "shout_color": "#FF5D8F",
+    "sfx": "jump",
+    "contact_hint": "Boing! Jelly pads fling you over the river. More pads are in Upgrades.",
+    "river": [
+      -1.7,
+      1.8,
+      8.4
+    ],
+    "flight": 0.65,
+    "height": 1.8,
+    "delay": 0.2,
+    "pairs": [
+      {
+        "a": [
+          0,
+          -3.6
+        ],
+        "b": [
+          0,
+          0.2
+        ],
+        "unlock": ""
+      },
+      {
+        "a": [
+          -2.4,
+          -3.6
+        ],
+        "b": [
+          -2.4,
+          0.2
+        ],
+        "unlock": "jelly_pads_1"
+      },
+      {
+        "a": [
+          2.4,
+          -3.6
+        ],
+        "b": [
+          2.4,
+          0.2
+        ],
+        "unlock": "jelly_pads_2"
+      },
+      {
+        "a": [
+          -6.4,
+          -3.6
+        ],
+        "b": [
+          -6.4,
+          0.2
+        ],
+        "unlock": "jelly_pads_3"
+      },
+      {
+        "a": [
+          6.4,
+          -3.6
+        ],
+        "b": [
+          6.4,
+          0.2
+        ],
+        "unlock": "jelly_pads_4"
+      }
+    ]
   }
 }

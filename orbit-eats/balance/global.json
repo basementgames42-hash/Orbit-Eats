@@ -110,12 +110,12 @@
       "sandstorm": { "name": "Sandstorms", "rule": "Storms shove you along and bury stations without an awning. Stand at a buried station to dig it out.", "hint": "Dig out buried stations!" },
       "power_outage": { "name": "Power Outages", "rule": "The power cuts out now and then and every station stops. Stand at a breaker to switch it back on.", "hint": "Hit the breaker!" },
       "foraging": { "name": "Foraging", "rule": "Golden truffles sprout around the grove. Pick one up and take it to a station: it cooks much faster for a while.", "hint": "Feed truffles to your stations!" },
-      "conveyors": { "name": "Conveyor Belts", "rule": "Running belts carry you along. Use them, or fit Belt Brakes to stop a lane.", "hint": "Ride the belt the right way!" },
-      "caramel": { "name": "Caramel Floods", "rule": "Warm caramel floods the lanes and slows you right down. Gumdrop Paths keep a lane clear.", "hint": "Don't get stuck in the caramel!" },
-      "goo": { "name": "Sticky Goo", "rule": "Bubbling goo glues your feet for a moment. Lily Pads cover a lane.", "hint": "Hop over when the goo settles!" },
-      "speedways": { "name": "Crystal Speedways", "rule": "Lit-up speedways zoom you along at nearly double speed. Mind the counter!", "hint": "Ride the light, then brake!" },
-      "star_currents": { "name": "Star Currents", "rule": "Glowing star currents drift you along. Anchor Plates still a lane.", "hint": "Go with the flow, or wait it out!" },
-      "time_slips": { "name": "Time Slips", "rule": "Time slips freeze you for a moment and shake an item loose. Stabilisers fix a lane.", "hint": "Step in after the ripple passes!" }
+      "conveyors": { "name": "Conveyor Loop", "rule": "A conveyor belt loops round the Big Engine and carries you along. Ride it the right way! Now and then it jams and runs backwards.", "hint": "Ride the belt the right way!" },
+      "jelly_pads": { "name": "Jelly Pads", "rule": "A chocolate river splits the diner. Cross at the bridges, or step on a jelly pad to boing over.", "hint": "Boing over the river!" },
+      "frogs": { "name": "Hungry Frogs", "rule": "Frogs hop out of the pond and steal food off your stations. Bump into a frog to get it back! Frog nets keep stations safe.", "hint": "Catch that frog!" },
+      "prism": { "name": "Prism Beams", "rule": "Rainbow beams sweep from the giant crystal. Food you carry through a beam sparkles and sells for more.", "hint": "Catch the rainbow!" },
+      "meteors": { "name": "Meteor Showers", "rule": "Meteors rain down on the deck. Get out of the red circles! Each one leaves stardust worth credits.", "hint": "Dodge the red circles!" },
+      "wormholes": { "name": "Wormholes", "rule": "Step into a wormhole and pop out of the one with the same colour. The pairs reshuffle now and then!", "hint": "Match the colours!" }
     }
   },
   "ads": {

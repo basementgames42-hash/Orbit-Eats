@@ -202,53 +202,94 @@ func _build_platform(rect: Rect2, index: int) -> void:
 	_build_edge_blockers(root, rect)
 
 
-## Puffy clouds under and around a deck.
+## Soft, puffy clouds hugging the deck from below: a ring of clouds just
+## outside each edge (their tops stay under the floor, so nothing pokes up
+## onto the deck or the stalls) and a big cloud bank underneath.
 func _add_clouds(root: Node3D, rect: Rect2, y: float, seed_offset: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242 + seed_offset
-	var step := 2.2
-	var perimeter: Array[Vector2] = []
+	var step := 1.7
+	var pts: Array = []  # [position on the edge, outward direction]
 	var x := rect.position.x
 	while x <= rect.end.x + 0.01:
-		perimeter.append(Vector2(x, rect.position.y))
-		perimeter.append(Vector2(x, rect.end.y))
+		pts.append([Vector2(x, rect.position.y), Vector2(0, -1)])
+		pts.append([Vector2(x, rect.end.y), Vector2(0, 1)])
 		x += step
 	var z := rect.position.y + step
 	while z < rect.end.y - 0.01:
-		perimeter.append(Vector2(rect.position.x, z))
-		perimeter.append(Vector2(rect.end.x, z))
+		pts.append([Vector2(rect.position.x, z), Vector2(-1, 0)])
+		pts.append([Vector2(rect.end.x, z), Vector2(1, 0)])
 		z += step
-	for p in perimeter:
-		var c := _cloud(rng.randf_range(0.9, 1.5))
-		c.position = Vector3(p.x + rng.randf_range(-0.4, 0.4), y - rng.randf_range(0.45, 0.8), p.y + rng.randf_range(-0.4, 0.4))
+	for e: Array in pts:
+		var s := rng.randf_range(0.85, 1.25)
+		var c := _cloud(s, rng)
+		var edge: Vector2 = e[0]
+		var out: Vector2 = e[1]
+		var along := Vector2(-out.y, out.x) * rng.randf_range(-0.4, 0.4)
+		var at := edge + out * rng.randf_range(0.35, 0.75) * s + along
+		# Top of the cloud sits ~0.25 under the deck surface.
+		c.position = Vector3(at.x, y - 0.25 - 0.55 * s - rng.randf_range(0.0, 0.25), at.y)
 		c.rotation.y = rng.randf() * TAU
 		root.add_child(c)
-	# A big soft cloud bank underneath.
-	var under := _cloud(1.0)
-	under.scale = Vector3(rect.size.x * 0.55, 1.4, rect.size.y * 0.55)
-	under.position = Vector3(rect.get_center().x, y - 1.3, rect.get_center().y)
+	var under := _cloud(1.0, rng)
+	under.scale = Vector3(rect.size.x * 0.42, 1.1, rect.size.y * 0.42)
+	under.position = Vector3(rect.get_center().x, y - 1.6, rect.get_center().y)
 	root.add_child(under)
 
 
-func _cloud(size: float) -> Node3D:
-	var art := ModelFactory.glb("cloud_puff")
-	if art:
-		art.scale = Vector3.ONE * size
-		return art
+const CLOUD_SHADER := """
+shader_type spatial;
+render_mode diffuse_lambert_wrap, specular_disabled;
+uniform vec4 top : source_color = vec4(1.0, 0.99, 1.0, 1.0);
+uniform vec4 bottom : source_color = vec4(0.86, 0.80, 0.97, 1.0);
+uniform vec4 rim : source_color = vec4(1.0, 0.92, 0.98, 1.0);
+varying float h;
+void vertex() {
+	// A slow, gentle drift so the clouds feel alive.
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX += NORMAL * 0.03 * sin(TIME * 0.8 + w.x * 1.3 + w.z * 0.9);
+	h = NORMAL.y;
+}
+void fragment() {
+	float t = smoothstep(-0.6, 0.8, h);
+	ALBEDO = mix(bottom.rgb, top.rgb, t);
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	EMISSION = rim.rgb * fres * 0.35 + ALBEDO * 0.18;
+	ROUGHNESS = 1.0;
+}
+"""
+static var _cloud_mat: ShaderMaterial
+static var _cloud_mesh: SphereMesh
+
+
+## One cloud: a few smooth, overlapping puffs (a bigger one in the middle).
+func _cloud(size: float, rng: RandomNumberGenerator = null) -> Node3D:
+	if _cloud_mat == null:
+		var sh := Shader.new()
+		sh.code = CLOUD_SHADER
+		_cloud_mat = ShaderMaterial.new()
+		_cloud_mat.shader = sh
+		_cloud_mesh = SphereMesh.new()
+		_cloud_mesh.radius = 0.5
+		_cloud_mesh.height = 1.0
+		_cloud_mesh.radial_segments = 20
+		_cloud_mesh.rings = 10
+	if rng == null:
+		rng = RandomNumberGenerator.new()
 	var root := Node3D.new()
-	var col := Color(0.97, 0.94, 1.0)
-	for o: Vector3 in [Vector3.ZERO, Vector3(0.5, -0.1, 0.2), Vector3(-0.45, -0.12, -0.15)]:
-		var s := SphereMesh.new()
-		s.radius = 0.6 * size
-		s.height = 0.9 * size
-		s.radial_segments = 10
-		s.rings = 5
+	root.name = "Cloud"
+	var puffs := [[Vector3(0, 0.05, 0), 1.25], [Vector3(0.62, -0.12, 0.12), 0.9], [Vector3(-0.6, -0.1, -0.1), 0.95],
+		[Vector3(0.15, -0.15, 0.5), 0.8], [Vector3(-0.2, -0.18, -0.48), 0.75]]
+	for pf: Array in puffs:
 		var mi := MeshInstance3D.new()
-		mi.mesh = s
-		mi.material_override = Palette.mat(col)
-		mi.position = o * size
+		mi.mesh = _cloud_mesh
+		mi.material_override = _cloud_mat
+		var r: float = float(pf[1]) * rng.randf_range(0.9, 1.1)
+		mi.scale = Vector3(r, r * 0.78, r)
+		mi.position = pf[0]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
+	root.scale = Vector3.ONE * size
 	return root
 
 
