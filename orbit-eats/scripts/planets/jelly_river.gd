@@ -20,7 +20,10 @@ float noise(vec2 p) {
 }
 void fragment() {
 	vec2 p = UV * size;
-	float flow = noise(vec2(p.x * 1.5 - TIME * 1.2, p.y * 3.0)) * 0.6 + noise(vec2(p.x * 4.0 - TIME * 2.0, p.y * 6.0)) * 0.4;
+	// Sine-wave flow (no time-scrolled noise: that went blocky on phones).
+	float t = mod(TIME, 628.3185);
+	float flow = 0.5 + 0.25 * sin(p.x * 1.5 - t * 1.2 + sin(p.y * 3.0 + noise(p * 0.7) * 3.0) * 1.5)
+		+ 0.25 * sin(p.x * 4.0 - t * 2.0 + p.y * 2.0 + sin(p.x * 0.7) * 2.0);
 	vec3 col = mix(vec3(0.30, 0.15, 0.08), vec3(0.52, 0.28, 0.14), flow);
 	float swirl = smoothstep(0.62, 0.7, flow);
 	col = mix(col, vec3(0.95, 0.85, 0.7), swirl * 0.5);

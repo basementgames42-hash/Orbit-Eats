@@ -85,7 +85,7 @@ func _build_sign() -> void:
 	for k in 3:
 		var b := box(root, Vector3(4.6, 0.36, 0.08), Vector3(0, 2.05 + k * 0.37, 0.05), mat(WOOD if k % 2 else Color("#A08467")))
 		b.rotation.z = (k - 1) * 0.02
-	label(root, "GLOOP BAYOU", Vector3(0, 2.42, 0.11), Color("#C7F464"), Color("#1B4332"), 100, 0.0055)
+	label(root, "ORBIT EATS", Vector3(0, 2.42, 0.11), Color("#C7F464"), Color("#1B4332"), 100, 0.0055)
 	_hang_moss(root, Vector3(-2.0, 2.95, 0.1), 4)
 
 

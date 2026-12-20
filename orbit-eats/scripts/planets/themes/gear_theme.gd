@@ -75,12 +75,12 @@ func _build_sign() -> void:
 		return
 	var root := Node3D.new()
 	root.name = "GirderSign"
-	root.position = Vector3(0, 0, 0.35)
+	root.position = Vector3(0, 0.5, 0.35)  # above the stalls, so it stays readable
 	north.add_child(root)
 	box(root, Vector3(5.2, 0.95, 0.2), Vector3(0, 2.35, 0), mat(Color("#2B2D42")))
 	for y in [1.82, 2.88]:
 		box(root, Vector3(5.6, 0.14, 0.26), Vector3(0, y, 0), mat(AMBER))
-	label(root, "GEARWORKS", Vector3(0, 2.35, 0.11), Color("#FFE8A3"), Color("#7A4A00"), 110, 0.0055)
+	label(root, "ORBIT EATS", Vector3(0, 2.35, 0.11), Color("#FFE8A3"), Color("#7A4A00"), 110, 0.0055)
 	for i in 12:
 		ball(root, 0.05, Vector3(-2.55 + i * 0.46, 2.97, 0.12), mat(Color("#FFF3B0"), 2.0), Vector3.ONE, false)
 	for side in [-1.0, 1.0]:

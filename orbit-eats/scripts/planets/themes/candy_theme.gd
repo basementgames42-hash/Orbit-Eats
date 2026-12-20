@@ -76,7 +76,7 @@ func _build_sign() -> void:
 	north.add_child(root)
 	box(root, Vector3(5.0, 1.0, 0.24), Vector3(0, 2.3, 0), mat(Color("#6B3E2E")))
 	box(root, Vector3(3.6, 1.04, 0.26), Vector3(-0.2, 2.3, 0), mat(PINK))
-	label(root, "SUGAR MOON", Vector3(-0.2, 2.3, 0.14), Color("#FFFFFF"), Color("#C9184A"), 104, 0.0055)
+	label(root, "ORBIT EATS", Vector3(0, 2.3, 0.14), Color("#FFFFFF"), Color("#C9184A"), 104, 0.0055)
 	for x in [1.75, 2.2]:
 		for y in [2.08, 2.52]:
 			box(root, Vector3(0.36, 0.36, 0.1), Vector3(x, y, 0.14), mat(Color("#7F4F24")), 0.0, false)

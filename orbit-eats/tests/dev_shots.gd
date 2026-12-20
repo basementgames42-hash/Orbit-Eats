@@ -58,6 +58,9 @@ func _ready() -> void:
 	for p in PLANETS:
 		if only.has("arrive_" + p):
 			await _arrive(p)
+	for o: String in only:
+		if o.begins_with("manual_"):
+			await _manual(o.trim_prefix("manual_"))
 	for p: String in _extra_planets():
 		if only.has(p):
 			await _planet(p, p)
@@ -254,6 +257,26 @@ func _closeup(shot: String) -> void:
 		cam.look_at(rocket.global_position + Vector3(0, 1.5, 0))
 		await _seconds(0.3)
 		await _capture(shot + "_rocket")
+
+
+## The Field Manual on a planet (--only=manual_<planet>): top and scrolled down.
+func _manual(planet: String) -> void:
+	_setup_state(planet)
+	await _load(planet)
+	var hud: HUD = scene.get_node("HUD")
+	await _seconds(1.0)
+	(hud.get_node("%Help") as Button).pressed.emit()
+	await _seconds(1.2)
+	await _capture("manual_%s_0" % planet)
+	var scroll := hud.codex_menu.find_child("*Scroll*", true, false) as ScrollContainer
+	if scroll == null:
+		for n in hud.codex_menu.find_children("*", "ScrollContainer", true, false):
+			scroll = n
+	for k in 6:
+		if scroll:
+			scroll.scroll_vertical += 700
+		await _seconds(0.6)
+		await _capture("manual_%s_%d" % [planet, k + 1])
 
 
 func _menus() -> void:

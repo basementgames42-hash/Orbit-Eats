@@ -72,11 +72,11 @@ func _build_sign() -> void:
 		return
 	var root := Node3D.new()
 	root.name = "StarSign"
-	root.position = Vector3(-4.0, 0, 0.3)
+	root.position = Vector3(0, 0, 0.3)
 	north.add_child(root)
 	cyl(root, 0.06, 0.08, 2.0, Vector3(0, 1.0, 0), mat(BRASS), 8)
 	box(root, Vector3(4.0, 0.9, 0.14), Vector3(0, 2.3, 0), mat(Color("#14151F")))
-	label(root, "NEBULA NIGHT", Vector3(0, 2.3, 0.08), Color("#FFE5F1"), Color("#B5179E"), 96, 0.0055)
+	label(root, "ORBIT EATS", Vector3(0, 2.3, 0.08), Color("#FFE5F1"), Color("#B5179E"), 96, 0.0055)
 	for i in 10:
 		ball(root, 0.04, Vector3(-1.85 + i * 0.41, 2.8, 0.06), mat(Color("#FFFFFF"), 3.0), Vector3.ONE, false)
 

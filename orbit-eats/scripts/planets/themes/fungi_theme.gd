@@ -101,14 +101,14 @@ func _build_sign() -> void:
 		return
 	var root := Node3D.new()
 	root.name = "CarvedSign"
-	root.position = Vector3(0, 0, 0.3)
+	root.position = Vector3(0, 0.9, 0.3)  # above the stalls, so it stays readable
 	north.add_child(root)
 	_shroom(root, Vector3(-2.7, 0, 0), 0.9, Color("#E36397"), true)
 	_shroom(root, Vector3(2.7, 0, 0), 0.75, Color("#F4A261"), true)
 	var board := box(root, Vector3(4.4, 0.9, 0.16), Vector3(0, 2.05, 0), mat(Color("#8D6E57")))
 	board.rotation.z = 0.02
 	box(root, Vector3(4.6, 0.1, 0.2), Vector3(0, 2.55, 0), mat(BARK_DARK))
-	label(root, "FUNGI GROVE", Vector3(0, 2.05, 0.09), Color("#FFF4E0"), Color("#3F2A1E"), 100, 0.0052)
+	label(root, "ORBIT EATS", Vector3(0, 2.05, 0.09), Color("#FFF4E0"), Color("#3F2A1E"), 100, 0.0052)
 	for x in [-1.9, 1.9]:
 		ball(root, 0.16, Vector3(x, 2.62, 0.05), mat(HEDGE_LIGHT), Vector3(1.4, 0.7, 1.0), false)
 

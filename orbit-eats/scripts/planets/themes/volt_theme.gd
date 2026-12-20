@@ -117,7 +117,7 @@ func _build_sign() -> void:
 	box(root, Vector3(5.0, 1.0, 0.1), Vector3(0, 2.5, 0), mat(Color("#14121F")))
 	for y in [2.04, 2.96]:
 		box(root, Vector3(4.9, 0.05, 0.05), Vector3(0, y, 0.07), neon(YELLOW, 3.0), 0.0, false)
-	label(root, "VOLT VISTA", Vector3(0.3, 2.5, 0.08), Color(1.7, 1.55, 1.9), NEON, 104, 0.0052)
+	label(root, "ORBIT EATS", Vector3(0, 2.5, 0.08), Color(1.7, 1.55, 1.9), NEON, 104, 0.0052)
 	# A lightning bolt beside the name.
 	var bolt := Node3D.new()
 	bolt.position = Vector3(-2.05, 2.5, 0.08)

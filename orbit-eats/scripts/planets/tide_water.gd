@@ -23,21 +23,26 @@ uniform vec4 deep : source_color = vec4(0.1, 0.55, 0.75, 1.0);
 uniform float level = 0.0;
 uniform vec2 area = vec2(20.0, 16.0);
 varying vec2 wp;
-float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-float noise(vec2 p) {
-	vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+// Smooth sine waves (no hashed noise): hashed noise lost precision on phone
+// GPUs as TIME grew and drew blocky square patches in the water.
+float waves(vec2 p, float t) {
+	float a = sin(p.x * 1.7 + sin(p.y * 1.3 + t * 0.9) * 1.2 + t * 0.7);
+	float b = sin(p.y * 1.9 + sin(p.x * 1.1 - t * 0.8) * 1.2 - t * 0.6);
+	return a * b;
 }
 void vertex() { wp = (UV - 0.5) * area; }
 void fragment() {
 	// The water comes in from the south (the sea side) as the level rises.
 	float front = (1.0 - (wp.y / area.y + 0.5)) ;           // 0 at the south wall, 1 at the north
 	float reach = level * 1.25 - front;
-	float n = noise(wp * 1.3 + TIME * 0.4) * 0.12;
+	float t = mod(TIME, 628.3185);
+	float n = (0.5 + 0.5 * sin(wp.x * 1.4 + t * 1.1) * sin(wp.y * 0.9 - t * 0.7)) * 0.12;
 	float wet = smoothstep(0.0, 0.08, reach + n);
 	if (wet < 0.01) { discard; }
 	float foam = smoothstep(0.1, 0.0, abs(reach + n - 0.02)) * step(level, 0.98);
-	float caustic = pow(noise(wp * 2.2 + vec2(TIME * 0.6, TIME * 0.3)) * noise(wp * 2.9 - TIME * 0.5), 1.6) * 2.4;
+	float c1 = waves(wp * 1.4, t);
+	float c2 = waves(wp * 2.3 + vec2(3.1, 1.7), t * 1.3);
+	float caustic = pow(clamp(1.0 - abs(c1 + c2 * 0.6) * 0.9, 0.0, 1.0), 4.0) * 1.3;
 	vec3 col = mix(shallow.rgb, deep.rgb, clamp(level * 0.8, 0.0, 1.0)) + vec3(caustic * 0.35);
 	col = mix(col, vec3(1.0), foam * 0.8);
 	ALBEDO = col;

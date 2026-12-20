@@ -70,7 +70,7 @@ func _build_sign() -> void:
 	root.position = Vector3(0, 0, 0.35)
 	north.add_child(root)
 	box(root, Vector3(5.0, 0.95, 0.18), Vector3(0, 2.3, 0), mat(Color("#2B2D42"), 0.0, 0.3))
-	label(root, "PRISM PEAK", Vector3(0, 2.3, 0.1), Color("#E0F2FF"), Color("#5E60CE"), 110, 0.0055)
+	label(root, "ORBIT EATS", Vector3(0, 2.3, 0.1), Color("#E0F2FF"), Color("#5E60CE"), 110, 0.0055)
 	for x in [-2.7, 2.7]:
 		_cluster(root, Vector3(x, 1.95, 0.05), 1.3, CRYSTALS[0 if x < 0 else 1])
 

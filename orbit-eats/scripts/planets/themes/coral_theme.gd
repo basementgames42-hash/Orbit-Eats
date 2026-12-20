@@ -25,12 +25,13 @@ void fragment() {
 	float d = clamp((wpos.z - 15.0) / 26.0, 0.0, 1.0);
 	vec3 col = mix(near_col.rgb, far_col.rgb, d);
 	// Rolling swell lines and glints.
-	float swell = sin(wpos.z * 1.6 - TIME * 1.8 + noise(wpos.xz * 0.3) * 4.0);
+	float t = mod(TIME, 628.3185);
+	float swell = sin(wpos.z * 1.6 - t * 1.8 + noise(wpos.xz * 0.3) * 4.0);
 	col += vec3(0.12) * smoothstep(0.85, 1.0, swell) * (1.0 - d * 0.6);
-	float glint = step(0.93, noise(wpos.xz * 2.0 + vec2(TIME * 0.7, -TIME * 0.4)));
+	float glint = step(0.8, sin(wpos.x * 2.3 + t * 0.7) * sin(wpos.z * 2.9 - t * 0.4) * sin((wpos.x + wpos.z) * 1.7 + t * 0.5));
 	col += vec3(0.35) * glint * (1.0 - d);
 	// Surf along the shore.
-	float surf = smoothstep(0.6, 0.0, abs(wpos.z - 15.4 - sin(wpos.x * 0.5 + TIME) * 0.35));
+	float surf = smoothstep(0.6, 0.0, abs(wpos.z - 15.4 - sin(wpos.x * 0.5 + t) * 0.35));
 	col = mix(col, vec3(1.0), surf * 0.85);
 	ALBEDO = col;
 	ROUGHNESS = 0.12;
@@ -139,14 +140,14 @@ func _build_sign() -> void:
 		return
 	var root := Node3D.new()
 	root.name = "DriftwoodSign"
-	root.position = Vector3(0, 0, -0.1)
+	root.position = Vector3(0, 1.0, -0.1)  # above the stalls, so it stays readable
 	north.add_child(root)
 	for x in [-2.0, 2.0]:
 		cyl(root, 0.12, 0.14, 2.7, Vector3(x, 1.35, 0), mat(WOOD_DARK), 8)
 	var board := box(root, Vector3(4.8, 0.95, 0.14), Vector3(0, 2.35, 0), mat(Color("#B58A5E")))
 	board.rotation.z = -0.02
 	box(root, Vector3(4.9, 0.08, 0.16), Vector3(0, 2.84, 0), mat(Color("#8A6340")))
-	label(root, "CORAL COVE", Vector3(0, 2.36, 0.08), Color("#FFFFFF"), Color("#1F7FB8"), 110, 0.0055)
+	label(root, "ORBIT EATS", Vector3(0, 2.36, 0.08), Color("#FFFFFF"), Color("#1F7FB8"), 110, 0.0055)
 	# Shells and a starfish nailed on.
 	ball(root, 0.14, Vector3(-2.2, 2.6, 0.1), mat(Color("#FFB4A2")), Vector3(1, 0.6, 0.4), false)
 	_starfish(root, Vector3(2.2, 2.1, 0.1), Color("#FF7F50"), true)

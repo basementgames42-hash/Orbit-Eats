@@ -54,11 +54,11 @@ func _build_sign() -> void:
 		return
 	var root := Node3D.new()
 	root.name = "HoloSign"
-	root.position = Vector3(0, 0, 0.3)
+	root.position = Vector3(0, 0.5, 0.3)  # above the stalls, so it stays readable
 	north.add_child(root)
 	box(root, Vector3(4.4, 0.12, 0.5), Vector3(0, 1.3, 0.1), mat(CHROME, 0.0, 0.2))
 	box(root, Vector3(4.2, 0.03, 0.4), Vector3(0, 1.37, 0.1), mat(GLOW, 2.5), 0.0, false)
-	_holo = label(root, "EVENT HORIZON", Vector3(0, 2.2, 0.1), Color("#FFE5DC"), Color("#9D4EDD"), 100, 0.0055)
+	_holo = label(root, "ORBIT EATS", Vector3(0, 2.2, 0.1), Color("#FFE5DC"), Color("#9D4EDD"), 100, 0.0055)
 
 
 func _architecture() -> void:

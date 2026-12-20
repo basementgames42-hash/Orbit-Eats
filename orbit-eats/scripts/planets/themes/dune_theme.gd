@@ -25,9 +25,11 @@ void vertex() { lp = VERTEX; }
 void fragment() {
 	float r = length(lp.xz);
 	vec3 col = mix(deep.rgb, shallow.rgb, smoothstep(0.2, 1.0, r / 2.3));
-	float caustic = pow(noise(lp.xz * 3.0 + TIME * 0.5) * noise(lp.xz * 3.7 - TIME * 0.4), 1.5) * 2.2;
+	float t = mod(TIME, 628.3185);
+	float cw = sin(lp.x * 3.0 + sin(lp.z * 2.6 + t * 0.9) * 1.2 + t * 0.5) * sin(lp.z * 3.7 + sin(lp.x * 2.2 - t * 0.8) * 1.2 - t * 0.4);
+	float caustic = pow(clamp(1.0 - abs(cw) * 1.2, 0.0, 1.0), 4.0) * 0.9;
 	col += vec3(caustic * 0.35);
-	float rip = smoothstep(0.92, 1.0, sin(r * 9.0 - TIME * 2.0)) * 0.12;
+	float rip = smoothstep(0.92, 1.0, sin(r * 9.0 - t * 2.0)) * 0.12;
 	ALBEDO = col + rip;
 	ROUGHNESS = 0.06;
 	SPECULAR = 0.8;
@@ -109,14 +111,14 @@ func _build_sign() -> void:
 		return
 	var root := Node3D.new()
 	root.name = "StoneSign"
-	root.position = Vector3(0, 0, 0.05)
+	root.position = Vector3(0, 0.9, 0.05)  # above the stalls, so it stays readable
 	north.add_child(root)
 	box(root, Vector3(5.2, 1.2, 0.5), Vector3(0, 2.0, 0), mat(STONE_DARK))
 	box(root, Vector3(4.8, 0.9, 0.52), Vector3(0, 2.0, 0), mat(Color("#7A3E1D")))
 	# Stepped top and a little dome.
 	box(root, Vector3(3.2, 0.3, 0.5), Vector3(0, 2.75, 0), mat(STONE_DARK))
 	ball(root, 0.45, Vector3(0, 2.95, 0), mat(Color("#2A9D8F")), Vector3(1, 1.1, 0.8))
-	label(root, "DUNE DINER", Vector3(0, 2.0, 0.27), Color("#FFD166"), Color("#5A2A10"), 110, 0.0052)
+	label(root, "ORBIT EATS", Vector3(0, 2.0, 0.27), Color("#FFD166"), Color("#5A2A10"), 110, 0.0052)
 
 
 # --- Scenery ------------------------------------------------------------------
