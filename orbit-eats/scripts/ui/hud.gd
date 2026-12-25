@@ -1401,6 +1401,7 @@ func _setup_debug() -> void:
 	debug_button.pressed.connect(func() -> void: debug_panel.visible = not debug_panel.visible)
 	%AddSmall.pressed.connect(func() -> void: GameState.add_credits(1000))
 	%AddBig.pressed.connect(func() -> void: GameState.add_credits(10000))
+	%AddHuge.pressed.connect(func() -> void: GameState.add_credits(5_000_000_000))
 	%SpawnCustomer.pressed.connect(func() -> void: EventBus.debug_spawn_customer_requested.emit())
 	%TimeScale.pressed.connect(_toggle_time_scale)
 	%UnlockNext.pressed.connect(func() -> void: EventBus.debug_unlock_next_requested.emit())

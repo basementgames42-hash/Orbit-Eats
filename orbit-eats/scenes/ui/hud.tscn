@@ -283,6 +283,13 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "+10,000 credits"
 
+[node name="AddHuge" type="Button" parent="DebugPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "+5 Billion credits"
+
 [node name="SpawnCustomer" type="Button" parent="DebugPanel/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 80)
