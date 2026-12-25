@@ -332,15 +332,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 2.6)
 unlock_id = "pack_final"
 
 [node name="Pad_fuel_1" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.4, 0, -4.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 0, -4.6)
 unlock_id = "fuel_1"
 
 [node name="Pad_fuel_2" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.4, 0, -4.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 0, -4.6)
 unlock_id = "fuel_2"
 
 [node name="Pad_fuel_3" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.4, 0, -4.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.8, 0, -4.6)
 unlock_id = "fuel_3"
 
 [node name="Pad_cook_bot" parent="UnlockPads" instance=ExtResource("8")]

@@ -284,7 +284,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 0.6)
 unlock_id = "tables_2"
 
 [node name="Pad_grand_prize" parent="UnlockPads" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1, 0, -5.9)
 unlock_id = "grand_prize"
 glow_color = Color(1, 0.79, 0.24, 1)
 

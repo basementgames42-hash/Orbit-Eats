@@ -88,7 +88,8 @@ func _ready() -> void:
 	%LaunchButton.pressed.connect(func() -> void:
 		%LaunchButton.visible = false
 		joystick.reset()
-		EventBus.launch_requested.emit())
+		EventBus.launch_requested.emit()
+		_update_travel_buttons())  # back again if it couldn't take off
 	EventBus.cinematic_changed.connect(_set_cinematic)
 	EventBus.cinematic_caption.connect(show_caption)
 	_fade_in_on_arrival.call_deferred()
@@ -359,6 +360,9 @@ func _setup_menus() -> void:
 	settings_menu.credits_requested.connect(open_menu.bind(credits_menu))
 	%ShopButton.pressed.connect(open_menu.bind(shop_menu))
 	shop_menu.gear_requested.connect(open_menu.bind(gear_menu))
+	shop_menu.boost_upgrade_requested.connect(func() -> void:
+		open_menu(boost_menu)
+		boost_menu.show_upgrade())
 	shop_menu.wardrobe_requested.connect(func() -> void:
 		open_menu(codex_menu)
 		codex_menu.show_tab(CodexMenu.Tab.WARDROBE))
@@ -500,16 +504,29 @@ func _collect_offline(multiplier: int) -> void:
 
 # --- Planets ------------------------------------------------------------------
 
-## Launch button once the rocket is fueled (and the next planet exists and
-## hasn't been reached yet). Planets are one-way: there's no flying back.
+## Launch button once the rocket is fueled (and the next planet exists).
+## Planets are one-way: there's no flying back.
 func _update_travel_buttons() -> void:
 	var next := Rocket.next_planet()
 	var launch: Button = %LaunchButton
 	var was_visible := launch.visible
-	launch.visible = GameState.planet_complete and not next.is_empty() and not GameState.has_visited(next) and not _cinematic
+	launch.visible = GameState.planet_complete and not next.is_empty() and not _cinematic
 	launch.text = "Launch to %s  ▶" % BalanceDB.planet_info(next).get("name", next)
 	if launch.visible and not was_visible:
 		_pulse_launch_button()
+	_place_hint()
+
+
+## Hints share the Launch button's spot, so they move up while it's showing.
+func _place_hint() -> void:
+	var up := HINT_LIFT if %LaunchButton.visible else 0.0
+	hint_bubble.offset_top += _hint_lift - up
+	hint_bubble.offset_bottom += _hint_lift - up
+	_hint_lift = up
+
+
+const HINT_LIFT := 160.0
+var _hint_lift: float = 0.0
 
 
 var _launch_pulse: Tween
@@ -540,6 +557,8 @@ var _caption_tween: Tween
 ## During a cutscene every HUD element fades away (and stops taking input);
 ## the fade-to-black overlay keeps working.
 func _set_cinematic(on: bool) -> void:
+	if on == _cinematic:
+		return
 	_cinematic = on
 	joystick.reset()
 	for c in get_children():
@@ -553,6 +572,7 @@ func _set_cinematic(on: bool) -> void:
 			ctl.create_tween().tween_property(ctl, "modulate:a", 0.0 if on else 1.0, 0.3)
 	if on and _launch_pulse:
 		_launch_pulse.kill()
+	_update_travel_buttons()
 
 
 ## A big centred caption ("3", "2", "1", "LIFT-OFF!") that pops in and fades.
@@ -1139,7 +1159,7 @@ func _maybe_offer_vip(species_id: String, amount: int) -> void:
 			offer.text = "%s\n+%d Gems" % [_vip_prize.get("title", "VIP gift"), int(_vip_prize.get("amount", 10))]
 		"gear":
 			_vip_bonus = 0
-			offer.text = "%s\nGear Crate" % _vip_prize.get("title", "VIP gift")
+			offer.text = "%s\n%s" % [_vip_prize.get("title", "VIP gift"), Gear.crate(str(_vip_prize.get("crate", "gear_crate"))).get("name", "Gear Crate")]
 		_:
 			var minutes := float(_vip_prize.get("minutes", BalanceDB.get_global("ads", {}).get("vip_offer_minutes", 3.0)))
 			_vip_bonus = maxi(roundi(amount * (mult - 1.0)), Daily.credits_for(minutes))

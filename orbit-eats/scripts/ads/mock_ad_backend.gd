@@ -74,7 +74,7 @@ func show_interstitial(placement: String) -> void:
 const REWARDS := {
 	"boost": "+5 min of boosted earnings",
 	"offline_x3": "×3 offline earnings",
-	"vip_tip": "×3 VIP tip",
+	"vip_tip": "VIP prize",
 	"staff_boost": "Faster robots for 2 min",
 	"mystery_crate": "One more Mystery Crate roll",
 }

@@ -221,7 +221,7 @@
       "id": "candy_queen",
       "name": "Candy Queen",
       "weight": 0.5,
-      "trait": "VIP. Orders a combo plus 2 items. Ad: ×3 tip.",
+      "trait": "VIP. Orders a combo plus 2 items. Pays double. Ad: big prize.",
       "lore": "The Candy Queen's crown is made of rock candy, and so is her temper.",
       "items": [
         3,
@@ -233,7 +233,7 @@
         0,
         0
       ],
-      "ad_tip_multiplier": 3,
+      "pay_multiplier": 2.0, "ad_tip_multiplier": 3,
       "unlock_after": "sugar_combo"
     }
   ],

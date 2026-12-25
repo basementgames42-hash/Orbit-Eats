@@ -74,10 +74,18 @@ func _build() -> void:
 	_build_upgrade()
 
 
+## Scrolls down to the permanent upgrade (from the Shop).
+func show_upgrade() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_open():
+		scroll_to(content.get_child(content.get_child_count() - 1) as Control)  # the upgrade comes last
+
+
 ## Permanent multiplier upgrades, bought with Star Tokens.
 func _build_upgrade() -> void:
 	add_section("Permanent upgrade")
-	content.add_child(make_label("You have ★ %d Star Tokens. Earn them for upgrade levels (next in %d), from Day 7 rewards and the Mystery Crate." % [
+	content.add_child(make_label("You have ★ %d Star Tokens. Earn them for upgrade levels (next in %d), from Day 7 rewards and the Mystery Crate, or get them in the Shop." % [
 		GameState.star_tokens, GameState.levels_to_next_star()], &"MutedLabel", true))
 	var level := GameState.ad_boost_level
 	var cost := GameState.ad_boost_upgrade_cost()

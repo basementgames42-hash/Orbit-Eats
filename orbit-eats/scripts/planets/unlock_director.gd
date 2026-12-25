@@ -204,6 +204,8 @@ func _advance() -> void:
 	_current = GameState.next_unlock_entry()
 	_waiting_for_max = false
 	_waiting_for_extras = false
+	if _current.is_empty():
+		GameState.ensure_complete()
 	if not _current.is_empty() and int(_current.get("cost", 0)) <= 0:
 		# Free entries (an old save reaching a now-free unlock) are just granted.
 		GameState.unlock_entry(_current)  # its unlock_purchased advances again

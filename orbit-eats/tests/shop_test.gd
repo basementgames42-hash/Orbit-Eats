@@ -57,7 +57,7 @@ func _run() -> void:
 	_skip_first_launch()
 	var store := IAPManager.backend as MockStoreBackend
 	check(store != null and not store.persist, "a mock store that doesn't touch the real store account in tests")
-	check(IAPManager.products().size() == 7 and IAPManager.price("remove_ads") == "$2.99", "seven products (incl. 3 gem packs) with store prices")
+	check(IAPManager.products().size() == 10 and IAPManager.price("remove_ads") == "$2.99", "ten products (incl. 3 gem and 3 token packs) with store prices")
 
 	# --- Remove Forced Ads ---
 	store.auto_result = 0

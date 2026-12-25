@@ -135,7 +135,7 @@
     },
     {
       "id": "vip",
-      "trait": "Rare and golden. Orders 2–3 items.",
+      "trait": "Rare and golden. Orders 2–3 items. Pays double.",
       "lore": "Nobody knows what VIP aliens do for a living. They glow gold, tip like royalty and always ask for extra napkins.",
       "weight": 0.8,
       "name": "VIP",
@@ -149,7 +149,7 @@
         0,
         0
       ],
-      "ad_tip_multiplier": 3,
+      "pay_multiplier": 2.0, "ad_tip_multiplier": 3,
       "unlock_after": "tables_1"
     }
   ],

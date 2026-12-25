@@ -132,7 +132,8 @@ func _paid_share(t: Tank) -> float:
 	if paid <= 0.0:
 		return 0.0
 	var pad := _pad_of(t)
-	return clampf(paid / maxf(1.0, pad.cost), 0.0, 1.0) if pad else 0.0
+	# Not quite to the brim until it's paid off, so a full tank means full.
+	return clampf(paid / maxf(1.0, pad.cost), 0.0, 0.9) if pad else 0.0
 
 
 func _pad_of(t: Tank) -> UnlockPad:

@@ -7,6 +7,7 @@ extends Node3D
 signal purchased(pad: UnlockPad)
 
 const SHADER := preload("res://assets/shaders/unlock_pad.gdshader")
+const TAG_SHADER := preload("res://assets/shaders/pad_tag.gdshader")
 
 ## Unique id used to remember partial payments (GameState.pad_paid).
 @export var pad_id: String = ""
@@ -23,6 +24,7 @@ var drain_time: float = -1.0
 
 var _zone: Area3D
 var _label: Label3D
+var _tag: MeshInstance3D   # the dark card behind the words
 var _mat: ShaderMaterial
 var _standing: Node3D = null
 var _stand_time: float = 0.0
@@ -85,10 +87,22 @@ func _build() -> void:
 	# Big, heavily outlined text so prices read on a phone screen.
 	_label.pixel_size = 0.0052
 	_label.font_size = int(72 * clampf(radius, 0.9, 1.15))
-	_label.outline_size = 28
-	_label.outline_modulate = Palette.DARK
-	_label.position.y = 0.55
+	_label.outline_size = 0
+	_label.font = Fonts.heavy
+	_label.line_spacing = -8.0
+	# On a card in front of the circle, over any sign or roof behind it.
+	_label.render_priority = 31
+	_label.position = Vector3(0, 0.12, radius + 0.5)
 	add_child(_label)
+	_tag = MeshInstance3D.new()
+	_tag.mesh = QuadMesh.new()
+	var tag_mat := ShaderMaterial.new()
+	tag_mat.shader = TAG_SHADER
+	tag_mat.render_priority = 30
+	_tag.material_override = tag_mat
+	_tag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_tag.position = _label.position
+	add_child(_tag)
 
 	_zone = Area3D.new()
 	_zone.collision_layer = 0
@@ -114,6 +128,10 @@ func _refresh() -> void:
 	var affordable := GameState.credits > 0
 	_label.modulate = Palette.CREAM if affordable else Palette.CHROME
 	_mat.set_shader_parameter("fill", float(paid()) / float(maxi(cost, 1)))
+	var words := _label.font.get_multiline_string_size(_label.text, HORIZONTAL_ALIGNMENT_CENTER, -1, _label.font_size) * _label.pixel_size
+	var card := words + Vector2(0.44, 0.16)
+	(_tag.mesh as QuadMesh).size = card
+	(_tag.material_override as ShaderMaterial).set_shader_parameter("size", card)
 
 
 func _on_body_entered(body: Node3D) -> void:
@@ -134,6 +152,9 @@ func _physics_process(delta: float) -> void:
 	if _standing == null or _done or not visible or cost <= 0:
 		return
 	var cfg: Dictionary = BalanceDB.get_global("unlock_pad", {})
+	if remaining() <= 0:  # already paid in full (an old save, or the price came down)
+		_finish()
+		return
 	_stand_time += delta
 	if _stand_time < float(cfg.get("start_delay", 0.25)) or GameState.credits <= 0:
 		return
@@ -156,9 +177,13 @@ func _physics_process(delta: float) -> void:
 		EventBus.sfx_requested.emit("pad_tick")
 	_refresh()
 	if remaining() <= 0:
-		_done = true
-		GameState.pad_paid.erase(pad_id)
-		purchased.emit(self)
+		_finish()
+
+
+func _finish() -> void:
+	_done = true
+	GameState.pad_paid.erase(pad_id)
+	purchased.emit(self)
 
 
 func _fly_coin() -> void:

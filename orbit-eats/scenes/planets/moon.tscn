@@ -300,15 +300,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.3, 0, -1.9)
 unlock_id = "cashier_bot"
 
 [node name="Pad_fuel_1" parent="UnlockPads" unique_id=566222923 instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, -1.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0, -2.2)
 unlock_id = "fuel_1"
 
 [node name="Pad_fuel_2" parent="UnlockPads" unique_id=1066763910 instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, -1.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0, -2.2)
 unlock_id = "fuel_2"
 
 [node name="Pad_fuel_3" parent="UnlockPads" unique_id=507222231 instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, -1.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0, -2.2)
 unlock_id = "fuel_3"
 
 [node name="Pad_cook_bot" parent="UnlockPads" unique_id=1712509502 instance=ExtResource("8")]

@@ -135,13 +135,13 @@
     "staff_boost_multiplier": 1.5,
     "staff_boost_seconds": 120,
     "offline_multiplier": 3,
-    "vip_offer_minutes": 3,
+    "vip_offer_minutes": 8,
     "vip_offer_seconds": 10.0,
     "vip_prizes": [
-      { "type": "cash", "minutes": 3, "weight": 50, "title": "VIP tip" },
-      { "type": "cash", "minutes": 12, "weight": 20, "title": "VIP jackpot" },
-      { "type": "gems", "amount": 10, "weight": 20, "title": "VIP gift" },
-      { "type": "gear", "crate": "gear_crate", "weight": 10, "title": "VIP gift" }
+      { "type": "cash", "minutes": 8, "weight": 50, "title": "VIP tip" },
+      { "type": "cash", "minutes": 30, "weight": 20, "title": "VIP jackpot" },
+      { "type": "gems", "amount": 25, "weight": 20, "title": "VIP gift" },
+      { "type": "gear", "crate": "super_crate", "weight": 10, "title": "VIP gift" }
     ],
     "interstitial_cooldown_seconds": 180,
     "interstitial_min_install_seconds": 300
@@ -281,7 +281,10 @@
       { "id": "galaxy_pack", "name": "Galaxy Pack", "type": "non_consumable", "price": "$0.99", "description": "Out-of-this-world style for captain and crew.", "grants": { "cosmetics": ["galaxy_chef", "planet_hat", "galaxy_robot_skin"] } },
       { "id": "gems_small", "name": "Pouch of Gems", "type": "consumable", "price": "$0.99", "description": "100 Star Gems.", "grants": { "gems": 100 } },
       { "id": "gems_medium", "name": "Crate of Gems", "type": "consumable", "price": "$4.99", "description": "550 Star Gems (10% bonus).", "grants": { "gems": 550 } },
-      { "id": "gems_large", "name": "Vault of Gems", "type": "consumable", "price": "$9.99", "description": "1,200 Star Gems (20% bonus).", "grants": { "gems": 1200 } }
+      { "id": "gems_large", "name": "Vault of Gems", "type": "consumable", "price": "$9.99", "description": "1,200 Star Gems (20% bonus).", "grants": { "gems": 1200 } },
+      { "id": "stars_small", "name": "Handful of Tokens", "type": "consumable", "price": "$0.99", "description": "20 Star Tokens.", "grants": { "star_tokens": 20 } },
+      { "id": "stars_medium", "name": "Crate of Tokens", "type": "consumable", "price": "$4.99", "description": "110 Star Tokens (10% bonus).", "grants": { "star_tokens": 110 } },
+      { "id": "stars_large", "name": "Vault of Tokens", "type": "consumable", "price": "$9.99", "description": "240 Star Tokens (20% bonus).", "grants": { "star_tokens": 240 } }
     ]
   },
   "daily": {

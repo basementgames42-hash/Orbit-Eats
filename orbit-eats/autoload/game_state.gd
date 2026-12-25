@@ -512,6 +512,18 @@ func unlock_entry(entry: Dictionary) -> void:
 		EventBus.planet_completed.emit(BalanceDB.current_planet_id)
 
 
+## A save that owns every unlock here but was never marked complete (from an
+## older version) is put right, so the way to the next planet opens.
+func ensure_complete() -> void:
+	if planet_complete or in_event():
+		return
+	for entry: Dictionary in BalanceDB.get_planet_value("unlock_order", []):
+		if entry.get("completes_planet", false) and is_unlocked(entry["id"]):
+			planet_complete = true
+			EventBus.planet_completed.emit(BalanceDB.current_planet_id)
+			return
+
+
 func _grant(entry: Dictionary, announce: bool) -> void:
 	var ids: Array = [entry["id"]]
 	for g: String in entry.get("grants", []):

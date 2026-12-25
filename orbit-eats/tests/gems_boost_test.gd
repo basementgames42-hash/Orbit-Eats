@@ -82,6 +82,9 @@ func _run() -> void:
 	before = GameState.gems
 	check(await IAPManager.buy("gems_small") and GameState.gems == before + 100, "buying a Pouch of Gems adds 100")
 	check(await IAPManager.buy("gems_small") and GameState.gems == before + 200, "gem packs can be bought again")
+	var stars := GameState.star_tokens
+	check(await IAPManager.buy("stars_small") and GameState.star_tokens == stars + 20 and GameState.gems == before + 200, "buying a Handful of Tokens adds 20 Star Tokens")
+	check(not IAPManager.owns("stars_small") and not store.owned.has("stars_small"), "token packs can be bought again too")
 	check(not IAPManager.owns("gems_small") and not store.owned.has("gems_small"), "gem packs aren't kept as owned")
 	check(await IAPManager.restore() == 0, "Restore Purchases doesn't bring gems back")
 	store.auto_result = -1

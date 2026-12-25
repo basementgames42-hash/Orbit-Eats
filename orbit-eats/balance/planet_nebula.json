@@ -220,7 +220,7 @@
       "id": "star_sovereign",
       "name": "Star Sovereign",
       "weight": 0.5,
-      "trait": "VIP. Orders a combo plus 2 items. Ad: ×3 tip.",
+      "trait": "VIP. Orders a combo plus 2 items. Pays double. Ad: big prize.",
       "lore": "The Star Sovereign has seen galaxies born and still can't pick a drink.",
       "items": [
         3,
@@ -232,7 +232,7 @@
         0,
         0
       ],
-      "ad_tip_multiplier": 3,
+      "pay_multiplier": 2.0, "ad_tip_multiplier": 3,
       "unlock_after": "cosmos_combo"
     }
   ],

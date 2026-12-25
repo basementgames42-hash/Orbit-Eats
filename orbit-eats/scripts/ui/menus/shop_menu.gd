@@ -1,23 +1,25 @@
 class_name ShopMenu
 extends MenuPanel
-## The Shop. Star Gems on hand stay in view at the top, shortcuts jump to each
+## The Shop. Star Gems and Star Tokens on hand stay in view at the top, shortcuts jump to each
 ## part, and everything shows what you get:
 ##   1. The Starter Bundle, until it's bought.
 ##   2. ×2 Boost time (a free video, or Star Gems).
 ##   3. Gear Crates (Star Gems), with their odds.
 ##   4. Looks for Star Gems, then the Style Packs (real money).
-##   5. Star Gem packs, Remove Forced Ads and Restore Purchases.
+##   5. Star Gem and Star Token packs, Remove Forced Ads and Restore Purchases.
 ## Real-money buying runs through IAPManager (a mock store in this build:
 ## nothing is charged). Products come from global.json "iap".
 
 signal gear_reveal_requested(result: Dictionary)
 signal gear_requested
 signal wardrobe_requested
+signal boost_upgrade_requested
 
 const TEAL := Color("#2EC4B6")
 const GREEN := Color("#58B947")
 
 var _gem_count: Label
+var _token_count: Label
 var _parts: Dictionary = {}   # shortcut -> its heading
 
 
@@ -26,6 +28,7 @@ func _ready() -> void:
 	_build_wallet()
 	IAPManager.purchased.connect(func(_id: String) -> void: _refresh_if_open())
 	EventBus.gems_changed.connect(func(_g: int, _d: int) -> void: _refresh_if_open())
+	EventBus.star_tokens_changed.connect(func(_t: int, _d: int) -> void: _refresh_if_open())
 	EventBus.boost_changed.connect(_refresh_if_open)
 	EventBus.cosmetics_changed.connect(_refresh_if_open)
 	AdsManager.rewarded_ready_changed.connect(func(_ok: bool) -> void: _refresh_if_open())
@@ -59,6 +62,7 @@ func _process(delta: float) -> void:
 
 func _build() -> void:
 	_gem_count.text = HUD.format_number(GameState.gems)
+	_token_count.text = HUD.format_number(GameState.star_tokens)
 	_parts.clear()
 	_build_shortcuts()
 	_build_starter()
@@ -67,6 +71,7 @@ func _build() -> void:
 	_build_looks()
 	_build_packs()
 	_build_gem_packs()
+	_build_token_packs()
 	_build_footer()
 
 
@@ -92,6 +97,11 @@ func _build_wallet() -> void:
 	_gem_count.name = "GemCount"
 	_gem_count.add_theme_color_override("font_color", Color.WHITE)
 	row.add_child(_gem_count)
+	row.add_child(UiArt.make("star", Vector2(48, 48)))
+	_token_count = make_label("0", &"TitleLabel")
+	_token_count.name = "TokenCount"
+	_token_count.add_theme_color_override("font_color", Color.WHITE)
+	row.add_child(_token_count)
 	var header := title_label.get_parent()
 	header.add_child(pill)
 	header.move_child(pill, close_button.get_index())
@@ -101,7 +111,7 @@ func _build_wallet() -> void:
 func _build_shortcuts() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
-	for s: Array in [["boost", "Boost"], ["gear_crate", "Gear"], ["wardrobe", "Looks"], ["gems_small", "Gems"]]:
+	for s: Array in [["boost", "Boost"], ["gear_crate", "Gear"], ["wardrobe", "Looks"], ["gems_small", "Gems"], ["stars_small", "Tokens"]]:
 		var b := make_picture_button(s[0], s[1])
 		b.name = "Go" + str(s[1])
 		style_picture_button(b)
@@ -402,14 +412,29 @@ func _wear_pack(p: Dictionary) -> void:
 
 func _build_gem_packs() -> void:
 	_parts["Gems"] = add_heading("gem", "Star Gems", "You also earn them from daily quests, planet chests and crates.")
+	_pack_row("gems")
+
+
+func _build_token_packs() -> void:
+	var maxed := GameState.ad_boost_upgrade_cost() < 0
+	_parts["Tokens"] = add_heading("star", "Star Tokens", "Your boost is fully upgraded, so there's nothing left to spend these on." if maxed
+		else "They make your %s Boost stronger for good. You also earn them by upgrading stations." % Economy.ad_boost_text())
+	if maxed:
+		return
+	_pack_row("star_tokens")
+	content.add_child(_link_button("GoBoostUpgrade", "Upgrade the Boost  (next: %d Tokens)" % GameState.ad_boost_upgrade_cost(), func() -> void: boost_upgrade_requested.emit()))
+
+
+## The real-money packs of one currency ("gems" or "star_tokens").
+func _pack_row(currency: String) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
-	var base := 0.0   # gems per dollar in the smallest pack
+	var base := 0.0   # amount per dollar in the smallest pack
 	for p: Dictionary in IAPManager.products():
-		if not IAPManager.is_consumable(p["id"]):
+		var gems := int(p.get("grants", {}).get(currency, 0))
+		if gems <= 0 or not IAPManager.is_consumable(p["id"]):
 			continue
 		var id: String = p["id"]
-		var gems := int(p.get("grants", {}).get("gems", 0))
 		var t := _tile(id, HUD.format_number(gems), str(p.get("name", id)), Vector2(170, 150))
 		var per := gems / maxf(float(str(p.get("price", "$1")).trim_prefix("$")), 0.01)
 		if base <= 0.0:
@@ -457,7 +482,8 @@ func _buy_product(id: String, btn: Button) -> void:
 		elif id == "starter_bundle":
 			msg = "Starter Bundle: +%d Star Gems, %s boost and a new look!" % [gems, Economy.ad_boost_text()]
 		elif IAPManager.is_consumable(id):
-			msg = "+%s Star Gems!" % HUD.format_number(gems)
+			var tokens := int(p.get("grants", {}).get("star_tokens", 0))
+			msg = "+%s Star Tokens!" % HUD.format_number(tokens) if tokens > 0 else "+%s Star Gems!" % HUD.format_number(gems)
 		if not _look(p).is_empty():
 			_wear_pack(p)
 		EventBus.toast_requested.emit(msg)

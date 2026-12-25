@@ -54,6 +54,23 @@ func _draw() -> void:
 			_open_box(Color("#FFC93C"), Color("#E63946"))
 			Ink.sparkle(self, Vector2(90, 16), 9, Color.WHITE, 2.0)
 			Ink.sparkle(self, Vector2(10, 20), 7, Color.WHITE, 2.0)
+		"stars_small":
+			_shade(Vector2(50, 88), 34)
+			_star(Vector2(31, 62), 23)
+			_star(Vector2(69, 64), 21)
+			_star(Vector2(50, 40), 27)
+		"stars_medium":
+			_shade(Vector2(50, 92), 42)
+			for g: Vector3 in [Vector3(29, 40, 19), Vector3(71, 40, 19), Vector3(50, 27, 23), Vector3(42, 46, 17), Vector3(62, 47, 17)]:
+				_star(Vector2(g.x, g.y), g.z)
+			_open_box(Color("#5FA8D3"), Color("#2B5C86"))
+		"stars_large":
+			_shade(Vector2(50, 95), 46)
+			for g: Vector3 in [Vector3(21, 40, 18), Vector3(79, 40, 18), Vector3(35, 26, 21), Vector3(66, 26, 21), Vector3(50, 15, 18), Vector3(50, 42, 21)]:
+				_star(Vector2(g.x, g.y), g.z)
+			_open_box(Color("#9B5DE5"), Color("#5B2FA0"))
+			Ink.sparkle(self, Vector2(92, 14), 9, Color.WHITE, 2.0)
+			Ink.sparkle(self, Vector2(9, 18), 7, Color.WHITE, 2.0)
 		"gear_crate":
 			_shade(Vector2(50, 90), 42)
 			Ink.crate(self, Vector2(50, 88), 88, Color("#5FA8D3"), Color("#C9D3E6"), "gear")
@@ -136,6 +153,12 @@ func _draw() -> void:
 			Ink.poly(self, PackedVector2Array([Vector2(50, 8), Vector2(92, 80), Vector2(8, 80)]), Color("#FFC93C"), 6.0)
 			Ink.stroke(self, PackedVector2Array([Vector2(50, 34), Vector2(50, 54)]), 9, Ink.LINE, 0.0)
 			draw_circle(Vector2(50, 68), 5.5, Ink.LINE, true, -1.0, true)
+
+
+## A Star Token.
+func _star(c: Vector2, r: float) -> void:
+	Ink.poly(self, Ink.star(c, r, 5, 0.52), Color("#FFC93C"), 4.0)
+	Ink.poly(self, Ink.star(c - Vector2(0.5, 1.0), r * 0.52, 5, 0.52), Color("#FFE48A"), 0.0)
 
 
 func _shade(c: Vector2, r: float) -> void:

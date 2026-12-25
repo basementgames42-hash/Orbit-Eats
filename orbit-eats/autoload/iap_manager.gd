@@ -6,7 +6,7 @@ extends Node
 ## rewarded ads stay), a one-time Starter Bundle and cosmetic packs. All are
 ## non-consumable, so Restore Purchases (required by Apple) can bring them
 ## back on a new install. Owned products live in GameState.purchases.
-## Gem packs are consumable: each purchase adds Star Gems and they're never
+## Gem and Star Token packs are consumable: each purchase adds more and they're never
 ## restored (a real store backend must consume them after granting).
 
 signal purchased(product_id: String)
@@ -49,7 +49,7 @@ func owns(id: String) -> bool:
 	return GameState.purchases.has(id)
 
 
-## Consumables (gem packs) can be bought again and again, and are never
+## Consumables (gem and token packs) can be bought again and again, and are never
 ## restored.
 func is_consumable(id: String) -> bool:
 	return str(product(id).get("type", "")) == "consumable"
@@ -109,6 +109,7 @@ func _grant(id: String) -> void:
 	if not is_consumable(id):
 		GameState.purchases[id] = true
 	GameState.add_gems(int(grants.get("gems", 0)))
+	GameState.add_star_tokens(int(grants.get("star_tokens", 0)))
 	if int(grants.get("boost_seconds", 0)) > 0:
 		Economy.add_boost_seconds(int(grants["boost_seconds"]))
 	if grants.get("remove_ads", false):

@@ -88,6 +88,9 @@ func _ready() -> void:
 	if _want("boot"):
 		await _boot()
 	for o: String in only:
+		if o.begins_with("pad_"):
+			await _pad(o.trim_prefix("pad_"))
+			continue
 		if o.begins_with("fuel_"):
 			await _fuel(o.trim_prefix("fuel_"))
 		elif o.begins_with("travel_"):
@@ -489,6 +492,19 @@ func _launch(planet: String) -> void:
 		if get_tree().current_scene != self or not is_instance_valid(scene):
 			break
 		await _capture("launch_%s_%02d" % [planet, i])
+
+
+## The price circle that finishes a map, with its card (--only=pad_<planet>).
+func _pad(planet: String) -> void:
+	await _load_full(planet)
+	(scene.get_node("HUD") as HUD).title_screen.visible = false
+	for p in scene.get_node("UnlockPads").get_children():
+		if str(p.unlock_id) in ["fuel_1", "grand_prize", "hq_beacon"]:
+			(get_tree().get_first_node_in_group("captain") as Node3D).global_position = p.global_position + Vector3(0.2, 0, 1.9 if planet == "gas" else 0.0)
+			p.setup(1250000, "Rocket Fuel 1/3" if str(p.unlock_id) == "fuel_1" else "Grand Prize")
+			p.show_pad()
+	await _seconds(2.0)
+	await _capture("pad_" + planet)
 
 
 ## Filling the rocket's tanks one after the other, then the celebration.

@@ -220,7 +220,7 @@
       "id": "myco_monarch",
       "name": "Myco Monarch",
       "weight": 0.5,
-      "trait": "VIP. Orders a combo plus 2 items. Ad: ×3 tip.",
+      "trait": "VIP. Orders a combo plus 2 items. Pays double. Ad: big prize.",
       "lore": "The Myco Monarch is 4,000 years old and still orders the kids' menu.",
       "items": [
         3,
@@ -232,7 +232,7 @@
         0,
         0
       ],
-      "ad_tip_multiplier": 3,
+      "pay_multiplier": 2.0, "ad_tip_multiplier": 3,
       "unlock_after": "grove_combo"
     }
   ],
