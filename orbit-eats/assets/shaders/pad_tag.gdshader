@@ -4,7 +4,7 @@ render_mode unshaded, cull_disabled, shadows_disabled, blend_mix, depth_draw_nev
 // The dark rounded card behind a price circle's words. Always faces the camera
 // and is drawn over everything, so the words never mix with a sign behind them.
 uniform vec2 size = vec2(2.0, 1.0);
-uniform vec4 fill_color : source_color = vec4(0.13, 0.13, 0.22, 0.94);
+uniform vec4 fill_color : source_color = vec4(0.13, 0.13, 0.22, 1.0);
 uniform vec4 rim_color : source_color = vec4(1.0, 0.79, 0.24, 1.0);
 
 void vertex() {

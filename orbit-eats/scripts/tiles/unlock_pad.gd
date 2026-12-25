@@ -129,7 +129,7 @@ func _refresh() -> void:
 	_label.modulate = Palette.CREAM if affordable else Palette.CHROME
 	_mat.set_shader_parameter("fill", float(paid()) / float(maxi(cost, 1)))
 	var words := _label.font.get_multiline_string_size(_label.text, HORIZONTAL_ALIGNMENT_CENTER, -1, _label.font_size) * _label.pixel_size
-	var card := words + Vector2(0.44, 0.16)
+	var card := words + Vector2(0.6, 0.26)
 	(_tag.mesh as QuadMesh).size = card
 	(_tag.material_override as ShaderMaterial).set_shader_parameter("size", card)
 

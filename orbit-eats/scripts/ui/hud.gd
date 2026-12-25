@@ -217,6 +217,8 @@ func _show_tutorial(text: String, show_hand: bool) -> void:
 ## first time, otherwise a refresher if the player was away 7+ days.
 func _show_recaps() -> void:
 	if TwistManager.needs_intro():
+		while Travel.arriving or (%Fade.visible and not _cinematic):
+			await get_tree().process_frame  # let the new planet fade in first
 		recap_menu.show_mode(RecapMenu.Mode.INTRO)
 		open_menu(recap_menu)
 	elif TwistManager.needs_refresher(SaveManager.last_away_seconds):
@@ -617,7 +619,7 @@ func _fade_in_on_arrival() -> void:
 	Travel.arriving = false
 	%Fade.visible = true
 	%Fade.modulate.a = 1.0
-	var tw := create_tween()
+	var tw := (%Fade as Control).create_tween()  # keeps going if a menu pauses the game
 	tw.tween_property(%Fade, "modulate:a", 0.0, 0.5).set_delay(0.1)
 	tw.tween_callback(func() -> void: %Fade.visible = false)
 
@@ -1250,32 +1252,54 @@ func maybe_offer_star() -> bool:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	star_offer.add_child(dim)
 	var card := PanelContainer.new()
-	card.theme_type_variation = &"Card"
+	var face := StyleBoxFlat.new()  # no margins: the picture fills the top edge
+	face.bg_color = Color("#FFFBF2")
+	face.set_corner_radius_all(StarOfferArt.RADIUS)
+	face.shadow_color = Color(0.04, 0.03, 0.12, 0.45)
+	face.shadow_size = 22
+	card.add_theme_stylebox_override("panel", face)
 	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.custom_minimum_size = Vector2(760, 0)
+	card.custom_minimum_size = Vector2(780, 0)
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	card.grow_vertical = Control.GROW_DIRECTION_BOTH
 	star_offer.add_child(card)
+	var stack := VBoxContainer.new()
+	card.add_child(stack)
+	var pic := StarOfferArt.new()
+	pic.tokens = tokens
+	pic.custom_minimum_size = Vector2(0, 310)
+	stack.add_child(pic)
+	var body := MarginContainer.new()
+	for side: String in ["left", "right", "bottom"]:
+		body.add_theme_constant_override("margin_" + side, 44)
+	body.add_theme_constant_override("margin_top", 22)
+	stack.add_child(body)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 20)
-	card.add_child(col)
-	var pic := UiArt.make("star", Vector2(220, 220))
-	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(pic)
-	for line: Array in [["Free Star Token!", &"TitleLabel"],
-			["Watch a short video to get %d Star Token%s. You have %d; the next Boost upgrade costs %d." % [
-				tokens, "" if tokens == 1 else "s", GameState.star_tokens, GameState.ad_boost_upgrade_cost()], &"MutedLabel"]]:
-		var l := Label.new()
-		l.text = line[0]
-		l.theme_type_variation = line[1]
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(660, 0)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(l)
+	body.add_child(col)
+	var need := GameState.ad_boost_upgrade_cost()
+	var short := need - GameState.star_tokens
+	var title := Label.new()
+	title.text = "Free Star Token!" if tokens == 1 else "%d Free Star Tokens!" % tokens
+	title.theme_type_variation = &"TitleLabel"
+	title.add_theme_font_size_override("font_size", 56)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(title)
+	var meter := StarOfferArt.Meter.new()
+	meter.have = GameState.star_tokens
+	meter.need = need
+	meter.custom_minimum_size = Vector2(0, 82)
+	col.add_child(meter)
+	var note := Label.new()
+	note.text = "You can upgrade your Boost now!" if short <= 0 else "%d more to upgrade your Boost" % short
+	note.theme_type_variation = &"MutedLabel"
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(note)
 	var watch := Button.new()
 	watch.name = "Watch"
-	watch.text = "▶  Watch: +%d ★" % tokens
-	watch.custom_minimum_size = Vector2(0, 116)
+	watch.text = "▶  Watch video"
+	watch.custom_minimum_size = Vector2(0, 124)
+	watch.add_theme_font_size_override("font_size", 44)
 	UpgradesMenu.style_buy_button(watch, Color("#58B947"))
 	watch.pressed.connect(_watch_star.bind(tokens))
 	col.add_child(watch)
@@ -1288,6 +1312,9 @@ func maybe_offer_star() -> bool:
 	col.add_child(no)
 	joystick.reset()
 	add_child(star_offer)
+	card.resized.connect(func() -> void: card.pivot_offset = card.size * 0.5)
+	card.scale = Vector2(0.8, 0.8)
+	star_offer.create_tween().tween_property(card, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	get_tree().paused = true
 	EventBus.sfx_requested.emit("popup")
 	return true

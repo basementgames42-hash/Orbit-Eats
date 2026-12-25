@@ -3,7 +3,8 @@ extends Control
 ## The trip between two planets (design doc "Planet Transition" steps 2–4).
 ## The planet you left drops away, the rocket flies through the stars and the
 ## next planet grows ahead of it, while the destination loads. A title names
-## it and a card shows its new twist. On arrival the rocket dives in with a
+## it (its new twist is explained by a pop-up once you're there: RecapMenu).
+## On arrival the rocket dives in with a
 ## burst of stars, the screen fades out, the interstitial-ad slot runs
 ## (AdsManager decides whether one may show), and the new planet fades in
 ## (HUD, via Travel.arriving). Magma Market has no rocket: its beacon beams
@@ -99,7 +100,6 @@ func _ready() -> void:
 	Perf.settle(FLY_SECONDS + 6.0)
 	_build_space()
 	_build_title()
-	_build_twist()
 	_fade = ColorRect.new()
 	_fade.color = Color.BLACK
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -155,28 +155,6 @@ func _words(text: String, font_size: int, color: Color, outline: int) -> Label:
 	l.add_theme_color_override("font_outline_color", Color("#1B1838"))
 	l.add_theme_constant_override("outline_size", outline)
 	return l
-
-
-## What's new there, on a card that slides up from the bottom.
-func _build_twist() -> void:
-	var twist := str(BalanceDB.planet_config(to_planet).get("twists", {}).get("new", ""))
-	if twist.is_empty() or _going_back():
-		return
-	var card := TwistCard.make(twist, "NEW TWIST")
-	card.name = "TwistCard"
-	card.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	card.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	card.offset_left = 60
-	card.offset_right = -60
-	card.offset_bottom = -130
-	card.modulate.a = 0.0
-	add_child(card)
-	await get_tree().process_frame
-	var home := card.position.y
-	card.position.y = home + 260.0
-	var tw := card.create_tween().set_parallel()
-	tw.tween_property(card, "position:y", home, 0.5).set_delay(0.65).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card, "modulate:a", 1.0, 0.2).set_delay(0.65)
 
 
 # --- The scene ----------------------------------------------------------------------

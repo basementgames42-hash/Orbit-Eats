@@ -47,7 +47,11 @@ func _ready() -> void:
 	check(pad.visible, "the last circle is showing")
 	GameState.pad_paid["fuel_3"] = pad.cost + 500
 	(get_tree().get_first_node_in_group("captain") as Node3D).global_position = pad.global_position
-	await _wait(1.0)
+	for i in 100:  # up to 10 s: a busy computer runs few physics frames a second
+		if GameState.planet_complete:
+			break
+		await _wait(0.1)
+	await _wait(0.2)
 	check(GameState.planet_complete, "an overpaid circle still completes the planet")
 	check(launch.visible, "Launch comes up even if the next planet was visited before")
 	hud.show_hint("Hello", 5.0)

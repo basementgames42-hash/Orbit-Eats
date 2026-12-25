@@ -93,6 +93,18 @@ func _ready() -> void:
 			continue
 		if o.begins_with("fuel_"):
 			await _fuel(o.trim_prefix("fuel_"))
+		elif o.begins_with("intro_"):
+			# As if the rocket just landed there for the first time.
+			var planet := o.trim_prefix("intro_")
+			_setup_state(planet)
+			GameState.intros_seen.erase(planet)
+			Travel.arriving = true
+			await _load(planet)
+			while not (scene.get_node("HUD") as HUD).recap_menu.is_open():
+				await _seconds(0.1)
+			await _seconds(0.8)
+			await _capture(o)
+			get_tree().paused = false
 		elif o.begins_with("travel_"):
 			await _travel(o.trim_prefix("travel_"))
 	for o: String in only:  # only on request: it ends by leaving the planet

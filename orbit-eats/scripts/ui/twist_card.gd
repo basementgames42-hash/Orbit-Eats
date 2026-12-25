@@ -4,6 +4,32 @@ extends RefCounted
 ## "RETURNING"), the twist's name and its rule in a line or two.
 
 
+## The big version for the pop-up on a new planet: the picture on top, then
+## the name and the rule in large, easy to read words.
+static func make_big(twist_id: String, tag: String) -> PanelContainer:
+	var d := TwistManager.def(twist_id)
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"Card"
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 12)
+	card.add_child(col)
+	var anim := TwistAnim.new()
+	anim.twist_id = twist_id
+	anim.custom_minimum_size = Vector2(660, 550)
+	anim.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(anim)
+	for line: Array in [[tag, &"SectionLabel", 34], [str(d.get("name", twist_id)), &"HeaderLabel", 64], [str(d.get("rule", "")), &"", 40]]:
+		var l := Label.new()
+		l.text = line[0]
+		l.theme_type_variation = line[1]
+		l.add_theme_font_size_override("font_size", line[2])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(l)
+	return card
+
+
 static func make(twist_id: String, tag: String = "") -> PanelContainer:
 	var d := TwistManager.def(twist_id)
 	var card := PanelContainer.new()
