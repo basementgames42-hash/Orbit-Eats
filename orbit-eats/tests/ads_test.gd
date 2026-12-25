@@ -190,6 +190,37 @@ func _run() -> void:
 	await _frames(2)
 	check(not vip.visible, "ordinary customers don't get the VIP offer")
 
+	# --- Star Token pop-up ---
+	mock.fill = false
+	await _frames(2)
+	check(not hud.maybe_offer_star(), "no video loaded: no Star Token pop-up")
+	mock.fill = true
+	mock.load_rewarded()
+	await _wait_ready()
+	hud.hint_bubble.visible = false
+	check(hud.maybe_offer_star() and get_tree().paused, "the Star Token pop-up shows and pauses")
+	check(not hud.maybe_offer_star(), "only one at a time")
+	var tokens := GameState.star_tokens
+	(hud.star_offer.find_child("No", true, false) as Button).pressed.emit()
+	await _frames(2)
+	check(hud.star_offer == null and not get_tree().paused and GameState.star_tokens == tokens, "No thanks closes it and gives nothing")
+	check(hud.maybe_offer_star(), "it can come back later")
+	(hud.star_offer.find_child("Watch", true, false) as Button).pressed.emit()
+	await _seconds(mock.ad_seconds + 0.4)
+	check(GameState.star_tokens == tokens + 1 and not get_tree().paused, "watching the video gives 1 Star Token")
+	await _wait_ready()
+	var level_was := GameState.ad_boost_level
+	GameState.ad_boost_level = GameState.ad_boost_max_level()
+	check(not hud.maybe_offer_star(), "no pop-up once the Boost is fully upgraded")
+	GameState.ad_boost_level = level_was
+	var saving := SaveManager.enabled
+	SaveManager.enabled = true
+	hud._star_wait = 0.01
+	hud._tick_star_offer(0.1)
+	SaveManager.enabled = saving
+	check(hud.star_offer != null, "it comes up by itself when its time is up")
+	hud._close_star_offer()
+
 	# --- Staff boost ---
 	GameState.unlock_entry({"id": "waiter_bot", "cost": 800})
 	await _frames(5)

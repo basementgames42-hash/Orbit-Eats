@@ -403,6 +403,22 @@ func _menu_page(id: String) -> void:
 		await _load("moon")
 	var hud: HUD = scene.get_node("HUD")
 	await _seconds(0.6)
+	if page == "star":
+		hud.title_screen.visible = false
+		hud.hint_bubble.visible = false
+		GameState.tutorial_done = true
+		while not AdsManager.is_rewarded_ready():
+			await _seconds(0.2)
+		hud.maybe_offer_star()
+		await _seconds(0.6)
+		await _capture(id)
+		hud._close_star_offer()
+		hud._maybe_ask_notifications(true)
+		await _seconds(0.4)
+		await _capture("ask")
+		hud.notif_ask.queue_free()
+		hud.notif_ask = null
+		return
 	if page == "hud":
 		await _seconds(1.5)
 		await _capture(id)

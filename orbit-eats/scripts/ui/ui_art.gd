@@ -63,12 +63,12 @@ func _draw() -> void:
 			_shade(Vector2(50, 92), 42)
 			for g: Vector3 in [Vector3(29, 40, 19), Vector3(71, 40, 19), Vector3(50, 27, 23), Vector3(42, 46, 17), Vector3(62, 47, 17)]:
 				_star(Vector2(g.x, g.y), g.z)
-			_open_box(Color("#5FA8D3"), Color("#2B5C86"))
+			_open_box(Color("#5FA8D3"), Color("#2B5C86"), true)
 		"stars_large":
 			_shade(Vector2(50, 95), 46)
 			for g: Vector3 in [Vector3(21, 40, 18), Vector3(79, 40, 18), Vector3(35, 26, 21), Vector3(66, 26, 21), Vector3(50, 15, 18), Vector3(50, 42, 21)]:
 				_star(Vector2(g.x, g.y), g.z)
-			_open_box(Color("#9B5DE5"), Color("#5B2FA0"))
+			_open_box(Color("#9B5DE5"), Color("#5B2FA0"), true)
 			Ink.sparkle(self, Vector2(92, 14), 9, Color.WHITE, 2.0)
 			Ink.sparkle(self, Vector2(9, 18), 7, Color.WHITE, 2.0)
 		"gear_crate":
@@ -166,14 +166,17 @@ func _shade(c: Vector2, r: float) -> void:
 
 
 ## The front of an open box, in front of the gems heaped in it.
-func _open_box(color: Color, band: Color) -> void:
+func _open_box(color: Color, band: Color, star_badge: bool = false) -> void:
 	Ink.box(self, Rect2(12, 54, 76, 38), 6, color, 4.5)
 	draw_rect(Rect2(15, 82, 70, 7), color.darkened(0.14))
 	Ink.box(self, Rect2(8, 48, 84, 13), 5, color.lightened(0.18), 4.5)
 	for x: float in [22.0, 68.0]:
 		Ink.box(self, Rect2(x, 48, 10, 44), 1.5, band, 3.2)
 	Ink.disc(self, Vector2(50, 72), 9, Color("#FFF4E0"), 3.4)
-	Ink.gem(self, Vector2(50, 72.5), 6, Color("#4FD8EE"), 1.6)
+	if star_badge:
+		Ink.poly(self, Ink.star(Vector2(50, 72.5), 7.0, 5, 0.52), Color("#FFC93C"), 1.6)
+	else:
+		Ink.gem(self, Vector2(50, 72.5), 6, Color("#4FD8EE"), 1.6)
 
 
 # --- "How to play" scenes --------------------------------------------------------

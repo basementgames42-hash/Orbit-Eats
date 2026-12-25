@@ -391,6 +391,8 @@ func open_menu(menu: MenuPanel) -> void:
 
 
 func any_menu_open() -> bool:
+	if star_offer:
+		return true
 	for m in _menus:
 		if m.is_open():
 			return true
@@ -416,6 +418,9 @@ func _notification(what: int) -> void:
 
 ## Escape / Android back: close the open menu, or open the pause menu.
 func _back_pressed() -> void:
+	if star_offer:
+		_close_star_offer()
+		return
 	if welcome_popup.visible:
 		return
 	for m in _menus:
@@ -1206,6 +1211,102 @@ func _watch_vip() -> void:
 				show_toast("%s! +%s" % [prize.get("title", "VIP tip"), MenuPanel.money(bonus)])
 
 
+# --- Star Token video ----------------------------------------------------------
+# Every few minutes of play (at random, ads.star_offer) a pop-up offers a Star
+# Token for a video. It waits for a quiet moment and never shows once the
+# Boost upgrade, the only thing tokens buy, is at its maximum.
+
+var star_offer: Control
+var _star_wait: float = -1.0
+
+
+func _tick_star_offer(delta: float) -> void:
+	if not SaveManager.enabled or get_tree().paused:
+		return
+	if _star_wait < 0.0:
+		var cfg: Dictionary = BalanceDB.get_global("ads", {}).get("star_offer", {})
+		_star_wait = randf_range(float(cfg.get("min_minutes", 4.0)), float(cfg.get("max_minutes", 8.0))) * 60.0
+	_star_wait = maxf(0.0, _star_wait - delta)
+	if _star_wait <= 0.0 and joystick._value == Vector2.ZERO and maybe_offer_star():
+		_star_wait = -1.0
+
+
+## Shows the pop-up if this is a good moment. Returns true if it's showing.
+func maybe_offer_star() -> bool:
+	if any_menu_open() or get_tree().paused or _cinematic or title_screen.visible or welcome_popup.visible \
+			or notif_ask or hint_bubble.visible or %VipOffer.visible or not GameState.tutorial_done \
+			or GameState.ad_boost_upgrade_cost() < 0 or not AdsManager.is_rewarded_ready():
+		return false
+	var tokens := int(BalanceDB.get_global("ads", {}).get("star_offer", {}).get("tokens", 1))
+	star_offer = Control.new()
+	star_offer.name = "StarOffer"
+	star_offer.theme = load("res://assets/ui/theme.tres")
+	star_offer.process_mode = Node.PROCESS_MODE_ALWAYS
+	star_offer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	star_offer.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0.04, 0.03, 0.12, 0.6)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	star_offer.add_child(dim)
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"Card"
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.custom_minimum_size = Vector2(760, 0)
+	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	star_offer.add_child(card)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 20)
+	card.add_child(col)
+	var pic := UiArt.make("star", Vector2(220, 220))
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(pic)
+	for line: Array in [["Free Star Token!", &"TitleLabel"],
+			["Watch a short video to get %d Star Token%s. You have %d; the next Boost upgrade costs %d." % [
+				tokens, "" if tokens == 1 else "s", GameState.star_tokens, GameState.ad_boost_upgrade_cost()], &"MutedLabel"]]:
+		var l := Label.new()
+		l.text = line[0]
+		l.theme_type_variation = line[1]
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(660, 0)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(l)
+	var watch := Button.new()
+	watch.name = "Watch"
+	watch.text = "▶  Watch: +%d ★" % tokens
+	watch.custom_minimum_size = Vector2(0, 116)
+	UpgradesMenu.style_buy_button(watch, Color("#58B947"))
+	watch.pressed.connect(_watch_star.bind(tokens))
+	col.add_child(watch)
+	var no := Button.new()
+	no.name = "No"
+	no.text = "No thanks"
+	no.theme_type_variation = &"ToggleButton"
+	no.custom_minimum_size = Vector2(0, 100)
+	no.pressed.connect(_close_star_offer)
+	col.add_child(no)
+	joystick.reset()
+	add_child(star_offer)
+	get_tree().paused = true
+	EventBus.sfx_requested.emit("popup")
+	return true
+
+
+func _close_star_offer() -> void:
+	if star_offer:
+		star_offer.queue_free()
+		star_offer = null
+		_on_menu_closed()
+
+
+func _watch_star(tokens: int) -> void:
+	_close_star_offer()
+	if await AdsManager.show_rewarded("star_token"):
+		GameState.add_star_tokens(tokens)
+		show_toast("+%d Star Token%s!" % [tokens, "" if tokens == 1 else "s"])
+
+
 ## Picks a VIP prize by weight (ads.vip_prizes). Tests can set
 ## `vip_prize_override` to force one.
 var vip_prize_override: Dictionary = {}
@@ -1454,6 +1555,7 @@ func _update_tutorial_visibility() -> void:
 
 func _process(delta: float) -> void:
 	_update_tutorial_visibility()
+	_tick_star_offer(delta)
 	_buy_pulse_cd = maxf(0.0, _buy_pulse_cd - delta)
 	if _buy_dirty:
 		_update_upgrades_count()
@@ -1730,6 +1832,7 @@ func _maybe_ask_notifications(force: bool = false) -> bool:
 		return false
 	notif_ask = Control.new()
 	notif_ask.name = "NotificationAsk"
+	notif_ask.theme = load("res://assets/ui/theme.tres")
 	notif_ask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	notif_ask.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new()

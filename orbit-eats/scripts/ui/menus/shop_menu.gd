@@ -518,6 +518,7 @@ func _tile(art: String, title_text: String, detail: String, pic: Vector2 = Vecto
 	var d := make_label(detail, &"MutedLabel", true)
 	d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	d.add_theme_font_size_override("font_size", 27)
+	d.size_flags_vertical = Control.SIZE_EXPAND_FILL  # keeps the buttons of a row level
 	col.add_child(d)
 	return card
 
