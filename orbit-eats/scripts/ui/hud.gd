@@ -1461,6 +1461,26 @@ func _setup_debug() -> void:
 		GameState.weekend = {}  # start the picked map fresh
 		weekend_map.text = "Weekend map: %s" % (WeekendEvent.map_name() if i > 0 else "this weekend's")
 		_update_weekend_button())
+	# Start this planet over. Asks for a second tap, as it can't be undone.
+	var restart := Button.new()
+	restart.name = "RestartPlanet"
+	restart.text = "Restart this planet"
+	(%StartRush as Button).get_parent().add_child(restart)
+	restart.pressed.connect(func() -> void:
+		if WeekendEvent.inside():
+			return
+		if not restart.has_meta("sure"):
+			restart.set_meta("sure", true)
+			restart.text = "Tap again to restart"
+			await get_tree().create_timer(3.0, true, false, true).timeout
+			if is_instance_valid(restart):
+				restart.remove_meta("sure")
+				restart.text = "Restart this planet"
+			return
+		GameState.restart_planet()
+		SaveManager.save_game()
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://scenes/planets/%s.tscn" % GameState.current_planet))
 	var pick_planet := Button.new()
 	pick_planet.name = "PickPlanet"
 	pick_planet.text = "Go to planet…"

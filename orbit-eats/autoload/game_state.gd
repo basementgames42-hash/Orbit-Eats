@@ -186,6 +186,14 @@ func switch_planet(planet_id: String) -> void:
 	EventBus.planet_changed.emit(planet_id)
 
 
+## Test helper: this planet starts over as if just reached (one stall, no
+## levels, twist pop-up again). Credits and every other planet are untouched.
+func restart_planet() -> void:
+	planets[current_planet] = _fresh_planet_state()
+	intros_seen.erase(current_planet)
+	_grant_free_entries()
+
+
 # --- Weekend event diner ---------------------------------------------------------
 # The event diner is a planet of its own (balance/planet_<id>.json) with its
 # own Credits and progress. While inside, `event_home` remembers where the
