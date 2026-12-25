@@ -1,112 +1,223 @@
 class_name CodexMenu
 extends MenuPanel
-## The help menu (the HUD "?" button), with three tabs in this order:
-##  Field Manual  – the current planet's twists first ("how this planet
-##                  works"), then every other twist the player has met, with
-##                  its card and animation; unmet twists stay hidden.
-##  Aliens        – one card per species on this planet. Served species show a
-##                  turning 3D portrait, their trait and lore; the rest are
-##                  black silhouettes.
-##  Wardrobe      – outfits, hats, extras, trays and robot skins earned from
-##                  Codex rewards and Weekly Events, with a 3D preview.
+## The help menu (the HUD "?" button), with four tabs in this order:
+##  How to play  – this planet's twists, then the basics, one picture each.
+##  Field Manual – every twist the player has met, with its looping picture;
+##                 the rest are question marks.
+##  Aliens       – one section per planet; the open one shows a card per alien
+##                 (portrait, habits, a joke). Unserved ones are silhouettes.
+##  Wardrobe     – the captain and a robot turning in the current look, and
+##                 every outfit, hat, extra, tray and robot skin to wear.
 ## Viewing a tab clears its part of the "new card" badge.
 
-enum Tab { ALIENS, FIELD_MANUAL, WARDROBE }
+enum Tab { ALIENS, FIELD_MANUAL, WARDROBE, BASICS }
 
-## Tabs as they appear, left to right.
-const TAB_ORDER: Array[Tab] = [Tab.FIELD_MANUAL, Tab.ALIENS, Tab.WARDROBE]
-const TAB_NAMES := {Tab.FIELD_MANUAL: "Field Manual", Tab.ALIENS: "Aliens", Tab.WARDROBE: "Wardrobe"}
+## Tabs as they appear, left to right: picture and name.
+const TAB_ORDER: Array[Tab] = [Tab.BASICS, Tab.FIELD_MANUAL, Tab.ALIENS, Tab.WARDROBE]
+const TAB_NAMES := {Tab.BASICS: "How to play", Tab.FIELD_MANUAL: "Field Manual", Tab.ALIENS: "Aliens", Tab.WARDROBE: "Wardrobe"}
+const TAB_ART := {Tab.BASICS: "chef", Tab.FIELD_MANUAL: "book", Tab.ALIENS: "alien", Tab.WARDROBE: "wardrobe"}
 
-var tab: Tab = Tab.FIELD_MANUAL
+const BASICS := [
+	["cook", "Cook and serve", "Stand at a station to pick up food, then carry it to the counter. Finished orders get paid."],
+	["cash", "Collect your Credits", "Walk over the coins to pick them up."],
+	["thief", "Watch for thieves", "Coins left lying around too long get stolen. Grab them quickly, or let the Cash Vacuum do it."],
+	["streak", "Keep them happy", "Each happy customer in a row adds +1% pay, up to +25%. Serve too slowly and they complain, pay less or leave."],
+	["upgrade", "Level things up", "Open Upgrades to level up your stations, robots and captain. They work faster and earn more."],
+	["robots", "Hire a crew", "Robots cook, serve and take orders for you. They keep earning while you're away, too."],
+	["rocket", "Fuel the rocket", "Get everything on the planet to MAX. Then you can buy rocket fuel and fly to the next one."],
+	["gems_from", "Spend Star Gems", "You get them from daily quests, planet chests and crates. The Shop has boosts, Gear and looks."],
+]
 
-const PORTRAIT_SIZE := Vector2i(220, 220)
+## Someone wants a look that's sold in the Shop's Style Packs.
+signal shop_requested
 
-static var _silhouette_mat: StandardMaterial3D
+var tab: Tab = Tab.BASICS
+var _open_planet: String = ""
+
+
+func _ready() -> void:
+	super()
+	var redo := func(_a: Variant = null, _b: Variant = null) -> void:
+		if is_open() and tab == Tab.WARDROBE:
+			refresh()
+	EventBus.cosmetics_changed.connect(redo)
 
 
 func open() -> void:
-	# The Field Manual comes first, unless only an alien card is new.
-	tab = Tab.ALIENS if not GameState.codex_new.is_empty() and GameState.field_manual_new.is_empty() else Tab.FIELD_MANUAL
+	# Something new to read comes first; otherwise the help page.
+	if not GameState.field_manual_new.is_empty():
+		tab = Tab.FIELD_MANUAL
+	elif not GameState.codex_new.is_empty():
+		tab = Tab.ALIENS
+	else:
+		tab = Tab.BASICS
+	_open_planet = BalanceDB.current_planet_id
 	super()
 
 
 func show_tab(t: Tab) -> void:
+	if t != tab:
+		_scroll_box().scroll_vertical = 0
 	tab = t
 	refresh()
 
 
 func _build() -> void:
 	_build_tabs()
-	if tab == Tab.FIELD_MANUAL:
-		_build_field_manual()
-	elif tab == Tab.WARDROBE:
-		_build_wardrobe()
-	else:
-		_build_aliens()
+	match tab:
+		Tab.BASICS: _build_basics()
+		Tab.FIELD_MANUAL: _build_field_manual()
+		Tab.ALIENS: _build_aliens()
+		Tab.WARDROBE: _build_wardrobe()
 
 
 func _build_tabs() -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
+	row.add_theme_constant_override("separation", 14)
 	for t: Tab in TAB_ORDER:
-		var b := Button.new()
+		var b := make_picture_button(TAB_ART[t], TAB_NAMES[t])
 		b.name = "Tab%d" % t
-		b.text = TAB_NAMES[t]
 		b.toggle_mode = true
-		b.theme_type_variation = &"ToggleButton"
 		b.button_pressed = tab == t
-		b.custom_minimum_size = Vector2(0, 90)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var has_new := false
-		if t == Tab.ALIENS:
-			has_new = not GameState.codex_new.is_empty()
-		elif t == Tab.FIELD_MANUAL:
-			has_new = not GameState.field_manual_new.is_empty()
+		style_picture_button(b)
+		var has_new := (t == Tab.ALIENS and not GameState.codex_new.is_empty()) \
+			or (t == Tab.FIELD_MANUAL and not GameState.field_manual_new.is_empty())
 		if has_new and tab != t:
-			b.text += " •"
+			b.add_child(_dot())
 		b.pressed.connect(show_tab.bind(t))
 		row.add_child(b)
 	content.add_child(row)
 
 
-func _build_field_manual() -> void:
-	# This planet's twists first: what the old "?" Twist Guide showed.
+## The red "something new" dot on a tab.
+func _dot() -> Control:
+	var d := Panel.new()
+	d.name = "New"
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#E63946")
+	sb.border_color = Color.WHITE
+	sb.set_border_width_all(4)
+	sb.set_corner_radius_all(17)
+	d.add_theme_stylebox_override("panel", sb)
+	d.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	d.offset_left = -26.0
+	d.offset_right = 8.0
+	d.offset_top = -8.0
+	d.offset_bottom = 26.0
+	return d
+
+
+# --- How to play ----------------------------------------------------------------
+
+func _build_basics() -> void:
+	_build_here()
+	add_section("The basics")
+	for b: Array in BASICS:
+		var card := make_card()
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 24)
+		card.add_child(row)
+		row.add_child(UiArt.make(b[0], Vector2(228, 190)))
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.add_child(make_label(b[1], &"TitleLabel", true))
+		var text := make_label(b[2], &"", true)
+		text.add_theme_font_size_override("font_size", 33)
+		col.add_child(text)
+		row.add_child(col)
+		content.add_child(card)
+
+
+## This planet's twists.
+func _build_here() -> void:
 	var here := TwistManager.active_twists()
 	add_section("On %s" % BalanceDB.get_planet_value("display_name", "this planet"))
 	if here.is_empty():
 		content.add_child(make_label("No twists on this planet. Enjoy the calm!", &"MutedLabel", true))
 	for id in here:
 		content.add_child(TwistCard.make(id, "NEW TWIST" if TwistManager.is_new_twist(id) else "RETURNING"))
+
+
+# --- Field Manual ----------------------------------------------------------------
+
+func _build_field_manual() -> void:
+	var here := TwistManager.active_twists()
 	var ids := TwistManager.all_twist_ids()
-	var seen := 0
-	for id in ids:
-		if GameState.field_manual.has(id):
-			seen += 1
-	add_section("Field Manual")
-	content.add_child(make_label("%d / %d twists discovered" % [seen, ids.size()], &"TitleLabel", true))
-	for id in ids:
-		if here.has(id):
-			continue
-		if GameState.field_manual.has(id):
-			var card := TwistCard.make(id, "NEW!" if GameState.field_manual_new.has(id) else "")
-			content.add_child(card)
-		else:
-			var locked := make_card()
-			var col := VBoxContainer.new()
-			col.add_child(make_label("???", &"TitleLabel"))
-			col.add_child(make_label("A twist from another planet. Keep exploring!", &"MutedLabel", true))
-			locked.add_child(col)
-			content.add_child(locked)
+	var seen: Array = ids.filter(func(id: String) -> bool: return GameState.field_manual.has(id))
+	content.add_child(_progress("%d / %d twists discovered" % [seen.size(), ids.size()], seen.size(), ids.size()))
+	# The planet you're on first, then the others you've met.
+	var order: Array = here.duplicate()
+	for id: String in seen:
+		if not order.has(id):
+			order.append(id)
+	for id: String in order:
+		var tag := "NEW!" if GameState.field_manual_new.has(id) else ("ON THIS PLANET" if here.has(id) else "")
+		content.add_child(TwistCard.make(id, tag))
+	var unmet: Array = ids.filter(func(id: String) -> bool: return not order.has(id))
+	if not unmet.is_empty():
+		add_section("Still to find")
+		var grid := GridContainer.new()
+		grid.columns = 5
+		grid.add_theme_constant_override("h_separation", 14)
+		grid.add_theme_constant_override("v_separation", 14)
+		for id: String in unmet:
+			grid.add_child(_unmet_twist(id))
+		content.add_child(grid)
 	GameState.mark_field_manual_viewed.call_deferred()
 
 
-## One section per visited planet (current planet first), each with its
-## progress bar, species cards and the cosmetic reward for completing it.
+func _unmet_twist(id: String) -> Control:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#E6DAC4")
+	sb.set_corner_radius_all(24)
+	sb.set_content_margin_all(12)
+	card.add_theme_stylebox_override("panel", sb)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 0)
+	card.add_child(col)
+	var q := make_label("???", &"TitleLabel")
+	q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	q.add_theme_font_size_override("font_size", 48)
+	q.add_theme_color_override("font_color", Color("#A8977A"))
+	col.add_child(q)
+	var planets: Array = BalanceDB.get_global("planets", [])
+	for i in planets.size():
+		if str(BalanceDB.planet_config(str(planets[i]["id"])).get("twists", {}).get("new", "")) == id:
+			var where := make_label("Planet %d" % (i + 1), &"MutedLabel")
+			where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			where.add_theme_font_size_override("font_size", 27)
+			col.add_child(where)
+	return card
+
+
+## A line of text over a progress bar.
+func _progress(text: String, value: int, total: int) -> Control:
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	col.add_child(make_label(text, &"TitleLabel", true))
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(0, 24)
+	bar.max_value = maxf(1.0, total)
+	bar.value = value
+	bar.show_percentage = false
+	col.add_child(bar)
+	return col
+
+
+# --- Aliens ------------------------------------------------------------------------
+
+## One heading per visited planet (this one first); tapping it opens its cards.
 func _build_aliens() -> void:
 	var order: Array = [BalanceDB.current_planet_id]
 	for id in GameState.planets_reached:
 		if not order.has(id):
 			order.append(id)
+	if not order.has(_open_planet):
+		_open_planet = order[0]
 	var shown: Dictionary = {}
 	for planet_id: String in order:
 		var cfg := BalanceDB.planet_config(planet_id)
@@ -118,103 +229,103 @@ func _build_aliens() -> void:
 		if species.is_empty():
 			continue
 		var seen := 0
+		var has_new := false
 		for sp: Dictionary in species:
-			if GameState.codex_seen.has(sp["id"]):
-				seen += 1
-		var head := VBoxContainer.new()
-		head.add_child(make_label("%s: %d / %d species served" % [
-			cfg.get("display_name", planet_id), seen, species.size()], &"TitleLabel", true))
-		var bar := ProgressBar.new()
-		bar.custom_minimum_size = Vector2(0, 24)
-		bar.max_value = maxf(1.0, species.size())
-		bar.value = seen
-		bar.show_percentage = false
-		head.add_child(bar)
+			seen += int(GameState.codex_seen.has(sp["id"]))
+			has_new = has_new or GameState.codex_new.has(sp["id"])
+		var is_open_one := planet_id == _open_planet
+		content.add_child(_planet_heading(planet_id, str(cfg.get("display_name", planet_id)), seen, species.size(), is_open_one, has_new))
+		if not is_open_one:
+			continue
 		var rewards: Array = cfg.get("codex_rewards", [])
 		if not rewards.is_empty():
 			var names: Array[String] = []
 			var all_unlocked := true
 			for r: Dictionary in rewards:
 				names.append(str(r.get("name", r["id"])))
-				if not GameState.cosmetics.has(r["id"]):
-					all_unlocked = false
-			head.add_child(make_label(("Unlocked: " if all_unlocked else "Complete for: ") + ", ".join(names), &"MutedLabel", true))
-		content.add_child(head)
+				all_unlocked = all_unlocked and GameState.cosmetics.has(r["id"])
+			content.add_child(make_label(("Unlocked: " if all_unlocked else "Serve them all to unlock: ") + ", ".join(names), &"MutedLabel", true))
 		for sp: Dictionary in species:
-			content.add_child(_make_card(sp, GameState.codex_seen.has(sp["id"]), GameState.codex_new.has(sp["id"])))
+			content.add_child(_alien_card(sp, GameState.codex_seen.has(sp["id"]), GameState.codex_new.has(sp["id"])))
 	# The player has now seen these cards.
 	GameState.mark_codex_viewed.call_deferred()
 
 
-func _make_card(sp: Dictionary, discovered: bool, is_new: bool) -> Control:
+func _planet_heading(planet_id: String, planet_name: String, seen: int, total: int, is_open_one: bool, has_new: bool) -> Control:
+	var b := Button.new()
+	b.name = "Planet_" + planet_id
+	b.custom_minimum_size = Vector2(0, 96)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("#2B2D42") if is_open_one else Color.WHITE
+		sb.border_color = Color(0.168627, 0.176471, 0.258824, 0.16)
+		sb.set_border_width_all(0 if is_open_one else 3)
+		if state == "focus":
+			sb.bg_color = Color(0, 0, 0, 0)
+			sb.set_border_width_all(0)
+		sb.set_corner_radius_all(26)
+		b.add_theme_stylebox_override(state, sb)
+	var ink := Color.WHITE if is_open_one else Color("#2B2D42")
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 28.0
+	row.offset_right = -28.0
+	row.add_theme_constant_override("separation", 16)
+	b.add_child(row)
+	var name_l := make_label(planet_name, &"TitleLabel")
+	name_l.add_theme_font_size_override("font_size", 38)
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_l.add_theme_color_override("font_color", ink)
+	row.add_child(name_l)
+	if has_new:
+		var fresh := make_label("NEW!", &"SectionLabel")
+		fresh.add_theme_color_override("font_color", Color("#FF7A85") if is_open_one else Color("#E63946"))
+		row.add_child(fresh)
+	var count := make_label("%d / %d" % [seen, total], &"TitleLabel")
+	count.add_theme_font_size_override("font_size", 36)
+	count.add_theme_color_override("font_color", Color("#FFC93C") if is_open_one else (Color("#1E948A") if seen == total else Color("#5C6178")))
+	row.add_child(count)
+	var arrow := make_label("▾" if is_open_one else "▸", &"TitleLabel")
+	arrow.add_theme_color_override("font_color", ink)
+	row.add_child(arrow)
+	b.pressed.connect(func() -> void:
+		_open_planet = planet_id
+		refresh())
+	return b
+
+
+func _alien_card(sp: Dictionary, known: bool, is_new: bool) -> Control:
 	var card := make_card()
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
 	card.add_child(row)
-	row.add_child(_make_portrait(sp["id"], discovered))
+	var frame := PanelContainer.new()
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#DDF1FB") if known else Color("#E4E6EE")
+	sb.set_corner_radius_all(26)
+	frame.add_theme_stylebox_override("panel", sb)
+	frame.add_child(Portrait.alien(str(sp["id"]), known, Vector2(220, 220)))
+	row.add_child(frame)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 8)
 	var name_row := HBoxContainer.new()
-	name_row.add_child(make_label(sp.get("name", sp["id"]) if discovered else "???", &"TitleLabel"))
+	name_row.add_child(make_label(str(sp.get("name", sp["id"])) if known else "???", &"TitleLabel"))
 	if is_new:
-		var tag := make_label("  NEW!", &"SectionLabel")
-		name_row.add_child(tag)
+		name_row.add_child(make_label("  NEW!", &"SectionLabel"))
 	col.add_child(name_row)
-	if discovered:
-		col.add_child(make_label(sp.get("trait", ""), &"MutedLabel", true))
-		col.add_child(make_label(sp.get("lore", ""), &"", true))
+	if known:
+		col.add_child(make_label(str(sp.get("trait", "")), &"MutedLabel", true))
+		var lore := make_label(str(sp.get("lore", "")), &"", true)
+		lore.add_theme_font_size_override("font_size", 32)
+		col.add_child(lore)
 	else:
 		col.add_child(make_label("Serve one to add its card.", &"MutedLabel", true))
 	row.add_child(col)
 	return card
-
-
-func _make_portrait(species_id: String, discovered: bool) -> Control:
-	var holder := SubViewportContainer.new()
-	holder.stretch = true
-	holder.custom_minimum_size = Vector2(PORTRAIT_SIZE)
-	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var vp := SubViewport.new()
-	vp.own_world_3d = true
-	vp.transparent_bg = true
-	vp.size = PORTRAIT_SIZE
-	vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	holder.add_child(vp)
-
-	var env := WorldEnvironment.new()
-	env.environment = Environment.new()
-	env.environment.background_mode = Environment.BG_CLEAR_COLOR
-	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color(0.85, 0.88, 1.0)
-	env.environment.ambient_light_energy = 0.6
-	vp.add_child(env)
-	vp.add_child(ModelFactory.preview_light())
-
-	var model := ModelFactory.species(species_id)
-	vp.add_child(model)
-	if discovered:
-		var tw := model.create_tween().set_loops()
-		tw.tween_property(model, "rotation:y", TAU, 6.0).from(0.0)
-	else:
-		_silhouette(model)
-
-	# Models face -Z, so the camera sits on the -Z side looking back at them.
-	var cam := Camera3D.new()
-	cam.fov = 40.0
-	var eye := Vector3(0, 0.95, -2.3)
-	cam.transform = Transform3D(Basis.looking_at(Vector3(0, 0.62, 0) - eye), eye)
-	vp.add_child(cam)
-	return holder
-
-
-func _silhouette(node: Node) -> void:
-	if _silhouette_mat == null:
-		_silhouette_mat = StandardMaterial3D.new()
-		_silhouette_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_silhouette_mat.albedo_color = Palette.DARK
-	for mi in node.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).material_override = _silhouette_mat
 
 
 # --- Wardrobe ------------------------------------------------------------------
@@ -223,86 +334,58 @@ func _build_wardrobe() -> void:
 	content.add_child(_wardrobe_preview())
 	var owned := 0
 	for c: Dictionary in Cosmetics.defs():
-		if Cosmetics.owned(c["id"]):
-			owned += 1
-	content.add_child(make_label("%d / %d collected. Earn more from Codex rewards and Weekly Events." % [owned, Cosmetics.defs().size()], &"MutedLabel", true))
+		owned += int(Cosmetics.owned(c["id"]))
+	content.add_child(_progress("%d / %d looks collected" % [owned, Cosmetics.defs().size()], owned, Cosmetics.defs().size()))
 	for slot: Dictionary in Cosmetics.slots():
 		var slot_id: String = slot["id"]
-		add_section(str(slot.get("name", slot_id)))
-		_wardrobe_row(slot_id, "", "Default", "The standard look.")
-		for c: Dictionary in Cosmetics.in_slot(slot_id):
-			_wardrobe_row(slot_id, c["id"], str(c.get("name", c["id"])), str(c.get("source", "")))
+		add_section({"outfit": "Outfits", "hat": "Hats", "extra": "Extras", "tray": "Trays", "robot_skin": "Robots"}.get(slot_id, str(slot.get("name", slot_id))))
+		var grid := GridContainer.new()
+		grid.columns = 3
+		grid.add_theme_constant_override("h_separation", 14)
+		grid.add_theme_constant_override("v_separation", 14)
+		grid.add_child(LookTile.make(slot_id, ""))
+		var looks := Cosmetics.in_slot(slot_id)
+		# Yours first, then the ones still to get.
+		for mine: bool in [true, false]:
+			for c: Dictionary in looks:
+				if Cosmetics.owned(c["id"]) == mine:
+					grid.add_child(LookTile.make(slot_id, str(c["id"]), func() -> void: shop_requested.emit()))
+		for i in posmod(-grid.get_child_count(), 3):   # keep the last row's cards the same width
+			var filler := Control.new()
+			filler.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			grid.add_child(filler)
+		content.add_child(grid)
 
 
-func _wardrobe_row(slot: String, id: String, title_text: String, detail: String) -> void:
-	var have := id.is_empty() or Cosmetics.owned(id)
-	var wearing := Cosmetics.equipped(slot) == id
-	var card := make_card()
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 20)
-	card.add_child(row)
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_child(make_label(title_text if have else "%s  (locked)" % title_text, &"TitleLabel", true))
-	col.add_child(make_label(detail, &"MutedLabel", true))
-	row.add_child(col)
-	var btn := Button.new()
-	btn.name = "Wear_%s_%s" % [slot, id if not id.is_empty() else "default"]
-	btn.custom_minimum_size = Vector2(220, 100)
-	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	btn.text = "Wearing" if wearing else ("Wear" if have else "Locked")
-	btn.disabled = wearing or not have
-	btn.pressed.connect(func() -> void:
-		if Cosmetics.equip(slot, id):
-			EventBus.sfx_requested.emit("pickup")
-			refresh())
-	row.add_child(btn)
-	content.add_child(card)
-
-
-## A turning 3D preview of the captain (and a robot) in the equipped look.
+## The captain and a robot turning in the equipped look.
 func _wardrobe_preview() -> Control:
+	var frame := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#CDEBF7")
+	sb.set_corner_radius_all(30)
+	frame.add_theme_stylebox_override("panel", sb)
 	var holder := SubViewportContainer.new()
 	holder.name = "WardrobePreview"
 	holder.stretch = true
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.custom_minimum_size = Vector2(0, 420)
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var vp := SubViewport.new()
-	vp.own_world_3d = true
-	vp.transparent_bg = true
-	vp.size = Vector2i(860, 420)
+	frame.add_child(holder)
+	var vp := Portrait.stage(Vector2i(860, 420))
 	vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	holder.add_child(vp)
-	var env := WorldEnvironment.new()
-	env.environment = Environment.new()
-	env.environment.background_mode = Environment.BG_CLEAR_COLOR
-	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.environment.ambient_light_color = Color(0.85, 0.88, 1.0)
-	env.environment.ambient_light_energy = 0.6
-	vp.add_child(env)
-	vp.add_child(ModelFactory.preview_light())
-
-	var captain := Node3D.new()
+	Portrait.aim(vp, AABB(Vector3(-0.6, -0.04, -0.4), Vector3(1.3, 1.78, 0.8)), Vector3(0, 0.2, -1.0))
+	var captain := Portrait.dressed_captain()
 	captain.name = "PreviewCaptain"
-	var art := ModelFactory.glb("captain")
-	if art:
-		captain.add_child(art)
-		Cosmetics.apply_captain(captain, art.find_child("captain_head", true, false))
-	captain.position = Vector3(-0.55, 0, 0)
+	captain.position = Vector3(-0.6, 0, 0)
 	vp.add_child(captain)
-	var robot := ModelFactory.robot("waiter_bot")
+	var robot := Portrait.dressed_robot()
 	robot.name = "PreviewRobot"
-	Cosmetics.apply_robot(robot)
-	robot.position = Vector3(0.75, 0, 0.2)
+	robot.position = Vector3(0.8, 0, 0.2)
 	robot.scale = Vector3.ONE * 0.9
 	vp.add_child(robot)
 	for n: Node3D in [captain, robot]:
+		Portrait.thicken_outlines(n)
 		var tw := n.create_tween().set_loops()
 		tw.tween_property(n, "rotation:y", TAU, 7.0).from(0.0)
-
-	var cam := Camera3D.new()
-	cam.fov = 38.0
-	var eye := Vector3(0.1, 1.3, -3.4)
-	cam.transform = Transform3D(Basis.looking_at(Vector3(0.1, 0.75, 0) - eye), eye)
-	vp.add_child(cam)
-	return holder
+	return frame

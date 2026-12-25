@@ -82,7 +82,7 @@ func _run() -> void:
 	for m in hud._menus:
 		m.close()
 	hud._update_crate_button()
-	check(Daily.can_roll() and hud.crate_button.visible and hud.crate_button.text.contains("Free"), "a Free crate button waits on screen")
+	check(Daily.can_roll() and hud.crate_button.visible and (hud.crate_button.get_node("Tag") as Label).text == "FREE", "a Free crate button waits on screen")
 	var opened := [0]
 	EventBus.crate_opened.connect(func(_t: String, _r: Dictionary) -> void: opened[0] += 1)
 	hud.crate_button.pressed.emit()
@@ -90,7 +90,7 @@ func _run() -> void:
 	check(opened[0] == 1 and not Daily.free_roll_available(), "tapping it opens today's free crate")
 	await _until(func() -> bool: return AdsManager.is_rewarded_ready(), 3.0)
 	hud._update_crate_button()
-	check(hud.crate_button.visible and hud.crate_button.text == "Crate", "then it offers a second crate for an ad")
+	check(hud.crate_button.visible and (hud.crate_button.get_node("Tag") as Label).text == "▶ AD", "then it offers a second crate for an ad")
 	for reveal in hud.get_children():
 		if reveal is CrateReveal:
 			reveal.queue_free()
@@ -161,13 +161,13 @@ func _run() -> void:
 	check(st != null, "found an open station")
 	if st:
 		st._update_trim(10)
-		check(st._trim == null or not st._trim.visible, "no trim before Lv 25")
+		check(st._dress.trim_name == "", "no trim before Lv 25")
 		st._update_trim(25)
-		check(st._trim != null and st._trim.visible, "a silver trim at Lv 25")
+		check(st._dress.trim_name == "silver", "a silver trim at Lv 25")
 		st._update_trim(100)
-		check(st._trim.visible and str(st._trim_tier(100).get("name", "")) != str(st._trim_tier(25).get("name", "")), "a different trim at Lv 100")
+		check(st._dress.trim_name != "" and st._dress.trim_name != "silver", "a different trim at Lv 100")
 		st._set_active(false)
-		check(not st._trim.visible, "the trim hides with the station")
+		check(not st._dress.is_visible_in_tree(), "the trim and sign hide with the station")
 		st._set_active(true)
 		st._update_trim(GameState.station_level(str(st.get("station_id"))))
 

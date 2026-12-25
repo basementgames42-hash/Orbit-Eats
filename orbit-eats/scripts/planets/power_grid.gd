@@ -31,6 +31,7 @@ var _env_ambient: float = 0.4
 var _env_bg: float = 1.0
 var _lights: Array[Light3D] = []
 var _light_energy: Array[float] = []
+var _calm: bool = false      # Reduce Motion: dim instead of flashing
 var _alarm: OmniLight3D
 
 
@@ -38,6 +39,7 @@ func _ready() -> void:
 	add_to_group("power_grid")
 	cfg = BalanceDB.get_planet_value("power_outage", {})
 	_captain = get_parent().get_node_or_null("Captain")
+	_calm = bool(GameState.get_setting("reduce_motion", false))
 	var we := get_parent().get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if we and we.environment:
 		we.environment = we.environment.duplicate()  # the scene's copy is shared and cached
@@ -48,7 +50,7 @@ func _ready() -> void:
 		var l := get_parent().get_node_or_null(n) as Light3D
 		if l:
 			_lights.append(l)
-			_light_energy.append(l.light_energy)
+			_light_energy.append(Perf.sun_strength(l as DirectionalLight3D) if l is DirectionalLight3D else l.light_energy)
 	_alarm = OmniLight3D.new()
 	_alarm.light_color = Color("#FF2D55")
 	_alarm.omni_range = 16.0
@@ -93,8 +95,9 @@ func _process(delta: float) -> void:
 			if _phase_t >= on_time():
 				_set_phase(Phase.FLICKER)
 		Phase.FLICKER:
-			var t := Time.get_ticks_msec() * 0.001
-			power = 0.35 + 0.65 * step_f(sin(t * 31.0) + sin(t * 17.0) * 0.6)
+			# Three slow dips, not a strobe: a dip every second at most.
+			var dip := 0.25 if _calm else 0.6
+			power = move_toward(power, 1.0 - dip * step_f(sin(_phase_t * TAU) - 0.2), delta * 6.0)
 			if _phase_t >= float(cfg.get("flicker_time", 3.0)):
 				_set_phase(Phase.OUT)
 		Phase.OUT:
@@ -200,61 +203,18 @@ func _build_breaker(b: Dictionary, animate: bool) -> void:
 	root.name = "Breaker"
 	root.position = b["pos"]
 	add_child(root)
-	var body := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(1.0, 1.5, 0.35)
-	body.mesh = bm
-	body.material_override = Palette.mat(Color("#4A4E69"), 0.0, 0.4)
-	body.position = Vector3(0, 0.95, -0.2)
-	root.add_child(body)
-	var face := MeshInstance3D.new()
-	var fm := BoxMesh.new()
-	fm.size = Vector3(0.82, 1.2, 0.04)
-	face.mesh = fm
-	face.material_override = Palette.mat(Color("#22223B"))
-	face.position = Vector3(0, 0.95, -0.01)
-	root.add_child(face)
-	# Hazard stripes along the top.
-	for k in 5:
-		var s := MeshInstance3D.new()
-		var sm := BoxMesh.new()
-		sm.size = Vector3(0.16, 0.1, 0.05)
-		s.mesh = sm
-		s.material_override = Palette.mat(Color("#FFD60A") if k % 2 == 0 else Color("#111111"))
-		s.position = Vector3(-0.32 + k * 0.16, 1.62, 0.0)
-		root.add_child(s)
-	var lever := Node3D.new()
-	lever.position = Vector3(0, 0.9, 0.05)
+	PropKit.place(TwistProps.breaker(), root, "Box")
+	var lever := PropKit.place(TwistProps.breaker_lever(), root, "Lever")
+	lever.position = Vector3(0, 0.78, 0.06)
 	lever.rotation.x = 0.7
-	root.add_child(lever)
-	var arm := MeshInstance3D.new()
-	var am := BoxMesh.new()
-	am.size = Vector3(0.1, 0.5, 0.1)
-	arm.mesh = am
-	arm.material_override = Palette.mat(Color("#B8C4CC"), 0.0, 0.3)
-	arm.position = Vector3(0, 0.25, 0)
-	lever.add_child(arm)
-	var knob := MeshInstance3D.new()
-	var km := SphereMesh.new()
-	km.radius = 0.11
-	km.height = 0.22
-	knob.mesh = km
-	knob.material_override = Palette.mat(Color("#E63946"), 0.6)
-	knob.position = Vector3(0, 0.52, 0)
-	lever.add_child(knob)
 	b["lever"] = lever
-	var bulb := MeshInstance3D.new()
-	var bs := SphereMesh.new()
-	bs.radius = 0.12
-	bs.height = 0.24
-	bulb.mesh = bs
+	var bulb := PropKit.place(TwistProps.lamp_dome(0.13), root, "Bulb", false)
+	bulb.position = Vector3(0, 1.79, -0.2)
 	var bulb_mat := StandardMaterial3D.new()
 	bulb_mat.albedo_color = Color("#FF2D55")
 	bulb_mat.emission_enabled = true
 	bulb_mat.emission = Color("#FF2D55")
 	bulb.material_override = bulb_mat
-	bulb.position = Vector3(0, 1.85, -0.15)
-	root.add_child(bulb)
 	b["bulb"] = bulb_mat
 	var tag := Label3D.new()
 	tag.text = str(cfg.get("breaker_label", "FLIP!"))
@@ -280,7 +240,8 @@ func _apply_visuals() -> void:
 		_env.ambient_light_energy = lerpf(0.06, _env_ambient, power)
 		_env.background_energy_multiplier = lerpf(0.35, _env_bg, power)
 	for i in _lights.size():
-		_lights[i].light_energy = _light_energy[i] * lerpf(0.05, 1.0, power)
+		var full := Perf.sun_strength(_lights[i] as DirectionalLight3D) if _lights[i] is DirectionalLight3D else _light_energy[i]
+		_lights[i].light_energy = full * lerpf(0.05, 1.0, power)
 	var out := phase == Phase.OUT
 	_alarm.light_energy = (0.9 + 0.6 * sin(Time.get_ticks_msec() * 0.008)) if out else 0.0
 	for b in _breakers:
@@ -289,5 +250,5 @@ func _apply_visuals() -> void:
 		(b["tag"] as Label3D).visible = out
 		(b["bulb"] as StandardMaterial3D).emission_energy_multiplier = (2.5 + 2.0 * sin(Time.get_ticks_msec() * 0.012)) if out else 0.3
 		if not out:
-			(b["lever"] as Node3D).rotation.x = move_toward((b["lever"] as Node3D).rotation.x, 0.7, 0.05)
+			(b["lever"] as Node3D).rotation.x = move_toward((b["lever"] as Node3D).rotation.x, 0.7, get_process_delta_time() * 3.0)
 	power_changed.emit(power)

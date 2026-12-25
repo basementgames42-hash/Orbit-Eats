@@ -1,6 +1,8 @@
 {
   "planet_id": "moon",
   "display_name": "Moon Base Diner",
+  "sign_color": "#E84855",
+  "stall_style": "diner",
   "rug": { "a": "#E86A73", "b": "#FFF4E0", "border": "#3A3F58" },
   "next_planet_name": "Frostbite Station",
   "next_planet": "ice",

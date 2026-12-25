@@ -19,7 +19,7 @@ var shots_dir := ""
 var only: Array = []
 var raw := false
 var scale_3d := 1.0
-var scene: Node3D
+var scene: Node
 var vp: SubViewport
 
 
@@ -67,8 +67,14 @@ func _ready() -> void:
 		if only.has(p + "_wide"):
 			await _planet(p, p + "_wide", true)
 	for o: String in only:
-		if o.begins_with("stalls_"):
+		if o.begins_with("ui_"):
+			await _menu_page(o.trim_prefix("ui_"))
+		elif o.begins_with("stalls_"):
 			await _stalls(o.trim_prefix("stalls_"))
+		elif o.begins_with("tour_"):
+			await _tour(o.trim_prefix("tour_"))
+		elif o.begins_with("props_"):
+			await _props(o.trim_prefix("props_"))
 	for m: Dictionary in WeekendEvent.maps():
 		var ep := str(m["planet"])
 		if only.has(ep):
@@ -81,8 +87,14 @@ func _ready() -> void:
 		await _crate()
 	if _want("boot"):
 		await _boot()
-	if only.has("launch"):  # only on request: it ends by leaving the planet
-		await _launch()
+	for o: String in only:
+		if o.begins_with("fuel_"):
+			await _fuel(o.trim_prefix("fuel_"))
+		elif o.begins_with("travel_"):
+			await _travel(o.trim_prefix("travel_"))
+	for o: String in only:  # only on request: it ends by leaving the planet
+		if o == "launch" or o.begins_with("launch_"):
+			await _launch(o.trim_prefix("launch").trim_prefix("_"))
 	print("DEV SHOTS DONE")
 	get_tree().quit(0)
 
@@ -192,11 +204,97 @@ func _stalls(planet: String) -> void:
 		if st == null or not scene.is_ancestor_of(st):
 			continue
 		var front := -st.global_transform.basis.z
-		cam.global_position = st.global_position + front * 3.0 + Vector3(0, 2.3, 0) + st.global_transform.basis.x * 0.8
-		cam.look_at(st.global_position + Vector3(0, 0.9, 0))
+		cam.global_position = st.global_position + front * 3.6 + Vector3(0, 2.6, 0) + st.global_transform.basis.x * 0.8
+		cam.look_at(st.global_position + Vector3(0, 1.4, 0))
 		await _seconds(0.4)
 		await _capture("stall_%s_%d" % [planet, n])
 		n += 1
+
+
+## Loads a planet or a weekend diner with everything unlocked.
+func _load_full(planet: String) -> void:
+	var event := {}
+	for m: Dictionary in WeekendEvent.maps():
+		if str(m["planet"]) == planet:
+			event = m
+	if event.is_empty():
+		_setup_state(planet)
+	else:
+		_setup_state("moon")
+		WeekendEvent.debug_open = true
+		WeekendEvent.debug_map = str(event["id"])
+		GameState.intros_seen[planet] = true
+		GameState.enter_event(planet, WeekendEvent._state())
+	for e: Dictionary in BalanceDB.get_planet_value("unlock_order", []):
+		if not str(e["id"]).begins_with("fuel"):
+			GameState.unlock_entry(e)
+	await _load(planet)
+
+
+## What the player sees walking round the room (--only=tour_<planet>): the
+## real game camera with the captain in 6 spots, tour_<planet>_<n>.png.
+func _tour(planet: String) -> void:
+	await _load_full(planet)
+	(scene.get_node("HUD") as CanvasLayer).visible = false
+	var spawner: CustomerSpawner = scene.get_node("CustomerSpawner")
+	for i in 5:
+		spawner.spawn_customer()
+		await _seconds(0.3)
+	await _seconds(5.0)
+	var captain: Node3D = scene.get_node("Captain")
+	var n := 0
+	for z in [-5.0, 5.5]:
+		for x in [-6.0, 0.0, 6.0]:
+			captain.global_position = Vector3(x, 0.1, z)
+			await _seconds(1.4)
+			await _capture("tour_%s_%d" % [planet, n])
+			n += 1
+	GameState.leave_event()
+
+
+## A close-up of every prop on a planet (--only=props_<planet>): each named
+## group of meshes under the scenery nodes, framed from the game's angle.
+func _props(planet: String) -> void:
+	await _load_full(planet)
+	(scene.get_node("HUD") as CanvasLayer).visible = false
+	await _seconds(3.0)
+	var cam := vp.get_camera_3d()
+	var rig := cam.get_parent()
+	rig.set_process(false)
+	rig.set_physics_process(false)
+	var groups: Array[Node3D] = []
+	for c in scene.get_children():
+		if not (c is Node3D) or c is Light3D or c is CameraRig:
+			continue
+		if str(c.name) in ["Floor", "Outside", "SpaceBackdrop", "SkyBackdrop", "Stations", "Dining", "UnlockPads", "Navigation", "Captain", "CustomerSpawner"]:
+			continue
+		var kids := 0
+		for g in c.get_children():
+			if g is Node3D and not (g is MeshInstance3D) and not g.find_children("*", "MeshInstance3D", true, false).is_empty():
+				groups.append(g)
+				kids += 1
+		if kids == 0 and not c.find_children("*", "MeshInstance3D", true, false).is_empty():
+			groups.append(c)
+	var n := 0
+	for g in groups:
+		var box := AABB()
+		var first := true
+		for m: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
+			if not m.is_visible_in_tree() or m.mesh == null:
+				continue
+			var b := m.global_transform * m.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+		if first or box.size.length() > 26.0 or box.size.length() < 0.2:
+			continue
+		var c := box.get_center()
+		var d := maxf(box.size.length() * 1.15, 1.6)
+		cam.global_position = c + Vector3(0.25, 0.62, 0.8).normalized() * d
+		cam.look_at(c)
+		await _seconds(0.12)
+		await _capture("prop_%s_%02d_%s" % [planet, n, str(g.name).validate_filename().replace("@", "").left(18)])
+		n += 1
+	GameState.leave_event()
 
 
 ## A weekend event diner (--only=carnival / drivein / nightmarket, or <id>_wide).
@@ -279,6 +377,51 @@ func _manual(planet: String) -> void:
 		await _capture("manual_%s_%d" % [planet, k + 1])
 
 
+## Menu pages, scrolled top to bottom (--only=ui_shop, ui_help, ui_twists,
+## ui_aliens, ui_wardrobe, ui_gear, ui_boost, ui_quests, ui_upgrades, ui_hud;
+## ui_<page>_late for a player far into the game).
+func _menu_page(id: String) -> void:
+	var late := id.ends_with("_late")
+	var page := id.trim_suffix("_late")
+	_setup_state("moon")
+	GameState.gems = 140
+	GameState.star_tokens = 23
+	if late:
+		for p: Dictionary in BalanceDB.get_global("planets", []):
+			if not GameState.planets_reached.has(p["id"]):
+				GameState.planets_reached.append(p["id"])
+		for t in TwistManager.all_twist_ids():
+			GameState.field_manual[t] = true
+		for c: String in ["parka_captain", "golden_tray", "cloud_halo", "frosty_robot_skin"]:
+			GameState.cosmetics[c] = true
+		for sp: Dictionary in BalanceDB.get_planet_value("customers", []):
+			GameState.codex_seen[sp["id"]] = true
+	if scene == null or not is_instance_valid(scene):
+		await _load("moon")
+	var hud: HUD = scene.get_node("HUD")
+	await _seconds(0.6)
+	if page == "hud":
+		await _seconds(1.5)
+		await _capture(id)
+		return
+	var tabs := {"help": CodexMenu.Tab.BASICS, "twists": CodexMenu.Tab.FIELD_MANUAL, "aliens": CodexMenu.Tab.ALIENS, "wardrobe": CodexMenu.Tab.WARDROBE}
+	var menu: MenuPanel = hud.codex_menu if tabs.has(page) else hud.get(page + "_menu")
+	hud.open_menu(menu)
+	if tabs.has(page):
+		hud.codex_menu.show_tab(tabs[page])
+	await _seconds(0.8)
+	var scroll := menu.content.get_parent() as ScrollContainer
+	var bar := scroll.get_v_scroll_bar()
+	for i in 5:
+		await _capture("ui_%s_%d" % [id, i])
+		if scroll.scroll_vertical >= int(bar.max_value - bar.page) - 2:
+			break
+		scroll.scroll_vertical += int(bar.page * 0.92)
+		await _seconds(0.5)
+	menu.close()
+	await _seconds(0.3)
+
+
 func _menus() -> void:
 	_setup_state("moon")
 	GameState.star_tokens = 23
@@ -327,18 +470,73 @@ func _crate() -> void:
 	await _capture("crate_4_reward")
 
 
-## The rocket launch: boarding, the 3-2-1 countdown and lift-off, a frame
-## every half second (launch_00 … launch_11).
-func _launch() -> void:
-	_setup_state("moon")
-	await _load("moon")
+## The rocket launch (or Magma Market's beam): boarding, the countdown and
+## lift-off, a frame every half second (launch_moon_00 …).
+func _launch(planet: String) -> void:
+	if planet.is_empty():
+		planet = "moon"
+	_setup_state(planet)
+	await _load(planet)
 	for e: Dictionary in BalanceDB.get_planet_value("unlock_order", []):
 		GameState.unlock_entry(e)
-	await _seconds(1.0)
+	await _seconds(2.5)
 	EventBus.launch_requested.emit()
-	for i in 12:
+	await _seconds(0.7)
+	await _capture("launch_%s_00" % planet)
+	await _seconds(4.2 if planet != "lava" else 0.1)
+	for i in range(1, 25):  # until it leaves
+		await _seconds(0.12)
+		if get_tree().current_scene != self or not is_instance_valid(scene):
+			break
+		await _capture("launch_%s_%02d" % [planet, i])
+
+
+## Filling the rocket's tanks one after the other, then the celebration.
+func _fuel(planet: String) -> void:
+	_setup_state(planet)
+	await _load(planet)
+	var fuel: Array[Dictionary] = []
+	for e: Dictionary in BalanceDB.get_planet_value("unlock_order", []):
+		if str(e["id"]).begins_with("fuel_"):
+			fuel.append(e)
+		else:
+			GameState.unlock_entry(e)
+	var pad := scene.find_child("Pad_fuel_1", true, false) as UnlockPad
+	(get_tree().get_first_node_in_group("captain") as Node3D).global_position = pad.global_position
+	await _seconds(1.2)
+	await _capture("fuel_%s_0" % planet)
+	for i in fuel.size():
+		var tank := scene.find_child("Pad_" + str(fuel[i]["id"]), true, false) as UnlockPad
+		tank.setup(1000, "Rocket Fuel")
+		GameState.pad_paid[fuel[i]["id"]] = 700
+		await _seconds(0.4)
+		await _capture("fuel_%s_%da" % [planet, i + 1])
 		await _seconds(0.5)
-		await _capture("launch_%02d" % i)
+		GameState.pad_paid.erase(fuel[i]["id"])
+		GameState.unlock_entry(fuel[i])
+		await _seconds(0.45)
+		await _capture("fuel_%s_%db" % [planet, i + 1])
+	for i in 4:
+		await _seconds(0.3)
+		await _capture("fuel_%s_9%d" % [planet, i])
+
+
+## The travel screen on the way to `planet`, a frame every 0.45 s.
+func _travel(planet: String) -> void:
+	_setup_state(planet)
+	if scene:
+		scene.queue_free()
+		scene = null
+	var ids := BalanceDB.planet_ids()
+	Travel.from_planet = ids[maxi(0, ids.find(planet) - 1)]
+	Travel.to_planet = planet
+	var trip: Node = (load(Travel.SCENE) as PackedScene).instantiate()
+	trip.set("_done", true)   # stay on this screen
+	vp.add_child(trip)
+	scene = trip
+	for i in 10:
+		await _seconds(0.9 if i == 0 else 0.42)
+		await _capture("travel_%s_%d" % [planet, i])
 
 
 func _boot() -> void:

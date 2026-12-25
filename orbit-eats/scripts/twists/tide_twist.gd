@@ -6,6 +6,11 @@ extends TwistModule
 var _was_in: bool = false
 
 
+func floor_height(world_pos: Vector3) -> float:
+	var tide := TwistManager.get_tree().get_first_node_in_group("tide_water") as TideWater
+	return tide.floor_height(world_pos) if tide else 0.0
+
+
 func modify_velocity(captain: Captain, _desired: Vector3, current: Vector3, _delta: float) -> Vector3:
 	var tide := captain.get_tree().get_first_node_in_group("tide_water") as TideWater
 	if tide == null or not tide.is_flooded(captain.global_position):

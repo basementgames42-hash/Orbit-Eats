@@ -34,12 +34,13 @@ func _make(amount: int, wind: float, flake: float) -> CPUParticles3D:
 	p.initial_velocity_min = 1.0
 	p.initial_velocity_max = 2.0
 	var q := QuadMesh.new()
-	q.size = Vector2(flake, flake)
+	q.size = Vector2(flake, flake) * 1.7
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(1, 1, 1, 0.85)
+	m.albedo_texture = PropKit.dot_texture()  # round and soft
+	m.albedo_color = Color(1, 1, 1, 0.9)
 	q.material = m
 	p.mesh = q
 	p.position = Vector3(0, 9, 0)

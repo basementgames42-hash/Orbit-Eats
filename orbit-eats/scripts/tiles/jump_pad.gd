@@ -11,7 +11,7 @@ extends Node3D
 
 var target: JumpPad
 var active: bool = true
-var _visual: Node3D
+var _visual: MeshInstance3D
 var _ring: MeshInstance3D
 var _area: Area3D
 var _time: float = 0.0
@@ -46,51 +46,29 @@ func _ready() -> void:
 
 
 func _build_visual() -> void:
-	_visual = ModelFactory.glb("jump_pad")
-	if _visual == null:
-		_visual = Node3D.new()
-		var base := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = radius
-		cyl.bottom_radius = radius * 1.08
-		cyl.height = 0.14
-		cyl.radial_segments = 20
-		cyl.rings = 1
-		base.mesh = cyl
-		base.material_override = Palette.mat(Palette.STORM_PURPLE)
-		base.position.y = 0.07
-		_visual.add_child(base)
-	add_child(_visual)
-	# Glowing ring that pulses so the pad reads as "step here".
-	_ring = MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = radius * 0.7
-	torus.outer_radius = radius * 0.86
-	torus.rings = 20
-	torus.ring_segments = 6
-	_ring.mesh = torus
-	_ring.material_override = Palette.mat(Palette.SUNSET_ORANGE, 1.6)
+	var k := PropKit.new()
+	k.rough = 0.5
+	var r := radius
+	k.lathe(PackedVector2Array([Vector2.ZERO, Vector2(r * 1.12, 0), Vector2(r * 1.14, 0.05), Vector2(r * 1.04, 0.13), Vector2(r * 0.94, 0.14), Vector2(0, 0.14)]), Vector3.ZERO, Color("#6A4C93"))
+	k.torus(r * 1.02, 0.045, Vector3(0, 0.12, 0), Color("#FFD15C"), 0.1)
+	k.lathe(PackedVector2Array([Vector2(0, 0.12), Vector2(r * 0.72, 0.12), Vector2(r * 0.7, 0.17), Vector2(r * 0.45, 0.21), Vector2(0, 0.225)]), Vector3.ZERO, Color("#7650B0"))
+	for i in 8:
+		var a := TAU * (i + 0.5) / 8.0
+		k.ball(0.045, Vector3(cos(a) * r * 1.02, 0.15, sin(a) * r * 1.02), Color("#FFF1FA"), Vector3(1, 0.7, 1), 0.3)
+	_visual = k.commit(self, "Look", true, false)
+	# A glowing ring that pulses, so the pad reads as "step here".
+	var ring := PropKit.new()
+	ring.torus(r * 0.8, 0.055, Vector3.ZERO, Color("#FFB347"), 0.9, Vector3.ZERO, Vector3(1, 0.7, 1))
+	_ring = ring.commit(self, "Ring", false, false)
 	_ring.position.y = 0.16
-	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_ring)
-	# Arrow pointing across the gap.
+	# An arrow pointing across the gap.
 	if target:
-		var arrow := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = radius * 0.4
-		cone.height = radius * 0.7
-		cone.radial_segments = 3
-		cone.rings = 1
-		arrow.mesh = cone
-		arrow.material_override = Palette.mat(Palette.CREAM, 0.6)
-		arrow.rotation_degrees = Vector3(-90, 0, 0)
-		arrow.scale = Vector3(1, 1, 0.2)
-		arrow.position.y = 0.18
+		var arrow := PropKit.new()
+		arrow.plate(PackedVector2Array([Vector2(0, 0.4), Vector2(-0.36, 0.0), Vector2(-0.14, 0.0), Vector2(-0.14, -0.32), Vector2(0.14, -0.32), Vector2(0.14, 0.0), Vector2(0.36, 0.0)]), 0.1, Vector3(0, 0.27, 0), Color("#FFFDF5"), 0.03, 0.35, Vector3(-PI * 0.5, 0, 0))
 		var holder := Node3D.new()
 		holder.name = "Arrow"
-		holder.add_child(arrow)
 		add_child(holder)
+		arrow.commit(holder, "Shape", false, false)
 		var dir := target.global_position - global_position
 		holder.rotation.y = atan2(-dir.x, -dir.z)
 

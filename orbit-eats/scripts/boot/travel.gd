@@ -1,26 +1,48 @@
 class_name Travel
 extends Control
-## Planet transition screen (design doc "Planet Transition" steps 2–4): a
-## space map with every planet drawn in its own style, the route between
-## them, and a little rocket flying from one planet to the next (with a
-## flame and a trail) while the destination loads. A "Next stop" card names
-## the planet and its new twist. On arrival the planet pops, the screen
-## fades out, the interstitial-ad slot runs (AdsManager decides whether one
-## may show), and the new planet fades in (HUD, via Travel.arriving).
+## The trip between two planets (design doc "Planet Transition" steps 2–4).
+## The planet you left drops away, the rocket flies through the stars and the
+## next planet grows ahead of it, while the destination loads. A title names
+## it and a card shows its new twist. On arrival the rocket dives in with a
+## burst of stars, the screen fades out, the interstitial-ad slot runs
+## (AdsManager decides whether one may show), and the new planet fades in
+## (HUD, via Travel.arriving). Magma Market has no rocket: its beacon beams
+## the captain up, so from there they float along in a bubble of light.
 ##
 ## Start a trip with `Travel.begin(get_tree(), "ice")`.
 
 const SCENE := "res://scenes/boot/travel.tscn"
-const FLY_SECONDS := 3.0
-const PLANET_RADIUS := 96.0
+const FLY_SECONDS := 3.2
+const FOV := 50.0
+const TO_RADIUS := 2.75
+const FROM_RADIUS := 5.6
 
-## Planet looks on the map (base, detail, accent).
-const LOOKS := {
-	"moon": ["#A3ADBF", "#7A8396", "#D7DEEA"],
-	"ice": ["#DDF1FB", "#8ECAE6", "#FFAFCC"],
-	"gas": ["#FFB563", "#CDB4DB", "#6A4C93"],
-	"lava": ["#3A3247", "#FF6B35", "#FFD166"],
+const GLOW_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, shadows_disabled, depth_draw_never, cull_disabled;
+uniform vec3 tint : source_color = vec3(1.0);
+uniform float inner = 0.5;     // the planet's edge, as a share of the quad
+uniform float power = 1.0;
+uniform float wave = -1.0;     // 0-1: a ring of light running outwards instead
+void fragment() {
+	float d = length(UV - vec2(0.5)) * 2.0;
+	float halo = pow(clamp(1.0 - (d - inner) / (1.0 - inner), 0.0, 1.0), 2.6) * smoothstep(inner - 0.12, inner, d);
+	float ring = smoothstep(wave - 0.13, wave - 0.03, d) * (1.0 - smoothstep(wave - 0.03, wave, d)) * (1.0 - wave);
+	ALBEDO = tint * power * (wave >= 0.0 ? ring : halo);
 }
+"""
+
+## The bubble of light: clear in the middle, glowing round the edge.
+const BUBBLE_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, shadows_disabled, depth_draw_never;
+uniform vec3 tint : source_color = vec3(0.31, 0.94, 0.86);
+void fragment() {
+	float edge = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 2.2);
+	float swirl = 0.5 + 0.5 * sin(UV.y * 18.0 + sin(UV.x * 12.5664) * 2.0 - mod(TIME, 628.3185) * 2.0);
+	ALBEDO = mix(tint, vec3(1.0), edge * 0.4) * (0.1 + edge * 0.95 + swirl * 0.06);
+}
+"""
 
 static var from_planet: String = ""
 static var to_planet: String = ""
@@ -33,10 +55,20 @@ var _path: String
 var _loaded: PackedScene
 var _done: bool = false
 var _arrived_at: float = -1.0
-var _trail: Array[Vector3] = []  # x, y, age
-var _card: PanelContainer
 var _fade: ColorRect
-var _stars: Array[Vector3] = []
+
+var _space: Node3D
+var _cam: Camera3D
+var _dome: MeshInstance3D
+var _from: Node3D
+var _to: Node3D
+var _ship: Node3D
+var _flame: Node3D
+var _trail: CPUParticles3D
+var _streaks: CPUParticles3D
+var _ring: MeshInstance3D
+var _heading: float = -0.4   # the ship's lean, in radians
+var _bubble: bool = false
 
 
 ## Switches the save to `planet_id`, saves, and plays the travel screen.
@@ -57,82 +89,330 @@ func _ready() -> void:
 	theme = preload("res://assets/ui/theme.tres")
 	if to_planet.is_empty():
 		to_planet = GameState.current_planet
+	if from_planet.is_empty():
+		from_planet = to_planet
 	_path = "res://scenes/planets/%s.tscn" % to_planet
 	if ResourceLoader.has_cached(_path):
 		_loaded = load(_path)
 	else:
 		ResourceLoader.load_threaded_request(_path)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for i in 140:
-		_stars.append(Vector3(rng.randf(), rng.randf(), rng.randf() * TAU))
-	_build_card()
+	Perf.settle(FLY_SECONDS + 6.0)
+	_build_space()
+	_build_title()
+	_build_twist()
 	_fade = ColorRect.new()
 	_fade.color = Color.BLACK
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fade)
-	create_tween().tween_property(_fade, "modulate:a", 0.0, 0.4)
+	create_tween().tween_property(_fade, "modulate:a", 0.0, 0.45)
 	AudioManager.play_music(to_planet)
+	_fly(0.0)
 
 
-## "NEXT STOP / Frostbite Station / New twist: Ice Floors" card at the top.
-func _build_card() -> void:
-	_card = PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.09, 0.18, 0.82)
-	sb.border_color = Color(1, 0.79, 0.24, 0.9)
-	sb.set_border_width_all(4)
-	sb.set_corner_radius_all(36)
-	sb.content_margin_left = 56
-	sb.content_margin_right = 56
-	sb.content_margin_top = 30
-	sb.content_margin_bottom = 34
-	_card.add_theme_stylebox_override("panel", sb)
-	_card.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_card.offset_top = 210
-	_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+## True when this trip returns to a planet earlier in the line.
+func _going_back() -> bool:
+	var ids := BalanceDB.planet_ids()
+	return ids.find(to_planet) < ids.find(from_planet)
+
+
+# --- Words ------------------------------------------------------------------------
+
+## "NEXT STOP / Frostbite Station / Planet 2 of 14" at the top.
+func _build_title() -> void:
 	var col := VBoxContainer.new()
+	col.name = "Title"
+	col.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	col.offset_top = 190
+	col.offset_left = 50
+	col.offset_right = -50
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 8)
-	_card.add_child(col)
-	var going_back := BalanceDB.planet_ids().find(to_planet) < BalanceDB.planet_ids().find(from_planet)
-	col.add_child(_centered("BACK TO" if going_back else "NEXT STOP", 34, Palette.COIN_GOLD))
-	col.add_child(_centered(str(BalanceDB.planet_info(to_planet).get("name", to_planet)), 66, Palette.CREAM))
-	var twist := str(BalanceDB.planet_config(to_planet).get("twists", {}).get("new", ""))
-	if not twist.is_empty() and not going_back:
-		var tdef: Dictionary = BalanceDB.get_global("twists", {}).get("defs", {}).get(twist, {})
-		col.add_child(_centered("New twist: %s" % tdef.get("name", twist), 34, Color("#A8DADC")))
-	add_child(_card)
-	# Pop in after the fade.
+	col.add_theme_constant_override("separation", 6)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(col)
+	var ids := BalanceDB.planet_ids()
+	var planet_name := str(BalanceDB.planet_info(to_planet).get("name", to_planet))
+	var fit := mini(104, int(900.0 / maxf(1.0, Fonts.heavy_width(planet_name))))
+	col.add_child(_words("BACK TO" if _going_back() else "NEXT STOP", 42, Palette.COIN_GOLD, 14))
+	col.add_child(_words(planet_name, fit, Palette.CREAM, 26))
+	col.add_child(_words("Planet %d of %d" % [ids.find(to_planet) + 1, ids.size()], 36, Color("#BFD3FF"), 12))
+	col.modulate.a = 0.0
 	await get_tree().process_frame
-	_card.pivot_offset = _card.size * 0.5
-	_card.scale = Vector2.ONE * 0.6
-	_card.modulate.a = 0.0
-	var tw := _card.create_tween().set_parallel()
-	tw.tween_property(_card, "scale", Vector2.ONE, 0.4).set_delay(0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_card, "modulate:a", 1.0, 0.25).set_delay(0.25)
+	col.pivot_offset = col.size * 0.5
+	col.scale = Vector2.ONE * 0.7
+	var tw := col.create_tween().set_parallel()
+	tw.tween_property(col, "scale", Vector2.ONE, 0.45).set_delay(0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(col, "modulate:a", 1.0, 0.25).set_delay(0.3)
 
 
-func _centered(text: String, font_size: int, color: Color) -> Label:
+func _words(text: String, font_size: int, color: Color, outline: int) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_override("font", Fonts.heavy)
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color("#1B1838"))
+	l.add_theme_constant_override("outline_size", outline)
 	return l
+
+
+## What's new there, on a card that slides up from the bottom.
+func _build_twist() -> void:
+	var twist := str(BalanceDB.planet_config(to_planet).get("twists", {}).get("new", ""))
+	if twist.is_empty() or _going_back():
+		return
+	var card := TwistCard.make(twist, "NEW TWIST")
+	card.name = "TwistCard"
+	card.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	card.offset_left = 60
+	card.offset_right = -60
+	card.offset_bottom = -130
+	card.modulate.a = 0.0
+	add_child(card)
+	await get_tree().process_frame
+	var home := card.position.y
+	card.position.y = home + 260.0
+	var tw := card.create_tween().set_parallel()
+	tw.tween_property(card, "position:y", home, 0.5).set_delay(0.65).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card, "modulate:a", 1.0, 0.2).set_delay(0.65)
+
+
+# --- The scene ----------------------------------------------------------------------
+
+func _build_space() -> void:
+	var calm := bool(GameState.get_setting("reduce_motion", false))
+	_space = Node3D.new()
+	_space.name = "Space"
+	add_child(_space)
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("#0F1226")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#A9B6E8")
+	env.ambient_light_energy = 0.55
+	we.environment = env
+	_space.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-38, 42, 0)
+	sun.light_energy = 0.85
+	sun.light_specular = 0.4
+	_space.add_child(sun)
+	_cam = Camera3D.new()
+	_cam.fov = FOV
+	_cam.near = 0.5
+	_cam.far = 220.0
+	_space.add_child(_cam)
+	_cam.current = true
+	_dome = SpaceBackdrop.star_dome(to_planet)
+	_space.add_child(_dome)
+	_from = _planet(from_planet, FROM_RADIUS)
+	_to = _planet(to_planet, TO_RADIUS)
+	_build_streaks(calm)
+	_ship = Node3D.new()
+	_ship.name = "Ship"
+	_space.add_child(_ship)
+	if from_planet == "lava":
+		_build_bubble()
+	else:
+		_build_rocket()
+	_ring = _glow(Color("#FFE9B8"), TO_RADIUS * 3.6, 0.5)
+	_ring.visible = false
+	_space.add_child(_ring)
+
+
+func _planet(id: String, radius: float) -> Node3D:
+	var root := Node3D.new()
+	root.name = id.capitalize()
+	var ball := SpaceBackdrop.planet_ball(id, radius)
+	ball.name = "Ball"
+	root.add_child(ball)
+	var share := 0.62
+	var halo := _glow(Color(str(SpaceBackdrop.style_of(id)["rim"])), radius / share, share)
+	halo.name = "Halo"
+	halo.position.z = -0.2
+	root.add_child(halo)
+	_space.add_child(root)
+	return root
+
+
+func _glow(tint: Color, radius: float, inner: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * radius * 2.0
+	mi.mesh = quad
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := RocketBuilder.shader_material(GLOW_SHADER)
+	m.set_shader_parameter("tint", tint)
+	m.set_shader_parameter("inner", inner)
+	m.set_shader_parameter("power", 0.75)
+	mi.material_override = m
+	return mi
+
+
+## The rocket, its middle on the Ship node, with the crew's tanks full.
+func _build_rocket() -> void:
+	var body := Node3D.new()
+	body.name = "Body"
+	body.position.y = -1.7
+	_ship.add_child(body)
+	PropKit.place(RocketBuilder.hull(), body, "Hull", false)
+	var hatch := PropKit.place(RocketBuilder.hatch(), body, "Hatch", false)
+	hatch.position = RocketBuilder.HATCH - Vector3(RocketBuilder.HATCH_R, 0, 0)
+	for i in 3:
+		var a := PI * 0.5 - (i - 1) * 0.9
+		var holder := Node3D.new()
+		holder.position = Vector3(cos(a), 0, sin(a)) * 0.93 + Vector3.UP * 0.02
+		holder.rotation.y = PI * 0.5 - a
+		body.add_child(holder)
+		var soda := PropKit.place(RocketBuilder.soda(), holder, "Soda", false)
+		soda.position.y = RocketBuilder.SODA_FROM
+		soda.scale.y = RocketBuilder.SODA_HEIGHT
+		var m := RocketBuilder.shader_material(RocketBuilder.SODA_SHADER)
+		m.set_shader_parameter("tint", RocketBuilder.FLAVOURS[i])
+		soda.material_override = m
+		PropKit.place(RocketBuilder.tank(), holder, "Tank", false)
+	_flame = RocketBuilder.flame()
+	_flame.position.y = RocketBuilder.NOZZLE_Y
+	body.add_child(_flame)
+	RocketBuilder.set_flame(_flame, 1.0)
+	_trail = RocketBuilder.smoke(70, 0.6, 0.8, true)
+	_trail.position.y = -1.6
+	_trail.direction = Vector3.DOWN
+	_trail.spread = 5.0
+	_trail.gravity = Vector3.ZERO
+	_trail.initial_velocity_min = 9.0
+	_trail.initial_velocity_max = 13.0
+	body.add_child(_trail)
+	_trail.emitting = true
+
+
+## The captain in a bubble of light (beamed up from Magma Market's beacon).
+func _build_bubble() -> void:
+	_bubble = true
+	var cap := Portrait.dressed_captain()
+	cap.scale = Vector3.ONE * 1.25
+	cap.position.y = -1.15
+	cap.rotation.y = PI   # facing us
+	_ship.add_child(cap)
+	var ball := MeshInstance3D.new()
+	ball.name = "Bubble"
+	var s := SphereMesh.new()
+	s.radius = 1.9
+	s.height = 3.8
+	s.radial_segments = 48
+	s.rings = 24
+	ball.mesh = s
+	ball.material_override = RocketBuilder.shader_material(BUBBLE_SHADER)
+	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ship.add_child(ball)
+	PropKit.place(PropKit.cached("travel_shine", func(k: PropKit) -> void:
+		k.ball(0.2, Vector3(-0.95, 1.1, 1.2), Color.WHITE, Vector3(1.3, 0.8, 0.5), 0.8, Vector3(0, 0, 0.75))
+		k.ball(0.09, Vector3(-1.28, 0.68, 1.2), Color.WHITE, Vector3(1, 1, 0.5), 0.8), false), _ship, "Shine", false)
+	_trail = CPUParticles3D.new()
+	_trail.amount = 60
+	_trail.lifetime = 1.0
+	_trail.local_coords = false
+	_trail.mesh = PropKit.dot(0.5, true)
+	_trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_trail.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_trail.emission_sphere_radius = 0.9
+	_trail.direction = Vector3(-0.35, -1.0, 0)
+	_trail.spread = 9.0
+	_trail.gravity = Vector3.ZERO
+	_trail.initial_velocity_min = 7.0
+	_trail.initial_velocity_max = 12.0
+	_trail.color = Color(0.35, 0.95, 0.88, 0.8)
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0, 1))
+	shrink.add_point(Vector2(1, 0))
+	_trail.scale_amount_curve = shrink
+	_ship.add_child(_trail)
+
+
+## Thin streaks of starlight rushing past.
+func _build_streaks(calm: bool) -> void:
+	_streaks = CPUParticles3D.new()
+	_streaks.name = "Streaks"
+	_streaks.amount = 14 if calm else 44
+	_streaks.lifetime = 1.1
+	_streaks.preprocess = 1.0
+	_streaks.local_coords = true
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.09, 2.6)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = PropKit.dot_texture()
+	quad.material = m
+	_streaks.mesh = quad
+	_streaks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_streaks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_streaks.emission_box_extents = Vector3(15, 3, 9)
+	_streaks.direction = Vector3.DOWN
+	_streaks.spread = 0.0
+	_streaks.gravity = Vector3.ZERO
+	_streaks.initial_velocity_min = 26.0
+	_streaks.initial_velocity_max = 44.0
+	_streaks.scale_amount_min = 0.5
+	_streaks.scale_amount_max = 1.2
+	_streaks.color = Color(0.75, 0.86, 1.0, 0.5)
+	_space.add_child(_streaks)
+
+
+# --- The flight ------------------------------------------------------------------------
+
+## A point `depth` metres ahead of the camera, at x, y on screen (-1 to 1).
+func _spot(x: float, y: float, depth: float) -> Vector3:
+	var half := depth * tan(deg_to_rad(FOV * 0.5))
+	var aspect := size.x / maxf(size.y, 1.0)
+	return Vector3(x * half * aspect, y * half, -depth)
+
+
+## Places everything for `k`, the share of the trip flown.
+func _fly(k: float) -> void:
+	_dome.rotation = Vector3(-k * 0.35, 0, k * 0.12)
+	# The old planet drops away behind.
+	var away := smoothstep(0.0, 0.55, k)
+	_from.position = _spot(-0.5, -1.0, 15.0).lerp(_spot(-1.3, -2.6, 21.0), away)
+	_from.visible = away < 1.0
+	# The next one comes up ahead.
+	var near := smoothstep(0.05, 0.96, k)
+	var ahead := _spot(lerpf(0.52, 0.06, near), lerpf(0.36, 0.13, near), lerpf(78.0, 17.0, near))
+	_to.position = ahead
+	# The ship: up from the old planet, a cruise, then a dive into the new one.
+	var from_at := _spot(-0.46, -0.66, 13.0)
+	var cruise := _spot(-0.2, -0.17, 13.6) + Vector3(sin(_t * 1.9) * 0.16, sin(_t * 2.7) * 0.12, 0)
+	var rise := smoothstep(0.0, 0.34, k)
+	var dive := clampf((k - 0.76) / 0.24, 0.0, 1.0)
+	var goal := ahead + Vector3(0, 0, TO_RADIUS * 0.9)
+	_ship.position = from_at.lerp(cruise, rise).lerp(goal, dive * dive)
+	var grown := lerpf(1.0, 0.05, pow(dive, 1.6))
+	_ship.visible = dive < 1.0
+	# Lean the way it's going, seen on screen.
+	var way := Vector2(ahead.x, ahead.y) / -ahead.z - Vector2(_ship.position.x, _ship.position.y) / -_ship.position.z
+	if dive < 0.8 and way.length() > 0.01:
+		_heading = lerp_angle(_heading, -atan2(way.x, way.y), 0.12)
+	var pitch := -lerpf(0.42, 1.0, smoothstep(0.7, 1.0, k))
+	var lean := _heading
+	if _bubble:  # it floats along upright, bobbing
+		pitch = 0.12
+		lean = _heading * 0.35 + sin(_t * 1.3) * 0.12
+	_ship.basis = Basis(Vector3.BACK, lean) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.UP, sin(_t * 1.6) * 0.22) * Basis.from_scale(Vector3.ONE * grown)
+	_streaks.transform = Transform3D(Basis(Vector3.BACK, _heading), Vector3(0, 0, -21)) * Transform3D(Basis.IDENTITY, Vector3(0, 17, 0))
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	for i in range(_trail.size() - 1, -1, -1):
-		_trail[i].z += delta
-		if _trail[i].z > 0.8:
-			_trail.remove_at(i)
-	if _arrived_at < 0.0 and _t <= FLY_SECONDS:
-		var s := _ship_state()
-		_trail.append(Vector3(s["pos"].x - s["dir"].x * 34.0, s["pos"].y - s["dir"].y * 34.0, 0.0))
-	queue_redraw()
+	_from.get_node("Ball").rotate_y(delta * 0.12)
+	_to.get_node("Ball").rotate_y(delta * 0.25)
+	_fly(clampf(_t / FLY_SECONDS, 0.0, 1.0))
 	if _loaded == null:
 		var status := ResourceLoader.load_threaded_get_status(_path)
 		if status == ResourceLoader.THREAD_LOAD_LOADED:
@@ -141,10 +421,29 @@ func _process(delta: float) -> void:
 			_loaded = load(_path)
 	if _arrived_at < 0.0 and _t >= FLY_SECONDS:
 		_arrived_at = _t
-		EventBus.sfx_requested.emit("unlock")
-	if not _done and _loaded != null and _arrived_at >= 0.0 and _t >= _arrived_at + 0.7:
+		_touch_down()
+	if not _done and _loaded != null and _arrived_at >= 0.0 and _t >= _arrived_at + 0.8:
 		_done = true
 		_arrive()
+
+
+## The rocket reaches the planet: it pops, with a ring of light and stars.
+func _touch_down() -> void:
+	EventBus.sfx_requested.emit("unlock")
+	_streaks.emitting = false
+	if _trail:
+		_trail.emitting = false
+	_ring.visible = true
+	_ring.position = _to.position + Vector3(0, 0, TO_RADIUS + 0.3)
+	var m := _ring.material_override as ShaderMaterial
+	m.set_shader_parameter("power", 0.9)
+	var tw := create_tween().set_parallel()
+	tw.tween_method(func(v: float) -> void: m.set_shader_parameter("wave", v), 0.2, 1.0, 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var pop := create_tween()
+	pop.tween_property(_to, "scale", Vector3.ONE * 1.14, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	pop.tween_property(_to, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	var style := SpaceBackdrop.style_of(to_planet)
+	Juice.star_burst(_space, _to.position + Vector3(0, 0.4, TO_RADIUS + 0.4), [Palette.COIN_GOLD, Color.WHITE, Color(str(style["rim"])), Palette.DINER_RED], 30, 1.5)
 
 
 ## Fade out, run the interstitial slot, then hand over to the new planet.
@@ -155,178 +454,3 @@ func _arrive() -> void:
 	await AdsManager.show_interstitial("planet_transition")
 	arriving = true
 	get_tree().change_scene_to_packed(_loaded)
-
-
-# --- Drawing ---------------------------------------------------------------------
-
-## Up to four planets around this trip (the whole route no longer fits).
-func _window_ids() -> Array[String]:
-	var all := BalanceDB.planet_ids()
-	var a := all.find(from_planet)
-	var b := all.find(to_planet)
-	if a < 0:
-		a = b
-	var start := clampi(mini(a, b) - 1, 0, maxi(all.size() - 4, 0))
-	return all.slice(start, mini(start + 4, all.size()))
-
-
-func _planet_pos(index: int, count: int) -> Vector2:
-	var p := float(index) / maxf(1.0, count - 1)
-	# A gentle zig-zag from bottom-left to top-right, below the card.
-	var x := size.x * (0.26 + 0.48 * p) + (size.x * 0.14 if index % 2 == 1 else -size.x * 0.04)
-	return Vector2(x, size.y * (0.85 - 0.5 * p))
-
-
-func _route_point(a: Vector2, b: Vector2, k: float) -> Vector2:
-	# A curved hop between two planets.
-	var mid := a.lerp(b, 0.5) + (b - a).orthogonal().normalized() * -90.0
-	return a.lerp(mid, k).lerp(mid.lerp(b, k), k)
-
-
-func _ship_state() -> Dictionary:
-	var ids := _window_ids()
-	var a_i := ids.find(from_planet)
-	var b_i := ids.find(to_planet)
-	if a_i < 0:
-		a_i = b_i
-	var a := _planet_pos(a_i, ids.size())
-	var b := _planet_pos(b_i, ids.size())
-	var k := clampf(_t / FLY_SECONDS, 0.0, 1.0)
-	k = k * k * (3.0 - 2.0 * k)
-	var lift := Vector2(0, -PLANET_RADIUS - 30.0)
-	var pos := _route_point(a + lift, b + lift, k)
-	var ahead := _route_point(a + lift, b + lift, minf(k + 0.02, 1.0))
-	var dir := (ahead - pos).normalized() if ahead.distance_to(pos) > 0.01 else Vector2.UP
-	if a_i == b_i:
-		dir = Vector2.UP
-	return {"pos": pos, "dir": dir, "k": k, "a": a_i, "b": b_i}
-
-
-func _draw() -> void:
-	# Sky: a deep gradient, soft nebula glows, twinkling stars.
-	var bands := 24
-	for i in bands:
-		var c := Color("#0F1226").lerp(Color("#2B1F4D"), float(i) / bands)
-		draw_rect(Rect2(0, size.y * i / bands, size.x, size.y / bands + 1), c)
-	draw_circle(Vector2(size.x * 0.2, size.y * 0.35), size.x * 0.45, Color(0.45, 0.25, 0.65, 0.07))
-	draw_circle(Vector2(size.x * 0.85, size.y * 0.7), size.x * 0.4, Color(0.18, 0.55, 0.75, 0.06))
-	for st in _stars:
-		var a := 0.35 + 0.45 * sin(_t * 2.0 + st.z)
-		draw_circle(Vector2(st.x * size.x, st.y * size.y), 1.5 + (st.z / TAU) * 2.5, Color(1, 1, 1, a))
-	var ids := _window_ids()
-	var s := _ship_state()
-	# Route: dotted curves; the leg being flown lights up gold behind the ship.
-	for i in ids.size() - 1:
-		var a := _planet_pos(i, ids.size())
-		var b := _planet_pos(i + 1, ids.size())
-		var flown_leg: bool = (i == mini(int(s["a"]), int(s["b"]))) and int(s["a"]) != int(s["b"])
-		for d in 18:
-			var k := (d + 0.5) / 18.0
-			var p := _route_point(a, b, k)
-			var lit: bool = flown_leg and ((k <= s["k"]) if s["b"] > s["a"] else (k >= 1.0 - s["k"]))
-			draw_circle(p, 6.0 if lit else 4.0, Color(1, 0.79, 0.24, 0.95) if lit else Color(1, 1, 1, 0.28))
-	# Planets.
-	for i in ids.size():
-		var id := ids[i]
-		var known := GameState.planets_reached.has(id) or id == to_planet or id == from_planet
-		var pos := _planet_pos(i, ids.size())
-		var r := PLANET_RADIUS
-		if id == to_planet and _arrived_at >= 0.0:
-			var e := clampf((_t - _arrived_at) / 0.4, 0.0, 1.0)
-			r *= 1.0 + sin(e * PI) * 0.18
-			draw_arc(pos, PLANET_RADIUS + 20.0 + e * 70.0, 0, TAU, 48, Color(1, 0.79, 0.24, 1.0 - e), 6.0)
-		if id == to_planet:
-			draw_circle(pos, r + 18.0 + sin(_t * 3.0) * 4.0, Color(1, 0.79, 0.24, 0.16))
-		_draw_planet(id, pos, r, known)
-		var name: String = BalanceDB.planet_info(id).get("name", id) if known else "Coming up"
-		_draw_label(pos + Vector2(0, r + 42.0), name, id == to_planet)
-	_draw_trail()
-	_draw_ship(s["pos"], s["dir"])
-
-
-func _draw_planet(id: String, c: Vector2, r: float, known: bool) -> void:
-	if not known:
-		draw_circle(c, r, Color("#2A2D45"))
-		draw_arc(c, r, 0, TAU, 48, Color(1, 1, 1, 0.18), 3.0)
-		var f := ThemeDB.fallback_font
-		draw_string(f, c + Vector2(-r, 26), "?", HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 72, Color(1, 1, 1, 0.35))
-		return
-	var look: Array = LOOKS.get(id, BalanceDB.planet_config(id).get("look", {}).get("map", LOOKS["moon"]))
-	var base := Color(look[0])
-	var detail := Color(look[1])
-	var accent := Color(look[2])
-	if id == "gas":
-		_draw_ring(c, r, accent, true)
-	draw_circle(c, r, base)
-	match id:
-		"moon":
-			for cr in [Vector3(-0.35, -0.25, 0.22), Vector3(0.3, 0.2, 0.28), Vector3(-0.1, 0.45, 0.14), Vector3(0.45, -0.4, 0.12)]:
-				draw_circle(c + Vector2(cr.x, cr.y) * r, cr.z * r, detail)
-		"ice":
-			for k in 4:
-				var y := -0.6 + k * 0.38
-				var half := sqrt(maxf(0.0, 1.0 - y * y)) * r * 0.9
-				draw_line(c + Vector2(-half, y * r), c + Vector2(half, y * r + 8.0), detail, 9.0)
-			draw_circle(c + Vector2(0, -r * 0.82), r * 0.32, Color.WHITE)
-		"gas":
-			for k in 7:
-				var y := -0.78 + k * 0.26
-				var half := sqrt(maxf(0.0, 1.0 - y * y)) * r
-				draw_line(c + Vector2(-half, y * r), c + Vector2(half, y * r), detail if k % 2 == 0 else accent.lightened(0.3), 14.0)
-		"lava":
-			var pts := [Vector2(-0.6, -0.2), Vector2(-0.2, 0.0), Vector2(0.1, -0.35), Vector2(0.4, -0.1), Vector2(0.65, 0.25)]
-			for k in pts.size() - 1:
-				draw_line(c + pts[k] * r, c + pts[k + 1] * r, detail, 7.0)
-			draw_line(c + Vector2(-0.2, 0.0) * r, c + Vector2(-0.1, 0.55) * r, detail, 6.0)
-			draw_line(c + Vector2(0.1, -0.35) * r, c + Vector2(0.25, -0.7) * r, accent, 5.0)
-	# Shading: a soft dark crescent and a highlight.
-	draw_circle(c + Vector2(r * 0.28, r * 0.22), r * 0.92, Color(0.05, 0.05, 0.15, 0.22))
-	draw_circle(c + Vector2(-r * 0.35, -r * 0.38), r * 0.22, Color(1, 1, 1, 0.18))
-	draw_arc(c, r, 0, TAU, 64, accent.lightened(0.2), 3.0)
-	if id == "gas":
-		_draw_ring(c, r, accent, false)
-
-
-## Gas giant ring: back half before the planet, front half after it.
-func _draw_ring(c: Vector2, r: float, color: Color, back: bool) -> void:
-	var pts := PackedVector2Array()
-	var from := PI if back else 0.0
-	for k in 25:
-		var a := from + PI * k / 24.0
-		pts.append(c + Vector2(cos(a) * r * 1.55, sin(a) * r * 0.32).rotated(-0.25))
-	draw_polyline(pts, Color(color, 0.85), 10.0)
-
-
-func _draw_label(pos: Vector2, text: String, highlight: bool) -> void:
-	var f := ThemeDB.fallback_font
-	var fs := 34
-	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 44.0
-	var rect := Rect2(pos - Vector2(w * 0.5, 30), Vector2(w, 50))
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1, 0.79, 0.24, 0.95) if highlight else Color(0.08, 0.09, 0.18, 0.75)
-	sb.set_corner_radius_all(25)
-	draw_style_box(sb, rect)
-	draw_string(f, Vector2(rect.position.x, pos.y + 8), text, HORIZONTAL_ALIGNMENT_CENTER, w, fs,
-		Palette.DARK if highlight else Palette.CREAM)
-
-
-func _draw_trail() -> void:
-	for p in _trail:
-		var a := 1.0 - p.z / 0.8
-		draw_circle(Vector2(p.x, p.y), 4.0 + p.z * 22.0, Color(1.0, 0.85, 0.6, a * 0.35))
-
-
-## A little rocket: cream body, red nose and fins, blue window, flickering flame.
-func _draw_ship(pos: Vector2, dir: Vector2) -> void:
-	var side := Vector2(-dir.y, dir.x)
-	var flick := 1.0 + sin(_t * 40.0) * 0.18
-	var tail := pos - dir * 26.0
-	draw_colored_polygon(PackedVector2Array([tail + side * 10.0, tail - side * 10.0, tail - dir * 34.0 * flick]), Color("#FF8C42"))
-	draw_colored_polygon(PackedVector2Array([tail + side * 5.0, tail - side * 5.0, tail - dir * 18.0 * flick]), Color("#FFE8A3"))
-	draw_colored_polygon(PackedVector2Array([tail + side * 12.0, tail + side * 26.0 - dir * 6.0, tail + side * 12.0 + dir * 18.0]), Palette.DINER_RED)
-	draw_colored_polygon(PackedVector2Array([tail - side * 12.0, tail - side * 26.0 - dir * 6.0, tail - side * 12.0 + dir * 18.0]), Palette.DINER_RED)
-	var body := PackedVector2Array([pos + dir * 14.0 + side * 15.0, pos + dir * 14.0 - side * 15.0, tail - side * 13.0, tail + side * 13.0])
-	draw_colored_polygon(body, Palette.CREAM)
-	draw_colored_polygon(PackedVector2Array([pos + dir * 14.0 + side * 15.0, pos + dir * 14.0 - side * 15.0, pos + dir * 42.0]), Palette.DINER_RED)
-	draw_circle(pos + dir * 2.0, 8.0, Color("#457B9D"))
-	draw_circle(pos + dir * 4.0 - side * 3.0, 3.0, Color(1, 1, 1, 0.7))

@@ -36,9 +36,9 @@ void fragment() {
 }
 """
 
-var _fronds: Array[Node3D] = []
-var _lanterns: Array[MeshInstance3D] = []
+var _palms: Array[Node3D] = []
 var _flags: Array[Node3D] = []
+var _wind := 0.0
 
 
 func _floor_mode() -> int:
@@ -51,35 +51,65 @@ func _floor_colors() -> Array[Color]:
 
 # --- Walls --------------------------------------------------------------------
 
+const TEAL := Color("#1F8A9C")
+const CREAM := Color("#FFF0CF")
+const GOLD := Color("#FFC93C")
+const FLAGS: Array[Color] = [Color("#E63946"), Color("#FFD166"), Color("#2A9D8F"), Color("#FFF3D6")]
+
+
 func _dress_wall(body: Node3D, size: Vector3, centre: Vector3) -> void:
 	var root := wall_frame(body, size, centre)
 	var length: float = wall_axis(size)[0]
-	var h := 1.25
-	box(root, Vector3(length + 0.3, h, 0.55), Vector3(0, h * 0.5, 0), mat(STONE))
-	box(root, Vector3(length + 0.4, 0.14, 0.68), Vector3(0, h + 0.07, 0), mat(STONE_LIGHT))
-	box(root, Vector3(length + 0.35, 0.18, 0.62), Vector3(0, 0.09, 0), mat(STONE_DARK))
-	# Merlons along the top.
-	var n := maxi(1, int(length / 0.9))
-	for i in n:
-		var x := -length * 0.5 + (i + 0.5) * length / n
-		if i % 2 == 0:
-			box(root, Vector3(0.5, 0.32, 0.55), Vector3(x, h + 0.3, 0), mat(STONE), 0.0, false)
-	# Pilasters with lanterns every few metres, and painted bands.
+	var seen := -1.0 if body.position.z > 4.0 else 1.0  # the side the camera sees
+	var north := body.position.z < -4.0
 	var count := maxi(1, roundi(length / 3.4))
-	for i in count + 1:
-		var x := -length * 0.5 + length * float(i) / count
-		box(root, Vector3(0.6, h + 0.55, 0.75), Vector3(x, (h + 0.55) * 0.5, 0), mat(STONE_DARK))
-		ball(root, 0.24, Vector3(x, h + 0.66, 0), mat(STONE_LIGHT), Vector3(1, 0.8, 1), false)
-		if i % 2 == 1:
-			_lantern(root, Vector3(x, 1.05, 0.48))
-	box(root, Vector3(length + 0.32, 0.08, 0.57), Vector3(0, 0.85, 0), mat(Color("#1F7A8C")), 0.0, false)
+	prop("Wall", func(k: PropKit) -> void:
+		k.rough = 0.9
+		var h := 1.2
+		k.box(Vector3(length + 0.3, h, 0.5), Vector3(0, h * 0.5, 0), STONE, 0.05)
+		k.box(Vector3(length + 0.4, 0.22, 0.66), Vector3(0, 0.11, 0), STONE_DARK, 0.05)
+		k.box(Vector3(length + 0.4, 0.12, 0.64), Vector3(0, h + 0.03, 0), STONE_LIGHT, 0.04)
+		# A band of painted tiles.
+		k.box(Vector3(length + 0.32, 0.3, 0.53), Vector3(0, 0.76, 0), TEAL, 0.012)
+		var tiles := int(length / 0.5)
+		for i in tiles:
+			k.box(Vector3(0.15, 0.15, 0.03), Vector3((i - (tiles - 1) * 0.5) * length / tiles, 0.76, seen * 0.268), CREAM if i % 2 == 0 else GOLD, 0.008, 0.0, Vector3(0, 0, PI * 0.25))
+		# Stepped battlements.
+		var step := _pts([-0.25, 0, 0.25, 0, 0.25, 0.15, 0.14, 0.15, 0.14, 0.3, -0.14, 0.3, -0.14, 0.15, -0.25, 0.15])
+		var n := maxi(1, int(length / 0.85))
+		for i in n:
+			k.plate(step, 0.34, Vector3((i - (n - 1) * 0.5) * length / n, h + 0.08, 0), STONE.lightened(0.05), 0.03)
+		for i in count + 1:
+			var x := -length * 0.5 + length * float(i) / count
+			k.box(Vector3(0.58, h + 0.42, 0.74), Vector3(x, (h + 0.42) * 0.5, 0), STONE_DARK, 0.05)
+			k.box(Vector3(0.7, 0.12, 0.86), Vector3(x, h + 0.44, 0), STONE_LIGHT, 0.04)
+			if north:   # flag poles
+				k.cyl(0.05, 0.04, 1.3, Vector3(x, h + 1.05, 0), Color("#9A6638"))
+			k.ball(0.17 if not north else 0.09, Vector3(x, h + (0.6 if not north else 1.72), 0), GOLD)
+			if i % 2 == 1:
+				_lantern(k, Vector3(x, 0.98, seen * 0.52)), Vector3.ZERO, root, true, true)
+	if north:
+		for i in count:
+			var a := Vector3(-length * 0.5 + length * float(i) / count, 2.82, 0)
+			_string_flags(root, a, a + Vector3(length / count, 0, 0), 0.34)
 
 
-func _lantern(parent: Node3D, pos: Vector3) -> void:
-	box(parent, Vector3(0.06, 0.06, 0.25), pos + Vector3(0, 0.25, -0.12), mat(Color("#5A3A22")), 0.0, false)
-	var glass := ball(parent, 0.14, pos, mat(Color("#FFB547"), 2.6), Vector3(0.9, 1.3, 0.9), false)
-	cyl(parent, 0.02, 0.11, 0.14, pos + Vector3(0, 0.22, 0), mat(Color("#B5835A")), 8, false)
-	_lanterns.append(glass)
+## Bunting that swings about its two ends.
+func _string_flags(parent: Node3D, a: Vector3, b: Vector3, sag: float) -> void:
+	var line := prop("Bunting", func(k: PropKit) -> void:
+		SceneProps.bunting(k, Vector3.ZERO, b - a, sag, FLAGS, 0.5, 0.3, Color("#8A5A35")), a, parent, false)
+	_flags.append(line)
+
+
+## A pierced brass lantern on a bracket.
+func _lantern(k: PropKit, pos: Vector3) -> void:
+	var brass := Color("#C98A3A")
+	var back := -signf(pos.z)
+	k.tube(PackedVector3Array([pos + Vector3(0, 0.36, back * 0.16), pos + Vector3(0, 0.44, 0), pos + Vector3(0, 0.3, 0)]), 0.022, Color("#5A3A22"))
+	k.lathe(_pts([0, 0.14, 0.1, 0.15, 0.05, 0.22, 0.02, 0.3, 0, 0.3]), pos, brass)
+	k.lathe(_pts([0, -0.17, 0.06, -0.16, 0.13, -0.04, 0.13, 0.06, 0.09, 0.15, 0, 0.15]), pos, Color("#FFC766"), 1.0)
+	k.torus(0.128, 0.018, pos, brass)
+	k.lathe(_pts([0, -0.24, 0.03, -0.2, 0.07, -0.15, 0, -0.15]), pos, brass)
 
 
 # --- Gate and sign ------------------------------------------------------------
@@ -88,20 +118,28 @@ func _build_gate(airlock: Node3D) -> bool:
 	var root := Node3D.new()
 	root.name = "ArchGate"
 	airlock.add_child(root)
-	for side in [-1.0, 1.0]:
-		var x: float = side * 1.65
-		box(root, Vector3(0.75, 2.1, 0.75), Vector3(x, 1.05, 0), mat(STONE_DARK))
-		box(root, Vector3(0.9, 0.14, 0.9), Vector3(x, 2.15, 0), mat(STONE_LIGHT))
-		ball(root, 0.36, Vector3(x, 2.3, 0), mat(Color("#2A9D8F")), Vector3(1, 1.25, 1))
-		cyl(root, 0.0, 0.08, 0.5, Vector3(x, 2.85, 0), mat(Color("#FFD166"), 0.5), 6, false)
-		_lantern(root, Vector3(x, 1.5, -0.52 * side * 0 + 0.55))
-	# The arch: a lintel and a curved row of voussoirs.
-	box(root, Vector3(2.6, 0.4, 0.7), Vector3(0, 2.25, 0), mat(STONE))
-	for k in 9:
-		var a := PI * float(k) / 8.0
-		box(root, Vector3(0.32, 0.26, 0.82), Vector3(cos(a) * 1.1, 1.6 + sin(a) * 0.45, 0), mat(STONE_LIGHT if k % 2 == 0 else STONE), 0.0, false).rotation.z = a - PI * 0.5
-	label(root, "WELCOME", Vector3(0, 2.25, 0.37), Color("#FFE8B0"), Color("#8D4F1F"), 60)
-	no_shadows(root)
+	prop("Arch", func(k: PropKit) -> void:
+		k.rough = 0.9
+		for side in [-1.0, 1.0]:
+			var x: float = side * 1.68
+			k.box(Vector3(0.84, 1.5, 0.84), Vector3(x, 0.75, 0), STONE, 0.06)
+			k.box(Vector3(0.96, 0.24, 0.96), Vector3(x, 0.12, 0), STONE_DARK, 0.05)
+			k.box(Vector3(0.98, 0.14, 0.98), Vector3(x, 1.53, 0), STONE_LIGHT, 0.05)
+			k.lathe(_pts([0, 0, 0.36, 0, 0.36, 0.2, 0, 0.2]), Vector3(x, 1.58, 0), STONE_DARK)
+			SceneProps.onion_dome(k, Vector3(x, 1.76, 0), 0.4, Color("#2A9D8F"))
+			# A pointed niche on the front of each tower.
+			var niche := _pts([-0.2, 0, 0.2, 0, 0.2, 0.62, 0.12, 0.82, 0, 0.94, -0.12, 0.82, -0.2, 0.62])
+			k.plate(niche, 0.05, Vector3(x, 0.32, 0.42), TEAL, 0.02)
+			_lantern(k, Vector3(x, 1.14, 0.62))
+		var arch := _pts([-1.35, 0.98, -1.35, 2.14, 1.35, 2.14, 1.35, 0.98])
+		for i in 13:
+			var a := PI * i / 12.0
+			arch.append(Vector2(cos(a) * 1.22, 0.98 + sin(a) * 0.6))
+		k.plate(arch, 0.5, Vector3(0, 0, 0), STONE.lightened(0.06), 0.04)
+		k.box(Vector3(2.86, 0.14, 0.64), Vector3(0, 2.18, 0), STONE_LIGHT, 0.05)
+		k.plate(PropKit.rounded(Vector2(2.2, 0.44), 0.2), 0.05, Vector3(0, 1.85, 0.255), GOLD, 0.015)
+		k.plate(PropKit.rounded(Vector2(2.1, 0.35), 0.16), 0.06, Vector3(0, 1.85, 0.262), Color("#7A3E1D"), 0.012), Vector3.ZERO, root, false, true)
+	label(root, "WELCOME", Vector3(0, 1.85, 0.3), Color("#FFE08A"), Color("#4A220C"), 58)
 	return true
 
 
@@ -111,14 +149,21 @@ func _build_sign() -> void:
 		return
 	var root := Node3D.new()
 	root.name = "StoneSign"
-	root.position = Vector3(0, 0.9, 0.05)  # above the stalls, so it stays readable
+	root.position = Vector3(0, 2.0, 0.0)  # above the stall in the middle, so it stays readable
 	north.add_child(root)
-	box(root, Vector3(5.2, 1.2, 0.5), Vector3(0, 2.0, 0), mat(STONE_DARK))
-	box(root, Vector3(4.8, 0.9, 0.52), Vector3(0, 2.0, 0), mat(Color("#7A3E1D")))
-	# Stepped top and a little dome.
-	box(root, Vector3(3.2, 0.3, 0.5), Vector3(0, 2.75, 0), mat(STONE_DARK))
-	ball(root, 0.45, Vector3(0, 2.95, 0), mat(Color("#2A9D8F")), Vector3(1, 1.1, 0.8))
-	label(root, "ORBIT EATS", Vector3(0, 2.0, 0.27), Color("#FFD166"), Color("#5A2A10"), 110, 0.0052)
+	prop("Tablet", func(k: PropKit) -> void:
+		k.rough = 0.9
+		for s in [-1.0, 1.0]:
+			k.box(Vector3(0.42, 3.6, 0.42), Vector3(s * 2.3, -0.2, -0.12), STONE, 0.05)
+			SceneProps.onion_dome(k, Vector3(s * 2.62, 2.62, 0), 0.24, Color("#2A9D8F"))
+		k.box(Vector3(5.7, 1.24, 0.42), Vector3(0, 2.0, 0), STONE_DARK, 0.09)
+		k.box(Vector3(5.1, 0.98, 0.46), Vector3(0, 2.0, 0), GOLD, 0.03)
+		k.box(Vector3(4.98, 0.86, 0.5), Vector3(0, 2.0, 0), Color("#7A3E1D"), 0.03)
+		k.box(Vector3(3.0, 0.2, 0.4), Vector3(0, 2.7, 0), STONE_LIGHT, 0.05)
+		# A rising sun on top.
+		k.plate(PropKit.star(12, 0.52, 0.36), 0.1, Vector3(0, 2.95, 0), Color("#FF9F1C"), 0.03)
+		k.lathe(_pts([0, 0, 0.32, 0, 0.3, 0.05, 0.14, 0.11, 0, 0.12]), Vector3(0, 2.95, 0.05), GOLD, 0.25, Vector3(PI * 0.5, 0, 0)), Vector3.ZERO, root)
+	label(root, "ORBIT EATS", Vector3(0, 2.0, 0.27), Color("#FFD166"), Color("#4A220C"), 112, 0.0054)
 
 
 # --- Scenery ------------------------------------------------------------------
@@ -128,7 +173,6 @@ func _architecture() -> void:
 	_rugs()
 	_pots()
 	_outside()
-	_station_frames()
 
 
 func _oasis() -> void:
@@ -142,7 +186,7 @@ func _oasis() -> void:
 	cm.top_radius = POOL_R
 	cm.bottom_radius = POOL_R
 	cm.height = 0.1
-	cm.radial_segments = 40
+	cm.radial_segments = 48
 	water.mesh = cm
 	water.position.y = 0.12
 	var m := ShaderMaterial.new()
@@ -152,174 +196,149 @@ func _oasis() -> void:
 	water.material_override = m
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(water)
-	# Rim of rounded stones.
-	var n := 22
-	for k in n:
-		var a := TAU * k / n
-		ball(root, 0.36, Vector3(cos(a) * (POOL_R + 0.12), 0.16, sin(a) * (POOL_R + 0.12)),
-			mat(STONE_LIGHT if k % 3 else STONE_DARK), Vector3(1.2, 0.55, 1.0), false).rotation.y = -a
-	# Lily pads and a little fountain.
-	for k in 4:
-		var a := k * 1.7 + 0.4
-		var pad := cyl(root, 0.26, 0.26, 0.02, Vector3(cos(a) * 1.4, 0.18, sin(a) * 1.2), mat(Color("#52B788")), 12, false)
-		pad.name = "Lily"
-		if k % 2 == 0:
-			ball(root, 0.08, pad.position + Vector3(0.05, 0.05, 0), mat(Color("#FF7EB6"), 0.3), Vector3.ONE, false)
-	cyl(root, 0.35, 0.5, 0.5, Vector3(0, 0.3, 0), mat(STONE_LIGHT), 12)
-	cyl(root, 0.08, 0.12, 0.6, Vector3(0, 0.8, 0), mat(STONE_LIGHT), 8, false)
+	prop("Basin", func(k: PropKit) -> void:
+		k.rough = 0.85
+		# A smooth stone curb with a mosaic running round it.
+		k.lathe(_pts([POOL_R + 0.42, 0.0, POOL_R + 0.38, 0.27, POOL_R + 0.3, 0.33, POOL_R + 0.02, 0.33, POOL_R - 0.06, 0.27, POOL_R - 0.08, 0.0]), Vector3.ZERO, STONE_LIGHT, 0.0, Vector3.ZERO, 48)
+		for i in 36:
+			var a := TAU * i / 36.0
+			k.box(Vector3(0.15, 0.03, 0.27), Vector3(cos(a) * (POOL_R + 0.16), 0.342, sin(a) * (POOL_R + 0.16)), [TEAL, CREAM, Color("#E4683C")][i % 3], 0.012, 0.0, Vector3(0, -a, 0))
+		# Tufts and rocks tucked against the curb, clear of the path.
+		for i in 5:
+			var a: float = [0.45, 2.7, 3.7, 5.65, 1.95][i]
+			var at := Vector3(cos(a), 0, sin(a)) * (POOL_R + 0.5)
+			Flora.tuft(k, at, 0.5, Color("#5DAA4A"), 7, a)
+			k.rock(0.2, at + Vector3(0.25, 0.06, 0.08), STONE_DARK, Vector3(1.2, 0.7, 1), i, a)
+		for i in 4:
+			var a := i * 1.7 + 0.5
+			Flora.lily(k, Vector3(cos(a) * 1.55, 0.175, sin(a) * 1.4), 0.3, a, Color("#FF7EB6") if i % 2 == 0 else Color(0, 0, 0, 0))
+		# A two-bowl fountain.
+		k.lathe(_pts([0, 0, 0.42, 0, 0.4, 0.14, 0.17, 0.24, 0.13, 0.42, 0.22, 0.5, 0.6, 0.6, 0.68, 0.7, 0.6, 0.72, 0.5, 0.66, 0, 0.62]), Vector3(0, 0.05, 0), STONE)
+		k.lathe(_pts([0, 0, 0.56, 0, 0, 0.02]), Vector3(0, 0.72, 0), Color("#7FE0E6"), 0.25)
+		k.lathe(_pts([0, 0, 0.12, 0, 0.08, 0.3, 0.13, 0.36, 0.3, 0.42, 0.34, 0.49, 0.28, 0.5, 0, 0.46]), Vector3(0, 0.7, 0), STONE_LIGHT)
+		k.torus(0.66, 0.025, Vector3(0, 0.755, 0), GOLD), Vector3.ZERO, root, true, true)
 	var spray := CPUParticles3D.new()
 	spray.amount = 30
-	spray.lifetime = 1.0
-	spray.position = Vector3(0, 1.1, 0)
+	spray.lifetime = 0.95
+	spray.preprocess = 1.0
+	spray.position = Vector3(0, 1.18, 0)
 	spray.direction = Vector3.UP
-	spray.spread = 18.0
+	spray.spread = 20.0
 	spray.initial_velocity_min = 2.0
-	spray.initial_velocity_max = 2.6
-	spray.gravity = Vector3(0, -6, 0)
+	spray.initial_velocity_max = 2.7
+	spray.gravity = Vector3(0, -6.5, 0)
 	var qm := SphereMesh.new()
-	qm.radius = 0.04
-	qm.height = 0.08
+	qm.radius = 0.045
+	qm.height = 0.09
+	qm.radial_segments = 8
+	qm.rings = 4
 	qm.material = mat(Color("#BDF4FF"), 0.8, 0.1)
 	spray.mesh = qm
+	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(spray)
-	# Palms leaning out over the water.
-	_palm(root, Vector3(-1.9, 0, -1.2), Vector3(-0.3, 0, -0.1), 3.4)
-	_palm(root, Vector3(1.9, 0, -1.1), Vector3(0.3, 0, -0.2), 3.0)
-	_palm(root, Vector3(0.3, 0, -2.2), Vector3(0.0, 0, -0.3), 3.8)
+	# Palms on either side, leaning away so the stalls behind stay in view.
+	_palm(root, Vector3(-2.35, 0, -1.35), 3.3, 0.9, PI)
+	_palm(root, Vector3(2.35, 0, -1.35), 3.0, 0.8, 0.0)
 
 
-func _palm(parent: Node3D, base: Vector3, lean: Vector3, height: float) -> void:
-	var root := Node3D.new()
-	root.position = base
-	parent.add_child(root)
-	var segs := 7
-	var top := Vector3.ZERO
-	for k in segs:
-		var t := float(k) / segs
-		var p := Vector3(lean.x * t * t, height * t, lean.z * t * t) * Vector3(height, 1, height)
-		cyl(root, 0.16 - t * 0.05, 0.2 - t * 0.05, height / segs * 1.05, p + Vector3(0, height / segs * 0.5, 0), mat(Color("#8D6E63").darkened(0.08 * float(k % 2))), 8)
-		top = p + Vector3(0, height / segs, 0)
-	var crown := Node3D.new()
-	crown.position = top
-	root.add_child(crown)
-	for k in 7:
-		var frond := Node3D.new()
-		frond.rotation.y = TAU * k / 7.0
-		crown.add_child(frond)
-		var leaf := box(frond, Vector3(0.36, 0.04, 1.25), Vector3(0, -0.1, 0.6), mat(Color("#3E9B4F") if k % 2 else Color("#4FB35E")))
-		leaf.rotation.x = 0.45
-		frond.set_meta("base", 0.0)
-		_fronds.append(frond)
-	for k in 3:
-		ball(crown, 0.12, Vector3(cos(k * 2.1) * 0.15, -0.15, sin(k * 2.1) * 0.15), mat(Color("#6B4226")), Vector3.ONE, false)
+func _palm(parent: Node3D, foot: Vector3, h: float, lean: float, turn: float) -> void:
+	_palms.append(prop("Palm", func(k: PropKit) -> void: Flora.palm(k, Vector3.ZERO, h, lean, turn), foot, parent, true, true))
 
 
-## Patterned rugs under the tables.
+## Woven rugs under the tables.
 func _rugs() -> void:
-	var cols := [[Color("#B23A48"), Color("#FFD166")], [Color("#1F7A8C"), Color("#FFF3D6")], [Color("#7B2CBF"), Color("#FFB547")]]
+	var looks := [[Color("#C2414E"), Color("#FFD166")], [Color("#1F7F90"), Color("#FFF3D6")], [Color("#7F3FB5"), Color("#FFB547")]]
 	var i := 0
 	for t in get_parent().get_node("Dining").get_children():
 		if not (t is Node3D):
 			continue
-		var c: Array = cols[i % 3]
-		var rug := Node3D.new()
-		rug.position = (t as Node3D).position + Vector3(0, 0.012, 0)
-		rug.rotation.y = 0.0
-		add_child(rug)
-		box(rug, Vector3(3.4, 0.015, 2.5), Vector3.ZERO, mat(c[0]), 0.0, false)
-		box(rug, Vector3(3.0, 0.02, 2.1), Vector3.ZERO, mat(c[1]), 0.0, false)
-		box(rug, Vector3(2.7, 0.025, 1.8), Vector3.ZERO, mat(c[0]), 0.0, false)
-		for k in 3:
-			var d := box(rug, Vector3(0.36, 0.03, 0.36), Vector3(-0.9 + k * 0.9, 0, 0), mat(c[1]), PI * 0.25, false)
-			d.name = "Diamond"
+		var a: Color = looks[i % 3][0]
+		var b: Color = looks[i % 3][1]
+		var rug := PropKit.place(PropKit.cached("dune_rug%d" % (i % 3), func(k: PropKit) -> void:
+			k.rough = 0.98
+			k.box(Vector3(3.3, 0.024, 2.4), Vector3(0, 0.012, 0), a, 0.01)
+			for s in [-1.0, 1.0]:
+				k.box(Vector3(2.96, 0.012, 0.09), Vector3(0, 0.028, s * 0.98), b, 0.004)
+				k.box(Vector3(0.09, 0.012, 2.05), Vector3(s * 1.44, 0.028, 0), b, 0.004)
+				k.box(Vector3(2.66, 0.012, 0.035), Vector3(0, 0.028, s * 0.86), b, 0.004)
+				k.box(Vector3(0.035, 0.012, 1.75), Vector3(s * 1.32, 0.028, 0), b, 0.004)
+				for f in 13:   # tassels
+					k.box(Vector3(0.2, 0.014, 0.05), Vector3(s * 1.74, 0.01, (f - 6) * 0.185), b.darkened(0.06), 0.006)
+				k.box(Vector3(0.34, 0.012, 0.34), Vector3(s * 0.98, 0.028, 0), b, 0.004, 0.0, Vector3(0, PI * 0.25, 0))
+				k.box(Vector3(0.18, 0.012, 0.18), Vector3(s * 0.98, 0.036, 0), a, 0.004, 0.0, Vector3(0, PI * 0.25, 0))
+				for z in [-0.52, 0.52]:
+					k.box(Vector3(0.13, 0.012, 0.13), Vector3(s * 0.98, 0.028, z), b, 0.004, 0.0, Vector3(0, PI * 0.25, 0)), false), self, "Rug", false)
+		rug.position = (t as Node3D).position
 		i += 1
 
 
 func _pots() -> void:
-	var spots := [Vector3(-9.3, 0, 6.6), Vector3(-8.7, 0, 7.2), Vector3(9.3, 0, 6.8), Vector3(-9.3, 0, -7.4),
-		Vector3(3.4, 0, -7.4), Vector3(-3.4, 0, -7.4), Vector3(9.2, 0, 2.6)]
-	var cols := [Color("#C9822B"), Color("#B5583A"), Color("#1F7A8C")]
-	for i in spots.size():
-		var p: Vector3 = spots[i]
-		var s := 0.8 + 0.25 * float(i % 3)
-		ball(self, 0.32 * s, p + Vector3(0, 0.3 * s, 0), mat(cols[i % 3]), Vector3(1, 1.15, 1))
-		cyl(self, 0.12 * s, 0.18 * s, 0.22 * s, p + Vector3(0, 0.68 * s, 0), mat(cols[i % 3].darkened(0.1)), 10, false)
-	for p in [Vector3(-9.3, 0, -7.4), Vector3(3.4, 0, -7.4), Vector3(-3.4, 0, -7.4)]:
+	prop("Pots", func(k: PropKit) -> void:
+		k.rough = 0.85
+		var clay: Array[Color] = [Color("#CF7A36"), Color("#B5583A"), Color("#2A8C9A")]
+		var band: Array[Color] = [TEAL, CREAM, GOLD]
+		var spots := [Vector3(-9.35, 0, 6.6), Vector3(-8.75, 0, 7.25), Vector3(9.35, 0, 6.8), Vector3(-9.35, 0, -7.4),
+			Vector3(3.4, 0, -7.4), Vector3(-3.4, 0, -7.4), Vector3(9.3, 0, 2.9)]
+		for i in spots.size():
+			SceneProps.pot(k, spots[i], 0.95 + 0.2 * float(i % 3), clay[i % 3], band[i % 3])
+		SceneProps.pot(k, Vector3(9.35, 0, -7.35), 0.9, clay[0], band[0])
+		Flora.cactus(k, Vector3(9.35, 0.7, -7.35), 0.7))
+	for p in [Vector3(-9.35, 0, -7.4), Vector3(3.4, 0, -7.4), Vector3(-3.4, 0, -7.4), Vector3(9.35, 0, -7.35)]:
 		obstacle_round(0.35, 1.0, p)
-
-
-## Wooden frames behind each station, ready for the awnings.
-func _station_frames() -> void:
-	for st in get_parent().get_node("Stations").get_children():
-		if not (st is Node3D):
-			continue
-		var back := (st as Node3D).global_transform.basis.z.normalized()
-		var p := (st as Node3D).global_position + back * 1.05
-		var rug := box(self, Vector3(2.2, 0.012, 2.6), (st as Node3D).global_position + Vector3(0, 0.01, 0) - back * 0.3,
-			mat(Color("#C98A4A")), (st as Node3D).global_rotation.y, false)
-		rug.name = "StallMat"
-		box(self, Vector3(0.12, 1.4, 0.12), p + Vector3(0, 0.7, 0), mat(Color("#8D6E63")), 0.0, false)
 
 
 func _outside() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	# Dunes all round.
-	for i in 14:
-		var a := TAU * i / 14.0 + rng.randf() * 0.2
-		var r := rng.randf_range(15.0, 19.0)
-		var p := Vector3(cos(a) * r, 0, sin(a) * r * 0.85)
-		if p.z > 8.0 and absf(p.x) < 6.0:
-			continue
-		ball(self, rng.randf_range(3.0, 5.0), p + Vector3(0, -1.2, 0), mat(Color("#E9C46A").darkened(rng.randf() * 0.12)), Vector3(1.6, 0.55, 1.0), false)
-	# Distant pyramids behind the diner.
-	for p in [[Vector3(-9.0, 0, -18.0), 4.0], [Vector3(-3.0, 0, -21.0), 6.0], [Vector3(6.5, 0, -19.0), 3.2]]:
-		var py := cyl(self, 0.0, float(p[1]), float(p[1]) * 1.1, p[0] + Vector3(0, float(p[1]) * 0.55, 0), mat(Color("#D9A066")), 4)
-		py.rotation.y = PI * 0.25
-	# Market stalls along the outside of the side walls.
-	var stall_cols := [Color("#E63946"), Color("#2A9D8F"), Color("#FFB547"), Color("#7B2CBF")]
-	var spots := [Vector3(-12.4, 0, -4.5), Vector3(-12.4, 0, 1.5), Vector3(12.4, 0, -3.0), Vector3(12.4, 0, 3.0)]
-	for i in spots.size():
-		var st := Node3D.new()
-		st.position = spots[i]
-		add_child(st)
-		box(st, Vector3(1.8, 0.9, 1.0), Vector3(0, 0.45, 0), mat(Color("#B5835A")))
-		for x in [-0.85, 0.85]:
-			cyl(st, 0.04, 0.04, 2.2, Vector3(x, 1.1, 0.45), mat(Color("#8D6E63")), 6, false)
-		var roof := box(st, Vector3(2.0, 0.05, 1.4), Vector3(0, 2.2, 0.1), mat(stall_cols[i]))
-		roof.rotation.x = 0.25
-		for k in 4:
-			ball(st, 0.14, Vector3(-0.6 + k * 0.4, 0.98, 0), mat([Color("#FFD166"), Color("#E63946"), Color("#52B788"), Color("#FF9F1C")][k]), Vector3.ONE, false)
-	# Bunting strung across the yard: corners to the oasis.
-	var flag_cols := [Color("#E63946"), Color("#FFD166"), Color("#2A9D8F"), Color("#FFF3D6")]
-	for line in [[Vector3(-9.6, 2.4, -7.6), Vector3(9.6, 2.4, -7.6)], [Vector3(-9.6, 2.4, 7.6), Vector3(-1.9, 3.2, 8.2)], [Vector3(9.6, 2.4, 7.6), Vector3(1.9, 3.2, 8.2)]]:
-		var a: Vector3 = line[0]
-		var b: Vector3 = line[1]
-		var n := int(a.distance_to(b) / 0.7)
-		for k in n:
-			var t := (k + 0.5) / n
-			var p := a.lerp(b, t) - Vector3(0, sin(t * PI) * 0.4, 0)
-			var f := Node3D.new()
-			f.position = p
-			add_child(f)
-			var tri := box(f, Vector3(0.24, 0.24, 0.02), Vector3(0, -0.12, 0), mat(flag_cols[k % 4]), 0.0, false)
-			tri.rotation.z = PI * 0.25
-			f.rotation.y = atan2(b.x - a.x, b.z - a.z) + PI * 0.5
-			_flags.append(f)
+	prop("Dunes", func(k: PropKit) -> void:
+		k.rough = 1.0
+		for i in 14:
+			var a := TAU * i / 14.0 + rng.randf() * 0.2
+			var r := rng.randf_range(15.5, 19.5)
+			var p := Vector3(cos(a) * r, 0, sin(a) * r * 0.85)
+			var tall := rng.randf_range(3.0, 5.0)
+			var tone := Color("#E2AF66").darkened(rng.randf() * 0.1)
+			if p.z > 6.0 and absf(p.x) < 9.0:
+				continue
+			k.ball(tall, p + Vector3(0, -1.2, 0), tone, Vector3(1.6, 0.55, 1.0)), Vector3.ZERO, null, false, false)
+	prop("Pyramids", func(k: PropKit) -> void:
+		k.rough = 0.95
+		SceneProps.step_pyramid(k, Vector3(-10.5, -0.4, -21.0), 3.6, 4.6, Color("#D9A066"), 7, GOLD, 0.62)
+		SceneProps.step_pyramid(k, Vector3(-3.8, -0.4, -25.0), 5.2, 6.6, Color("#CF9458"), 9, GOLD, 0.8)
+		SceneProps.step_pyramid(k, Vector3(8.0, -0.4, -22.0), 3.2, 4.0, Color("#D9A066"), 6, GOLD, 0.7), Vector3.ZERO, null, false, false)
+	prop("Bazaar", func(k: PropKit) -> void:
+		var cream := Color("#FFF3D6")
+		SceneProps.market_stall(k, Vector3(-12.6, 0, -4.2), [Color("#E63946"), cream], [Color("#FF9F1C"), Color("#E63946"), Color("#8AC926")], 0.35)
+		SceneProps.market_stall(k, Vector3(-12.7, 0, 1.8), [Color("#2A9D8F"), cream], [Color("#FFD166"), Color("#C77DFF"), Color("#FF8FA3")], 0.35)
+		SceneProps.market_stall(k, Vector3(12.6, 0, -2.6), [Color("#F08A24"), cream], [Color("#8AC926"), Color("#FFD166"), Color("#E63946")], -0.35)
+		SceneProps.market_stall(k, Vector3(12.7, 0, 3.4), [Color("#8E44C9"), cream], [Color("#FF8FA3"), Color("#FF9F1C"), Color("#FFD166")], -0.35)
+		SceneProps.pot(k, Vector3(-11.3, 0, -1.4), 1.1, Color("#B5583A"), CREAM)
+		SceneProps.pot(k, Vector3(11.4, 0, 0.4), 1.2, Color("#CF7A36"), TEAL)
+		SceneProps.crate(k, Vector3(11.5, 0, 5.6), 0.7, 0.3)
+		SceneProps.crate(k, Vector3(-11.5, 0, 4.4), 0.7, -0.2)
+		Flora.cactus(k, Vector3(-13.2, 0, -8.4), 2.0, 0.4)
+		Flora.cactus(k, Vector3(13.4, 0, 8.8), 1.6, -0.5)
+		Flora.cactus(k, Vector3(-9.0, 0, 11.6), 1.3, 0.2)
+		Flora.cactus(k, Vector3(8.2, 0, 12.4), 1.1, 0.9)
+		for i in 6:
+			var at: Vector3 = [Vector3(-11.6, 0, 9.4), Vector3(10.4, 0, 10.2), Vector3(-7.4, 0, 13.0), Vector3(5.6, 0, 10.8), Vector3(12.0, 0, -8.6), Vector3(-6.0, 0, 10.4)][i]
+			k.rock(0.34 + 0.12 * (i % 3), at, STONE_DARK, Vector3(1.3, 0.7, 1), i, i))
+	_palm(self, Vector3(-13.4, 0, 5.8), 3.6, 0.7, 2.6)
+	_palm(self, Vector3(13.2, 0, -6.6), 3.8, 0.8, 0.3)
 
 
 # --- Ambience -----------------------------------------------------------------
 
 func _fx() -> void:
-	particles(40, 6.0, Vector3(11, 1.5, 9), Vector3(0, 1.2, 0), Color(1.0, 0.9, 0.7, 0.5), 0.07, Vector3(-0.6, 0.05, 0.1), 25.0)
+	particles(40, 6.0, Vector3(11, 1.5, 9), Vector3(0, 1.2, 0), Color(1.0, 0.9, 0.7, 0.5), 0.09, Vector3(-0.6, 0.05, 0.1), 25.0)
 
 
-func _animate(_delta: float) -> void:
+func _animate(delta: float) -> void:
 	var storm := get_tree().get_first_node_in_group("sandstorm") as Sandstorm
 	var gust := storm.strength if storm else 0.0
-	for i in _fronds.size():
-		_fronds[i].rotation.x = sin(_t * (1.4 + gust * 4.0) + i * 0.7) * (0.06 + gust * 0.25)
+	# Its own clock, so the flags speed up smoothly when the wind rises.
+	_wind += delta * (1.0 + gust * 2.2)
+	for i in _palms.size():
+		_palms[i].rotation = Vector3(sin(_wind * 1.3 + i * 1.7) * (0.012 + gust * 0.035), 0, sin(_wind * 1.6 + i * 0.9) * (0.018 + gust * 0.05) - gust * 0.06)
 	for i in _flags.size():
-		_flags[i].rotation.x = sin(_t * (3.0 + gust * 8.0) + i * 0.5) * (0.15 + gust * 0.5)
-	for i in _lanterns.size():
-		_lanterns[i].scale = Vector3(0.9, 1.3, 0.9) * (1.0 + sin(_t * 7.0 + i * 1.3) * 0.04)
+		_flags[i].rotation.x = 0.12 + sin(_wind * 2.6 + i * 0.8) * (0.13 + gust * 0.3) + gust * 0.35

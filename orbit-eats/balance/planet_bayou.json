@@ -3,6 +3,7 @@
   "display_name": "Gloop Bayou",
   "music": "ice",
   "sign_color": "#C7F464",
+  "stall_style": "cabin",
   "next_planet_name": "Prism Peak",
   "next_planet": "prism",
   "intro_line": "Gloop Bayou: Frogs hop out of the pond and steal food off your stations. Bump into a frog to get it back! Frog nets keep stations safe.",
@@ -383,38 +384,6 @@
     }
   ],
   "looks": {
-    "food": {
-      "swamp_burger": {
-        "shape": "bun",
-        "a": "#BC6C25",
-        "b": "#6A994E",
-        "c": "#F2E8CF"
-      },
-      "gloop_juice": {
-        "shape": "cup",
-        "a": "#A7C957",
-        "b": "#386641",
-        "c": "#F2E8CF"
-      },
-      "gumbo_bowl": {
-        "shape": "bowl",
-        "a": "#BC6C25",
-        "b": "#A7C957",
-        "c": "#F2E8CF"
-      },
-      "frog_fritters": {
-        "shape": "box",
-        "a": "#6A994E",
-        "b": "#DDA15E",
-        "c": "#F2E8CF"
-      },
-      "bayou_boil": {
-        "shape": "plate",
-        "a": "#BC6C25",
-        "b": "#DDA15E",
-        "c": "#6A994E"
-      }
-    },
     "station": {
       "swamp_grill": {
         "top": "grill",
@@ -432,7 +401,7 @@
         "accent": "#BC6C25"
       },
       "fritter_fryer": {
-        "top": "pot",
+        "top": "fryer",
         "base": "#5E7D57",
         "accent": "#DDA15E"
       },
@@ -440,36 +409,6 @@
         "top": "mixer",
         "base": "#F2E8CF",
         "accent": "#386641"
-      }
-    },
-    "species": {
-      "croakle": {
-        "body": "blob",
-        "color": "#6A994E",
-        "belly": "#F2E8CF",
-        "eyes": 2,
-        "extra": "ears"
-      },
-      "gloopy": {
-        "body": "jelly",
-        "color": "#A7C957",
-        "belly": "#FFFFFF",
-        "eyes": 1,
-        "extra": ""
-      },
-      "mudskip": {
-        "body": "fish",
-        "color": "#BC6C25",
-        "belly": "#F2E8CF",
-        "eyes": 2,
-        "extra": "fins"
-      },
-      "bog_boss": {
-        "body": "squat",
-        "color": "#386641",
-        "belly": "#C7F464",
-        "eyes": 3,
-        "extra": "crown"
       }
     }
   },

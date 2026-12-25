@@ -3,6 +3,7 @@
   "display_name": "Coral Cove",
   "music": "ice",
   "sign_color": "#2EC4B6",
+  "stall_style": "thatch",
   "next_planet_name": "Dune Diner",
   "next_planet": "dune",
   "intro_line": "Coral Cove: the tide rolls in from the sea! At high tide you wade slowly anywhere off the boardwalks. When it goes out, scoop up the pearls it leaves behind.",
@@ -114,51 +115,12 @@
         "unlock": "tides_1"
       },
       {
-        "from": [
-          -5.5,
-          0.4
+        "rect": [
+          -8.9,
+          1.2,
+          -2.3,
+          7.9
         ],
-        "to": [
-          -5.5,
-          6.6
-        ],
-        "width": 1.6,
-        "unlock": "tides_1"
-      },
-      {
-        "from": [
-          -7,
-          3
-        ],
-        "to": [
-          -7,
-          3
-        ],
-        "width": 3.4,
-        "unlock": "tides_1"
-      },
-      {
-        "from": [
-          -7,
-          6.4
-        ],
-        "to": [
-          -7,
-          6.4
-        ],
-        "width": 3.4,
-        "unlock": "tides_1"
-      },
-      {
-        "from": [
-          -4,
-          5.4
-        ],
-        "to": [
-          -4,
-          5.4
-        ],
-        "width": 3.4,
         "unlock": "tides_1"
       },
       {
@@ -174,51 +136,12 @@
         "unlock": "tides_2"
       },
       {
-        "from": [
-          5.5,
-          0.4
+        "rect": [
+          2.3,
+          1.2,
+          8.9,
+          7.9
         ],
-        "to": [
-          5.5,
-          6.6
-        ],
-        "width": 1.6,
-        "unlock": "tides_2"
-      },
-      {
-        "from": [
-          7,
-          3
-        ],
-        "to": [
-          7,
-          3
-        ],
-        "width": 3.4,
-        "unlock": "tides_2"
-      },
-      {
-        "from": [
-          7,
-          6.4
-        ],
-        "to": [
-          7,
-          6.4
-        ],
-        "width": 3.4,
-        "unlock": "tides_2"
-      },
-      {
-        "from": [
-          4,
-          5.4
-        ],
-        "to": [
-          4,
-          5.4
-        ],
-        "width": 3.4,
         "unlock": "tides_2"
       },
       {
@@ -624,38 +547,6 @@
     }
   ],
   "looks": {
-    "food": {
-      "kelp_burger": {
-        "shape": "bun",
-        "a": "#F4A261",
-        "b": "#2A9D8F",
-        "c": "#FFF4E0"
-      },
-      "bubble_tea": {
-        "shape": "cup",
-        "a": "#FFD6A5",
-        "b": "#3D405B",
-        "c": "#F1FAEE"
-      },
-      "pearl_sushi": {
-        "shape": "roll",
-        "a": "#1B4332",
-        "b": "#FF7F7F",
-        "c": "#FFFFFF"
-      },
-      "coral_chips": {
-        "shape": "box",
-        "a": "#2EC4B6",
-        "b": "#FF9F80",
-        "c": "#FFF4E0"
-      },
-      "reef_platter": {
-        "shape": "plate",
-        "a": "#F4A261",
-        "b": "#FF7F7F",
-        "c": "#2A9D8F"
-      }
-    },
     "station": {
       "kelp_grill": {
         "top": "grill",
@@ -673,7 +564,7 @@
         "accent": "#FF7F7F"
       },
       "chip_fryer": {
-        "top": "pot",
+        "top": "fryer",
         "base": "#8ECAE6",
         "accent": "#FF9F80"
       },
@@ -681,36 +572,6 @@
         "top": "mixer",
         "base": "#F1FAEE",
         "accent": "#2EC4B6"
-      }
-    },
-    "species": {
-      "glubb": {
-        "body": "fish",
-        "color": "#FF9F1C",
-        "belly": "#FFF4E0",
-        "eyes": 2,
-        "extra": "fins"
-      },
-      "shellby": {
-        "body": "crab",
-        "color": "#E63946",
-        "belly": "#F4A261",
-        "eyes": 2,
-        "extra": "shell"
-      },
-      "drifty": {
-        "body": "jelly",
-        "color": "#C77DFF",
-        "belly": "#FFFFFF",
-        "eyes": 2,
-        "extra": ""
-      },
-      "kraken_king": {
-        "body": "squat",
-        "color": "#5E60CE",
-        "belly": "#BDE0FE",
-        "eyes": 1,
-        "extra": "crown"
       }
     }
   }

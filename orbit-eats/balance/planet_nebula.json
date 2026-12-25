@@ -3,6 +3,7 @@
   "display_name": "Nebula Night",
   "music": "gas",
   "sign_color": "#FF8FC0",
+  "stall_style": "dome",
   "next_planet_name": "Event Horizon",
   "next_planet": "horizon",
   "intro_line": "Nebula Night: Meteors rain down on the deck. Get out of the red circles! Each one leaves stardust worth credits.",
@@ -384,38 +385,6 @@
     }
   ],
   "looks": {
-    "food": {
-      "nova_burger": {
-        "shape": "bun",
-        "a": "#7B2CBF",
-        "b": "#FF8FC0",
-        "c": "#FFF3B0"
-      },
-      "stardust_shake": {
-        "shape": "cup",
-        "a": "#3C1F5C",
-        "b": "#7FD6E6",
-        "c": "#FFFFFF"
-      },
-      "comet_kebab": {
-        "shape": "skewer",
-        "a": "#FF8FC0",
-        "b": "#7FD6E6",
-        "c": "#FFFFFF"
-      },
-      "galaxy_donut": {
-        "shape": "donut",
-        "a": "#3C1F5C",
-        "b": "#FF8FC0",
-        "c": "#FFFFFF"
-      },
-      "cosmos_feast": {
-        "shape": "plate",
-        "a": "#7B2CBF",
-        "b": "#7FD6E6",
-        "c": "#FF8FC0"
-      }
-    },
     "station": {
       "nova_grill": {
         "top": "grill",
@@ -428,7 +397,7 @@
         "accent": "#7FD6E6"
       },
       "comet_spit": {
-        "top": "coil",
+        "top": "spit",
         "base": "#3C1F5C",
         "accent": "#FF8FC0"
       },
@@ -441,36 +410,6 @@
         "top": "crystal",
         "base": "#FFC8DD",
         "accent": "#7B2CBF"
-      }
-    },
-    "species": {
-      "twinkle": {
-        "body": "orb",
-        "color": "#FFF3B0",
-        "belly": "#FFFFFF",
-        "eyes": 1,
-        "extra": "halo"
-      },
-      "nebulon": {
-        "body": "jelly",
-        "color": "#7B2CBF",
-        "belly": "#FF8FC0",
-        "eyes": 2,
-        "extra": ""
-      },
-      "voidle": {
-        "body": "blob",
-        "color": "#1B1240",
-        "belly": "#7FD6E6",
-        "eyes": 3,
-        "extra": "antenna"
-      },
-      "star_sovereign": {
-        "body": "cone",
-        "color": "#FF8FC0",
-        "belly": "#FFF3B0",
-        "eyes": 2,
-        "extra": "crown"
       }
     }
   },

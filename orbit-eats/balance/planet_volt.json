@@ -3,6 +3,7 @@
   "display_name": "Volt Vista",
   "music": "gas",
   "sign_color": "#FFF35C",
+  "stall_style": "neon",
   "next_planet_name": "Fungi Grove",
   "next_planet": "fungi",
   "intro_line": "Volt Vista: the grid can't keep up! Every so often the power cuts out and the whole kitchen stops. Run to the breaker and hold it to get the lights back on.",
@@ -384,38 +385,6 @@
     }
   ],
   "looks": {
-    "food": {
-      "bolt_burger": {
-        "shape": "bun",
-        "a": "#C77DFF",
-        "b": "#FFF35C",
-        "c": "#3A3F58"
-      },
-      "charge_cola": {
-        "shape": "cup",
-        "a": "#3A3F58",
-        "b": "#FFF35C",
-        "c": "#E0AAFF"
-      },
-      "plasma_pie": {
-        "shape": "slice",
-        "a": "#9D4EDD",
-        "b": "#FFF35C",
-        "c": "#FFFFFF"
-      },
-      "static_fries": {
-        "shape": "box",
-        "a": "#7B2CBF",
-        "b": "#FFF35C",
-        "c": "#FFF4E0"
-      },
-      "storm_meal": {
-        "shape": "plate",
-        "a": "#C77DFF",
-        "b": "#9D4EDD",
-        "c": "#FFF35C"
-      }
-    },
     "station": {
       "arc_grill": {
         "top": "coil",
@@ -433,7 +402,7 @@
         "accent": "#C77DFF"
       },
       "spark_fryer": {
-        "top": "pot",
+        "top": "fryer",
         "base": "#3A3F58",
         "accent": "#FFF35C"
       },
@@ -441,36 +410,6 @@
         "top": "mixer",
         "base": "#E0AAFF",
         "accent": "#7B2CBF"
-      }
-    },
-    "species": {
-      "sparkle": {
-        "body": "orb",
-        "color": "#FFF35C",
-        "belly": "#FFFFFF",
-        "eyes": 1,
-        "extra": "halo"
-      },
-      "ohmlet": {
-        "body": "squat",
-        "color": "#9D4EDD",
-        "belly": "#E0AAFF",
-        "eyes": 2,
-        "extra": "antenna"
-      },
-      "zapper": {
-        "body": "tall",
-        "color": "#7B2CBF",
-        "belly": "#FFF35C",
-        "eyes": 3,
-        "extra": "antenna"
-      },
-      "storm_baron": {
-        "body": "cone",
-        "color": "#3A3F58",
-        "belly": "#FFF35C",
-        "eyes": 2,
-        "extra": "crown"
       }
     }
   },

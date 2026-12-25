@@ -1,7 +1,7 @@
 extends Node
 ## Headless test: a thief walks up to swipe uncollected cash (and runs off
-## empty-handed if the captain grabs it first), and the last rocket fuel is
-## always the last purchase on a planet (side unlocks come first).
+## empty-handed if the captain grabs it first), and the rocket fuel circles
+## appear only once everything on the planet is at MAX.
 ## Run: godot --headless --path . res://tests/thief_fuel_test.tscn
 
 const MOON := preload("res://scenes/planets/moon.tscn")
@@ -80,12 +80,21 @@ func _run() -> void:
 			GameState.unlock_entry(e)
 	var pad1: UnlockPad = moon.get_node("UnlockPads/Pad_fuel_1")
 	director._advance()
-	check(not pad1.visible, "no fuel circle while the stations are below the fuel level")
+	check(not pad1.visible and director.current_entry().is_empty(), "no fuel circle until everything is at MAX")
+	var extras: Array = BalanceDB.get_planet_value("side_unlocks", [])
+	GameState.credits = 1000000
 	for st: Dictionary in BalanceDB.get_planet_value("stations", []):
-		while GameState.station_level(st["id"]) < GameState.fuel_level_required():
+		while GameState.station_level(st["id"]) < GameState.station_max_level():
 			GameState.upgrade_station(st["id"])
 	await get_tree().process_frame
-	check(director.current_entry().get("id", "") == "fuel_1", "fuel 1 goes on sale once the stations are levelled")
+	check(not pad1.visible, "levelling the stations isn't enough")
+	for e: Dictionary in extras:
+		check(director.buy(str(e["id"])), "buying the %s" % e.get("name", e["id"]))
+		await get_tree().process_frame
+	check(not extras.is_empty() and not pad1.visible, "nor is buying the side unlocks too")
+	director.debug_max_out()  # the robots and the captain
+	await get_tree().process_frame
+	check(director.current_entry().get("id", "") == "fuel_1", "fuel 1 goes on sale once everything is at MAX")
 	check(pad1.visible and pad1.cost == director.price_of(director.current_entry()), "its circle appears on the floor by the rocket")
 	GameState.credits = 1000000
 	check(not UpgradesMenu.affordable_keys(director).keys().any(func(k: String) -> bool: return k.begins_with("unlock:fuel")), "fuel isn't sold in Upgrades (the circle sells it)")
@@ -98,26 +107,9 @@ func _run() -> void:
 	check(not pad1.visible and pad2.visible, "then the circle for fuel 2 appears")
 	await _until(func() -> bool: return GameState.is_unlocked("fuel_2"), 6.0)
 	check(GameState.is_unlocked("fuel_2"), "staying on it keeps filling: fuel 2")
-	cap.global_position = counter.global_position + Vector3(-5, 0, 3)
-	await get_tree().process_frame
 	var pad3: UnlockPad = moon.get_node("UnlockPads/Pad_fuel_3")
-
-	# --- The last rocket fuel waits for the side unlocks ---
-	check(not pad3.visible, "no circle for the last fuel while side unlocks are unbought")
-	var extras: Array = BalanceDB.get_planet_value("side_unlocks", [])
-	check(not extras.is_empty(), "the Moon has side unlocks")
-	check(GameState.next_unlock_entry().get("id", "") == "fuel_3", "only the last fuel is left in the chain")
-	check(director.current_entry().is_empty(), "the last fuel isn't on sale while side unlocks are unbought")
-	check(not director.offers().any(func(e: Dictionary) -> bool: return e["id"] == "fuel_3"), "…and it's not on the buy card")
-	GameState.credits = 1000000
-	for i in extras.size():
-		var e: Dictionary = extras[i]
-		check(director.buy(str(e["id"])), "buying the %s" % e.get("name", e["id"]))
-		await get_tree().process_frame
-		var last := i == extras.size() - 1
-		check(director.current_entry().get("id", "") == ("fuel_3" if last else ""),
-			"the last fuel goes on sale only after the final side unlock" if last else "still waiting after %d/%d" % [i + 1, extras.size()])
-	check(pad3.visible, "and its circle appears")
+	await get_tree().process_frame
+	check(pad3.visible, "and the circle for fuel 3 appears")
 	cap.global_position = pad3.global_position
 	await _until(func() -> bool: return GameState.planet_complete, 6.0)
 	check(GameState.is_unlocked("fuel_3") and GameState.planet_complete, "filling it on the circle completes the planet")

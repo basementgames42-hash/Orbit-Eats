@@ -3,6 +3,16 @@
   "display_name": "Comet Carnival",
   "sign_text": "COMET CARNIVAL",
   "sign_color": "#FFC93C",
+  "sign_height": 3.2,
+  "look": {
+    "sky": [
+      "#1B0F3B",
+      "#5B2A86",
+      "#FF7EB6",
+      "#5CC8E8"
+    ]
+  },
+  "stall_style": "carnival",
   "event": true,
   "music": "gas",
   "next_planet_name": "",
@@ -32,18 +42,21 @@
     {
       "id": "space_burger",
       "name": "Comet Dog",
+      "model": "comet_dog",
       "price": 6,
       "hot": true
     },
     {
       "id": "cosmic_soda",
       "name": "Stardust Lemonade",
+      "model": "stardust_lemonade",
       "price": 4,
       "hot": false
     },
     {
       "id": "moon_fries",
       "name": "Carnival Fries",
+      "model": "carnival_fries",
       "price": 5,
       "hot": true
     }

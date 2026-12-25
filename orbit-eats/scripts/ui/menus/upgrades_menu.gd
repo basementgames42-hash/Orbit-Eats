@@ -36,15 +36,16 @@ func _ready() -> void:
 
 func _build() -> void:
 	_group = null
+	_build_finale_card()
 	_build_unlocks()
 	_build_stations()
 	_build_gear_card()
 	add_section("Captain")
 	_new_group()
-	var max_level := GameState.captain_max_level()
 	for s: Dictionary in CAPTAIN_STATS:
 		var stat: String = s["stat"]
 		var level := GameState.captain_level(stat)
+		var max_level := maxi(GameState.captain_max_level(), level)
 		var now := _fmt(s, GameState.captain_stat_at(stat, level))
 		var detail := now
 		if level < max_level:
@@ -189,9 +190,62 @@ func _build_gear_card() -> void:
 	content.add_child(card)
 
 
+## What's still between the player and the next planet: everything on this one
+## has to be at MAX before the rocket fuel (or beacon) goes on sale.
+func _build_finale_card() -> void:
+	var next := GameState.next_unlock_entry()
+	var finale := {}
+	for e: Dictionary in BalanceDB.get_planet_value("unlock_order", []):
+		if GameState.is_finale_entry(e):
+			finale = e
+			break
+	var gate: String = BalanceDB.get_planet_value("station_upgrades_after", "")
+	if finale.is_empty() or next.is_empty() or (not gate.is_empty() and not GameState.is_unlocked(gate)):
+		return
+	var p := GameState.max_out_progress()
+	var left: Array = p["left"]
+	if left.is_empty():
+		return
+	var card := make_card()
+	card.name = "FinaleCard"
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	card.add_child(col)
+	var what := str(BalanceDB.get_planet_value("finale_name", "rocket fuel"))
+	col.add_child(make_label("%s unlocks when everything is at MAX" % (what.left(1).to_upper() + what.substr(1)), &"TitleLabel", true))
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(0, 26)
+	bar.max_value = 1.0
+	bar.step = 0.001
+	bar.value = p["fraction"]
+	bar.show_percentage = false
+	col.add_child(bar)
+	var names: Array[String] = []
+	for it: Dictionary in left.slice(0, 4):
+		names.append(max_item_text(it))
+	var more := left.size() - names.size()
+	col.add_child(make_label("%d of %d done. Still to go: %s%s" % [p["done"], p["total"], ", ".join(names),
+		" and %d more." % more if more > 0 else "."], &"MutedLabel", true))
+	content.add_child(card)
+
+
+## "Soda Machine Lv 12/25", "Move speed Lv 1/3", or just a name to buy.
+static func max_item_text(it: Dictionary) -> String:
+	match str(it["kind"]):
+		"station":
+			return "%s Lv %d/%d" % [it["name"], it["have"], it["need"]] if int(it["have"]) > 0 else str(it["name"])
+		"robot":
+			return "%s Lv %d/%d" % [it["name"], int(it["have"]) - 1, int(it["need"]) - 1] if int(it["have"]) > 0 else str(it["name"])
+		"captain":
+			for s: Dictionary in CAPTAIN_STATS:
+				if s["stat"] == it["id"]:
+					return "%s Lv %d/%d" % [s["name"], it["have"], it["need"]]
+	return str(it["name"])
+
+
 ## Station levels, with a ×1 / ×10 / Max buy amount. Every level makes the
-## station's food worth more; milestones multiply it. Also shows the rocket
-## fuel requirement and progress to the next upgrade Star.
+## station's food worth more; milestones multiply it. Also shows progress to
+## the next upgrade Star.
 func _build_stations() -> void:
 	var active: Array[Dictionary] = []
 	var gate: String = BalanceDB.get_planet_value("station_upgrades_after", "")
@@ -202,17 +256,7 @@ func _build_stations() -> void:
 	if active.is_empty():
 		return
 	add_section("Stations")
-	var info := make_card()
-	var icol := VBoxContainer.new()
-	info.add_child(icol)
-	var fuel := GameState.fuel_level_progress()
-	var need := GameState.fuel_level_required()
-	if GameState.is_unlocked("fuel_1") or not BalanceDB.get_planet_value("unlock_order", []).any(GameState.is_fuel_entry):
-		icol.add_child(make_label("Each level raises the value of that station's food.", &"MutedLabel", true))
-	else:
-		icol.add_child(make_label("Rocket fuel: every station to Lv %d  (%d / %d done)" % [need, fuel.x, fuel.y], &"TitleLabel", true))
-	icol.add_child(make_label("★ Next Star Token in %d upgrade levels." % GameState.levels_to_next_star(), &"MutedLabel", true))
-	content.add_child(info)
+	content.add_child(make_label("Each level makes that station's food worth more. ★ Next Star Token in %d upgrade levels." % GameState.levels_to_next_star(), &"MutedLabel", true))
 	var modes := HBoxContainer.new()
 	modes.name = "BuyModes"
 	modes.add_theme_constant_override("separation", 12)

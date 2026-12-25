@@ -11,6 +11,34 @@ extends Node3D
 
 enum State { OUT, GRAB, HOME }
 
+## Murky green water: light and dark swirls, a pale shore and slow ripples.
+const WATER_SHADER := """
+shader_type spatial;
+render_mode specular_disabled;
+uniform float radius = 2.0;
+varying vec2 at;
+void vertex() { at = VERTEX.xz; }
+void fragment() {
+	float d = length(at);
+	if (d > radius) { discard; }
+	float t = mod(TIME, 628.3185);
+	vec2 q = at + 0.18 * sin(at.yx * 2.3 + vec2(t * 0.5, -t * 0.4));
+	float swirl = sin(q.x * 2.1 + sin(q.y * 1.7 + t * 0.3) * 1.4) * 0.5 + 0.5;
+	vec3 col = mix(vec3(0.27, 0.42, 0.2), vec3(0.4, 0.58, 0.24), swirl);
+	float ripple = 0.0;
+	for (int i = 0; i < 3; i++) {
+		vec2 c = radius * 0.45 * vec2(cos(float(i) * 2.4 + 0.6), sin(float(i) * 2.4 + 0.6));
+		float grow = fract(t * 0.22 + float(i) * 0.37);
+		float ring = abs(length(at - c) - grow * 0.85);
+		ripple += (1.0 - smoothstep(0.0, 0.05, ring)) * (1.0 - grow) * smoothstep(0.0, 0.15, grow);
+	}
+	col += vec3(0.32, 0.38, 0.22) * ripple * 0.8;
+	col = mix(col, vec3(0.58, 0.72, 0.36), smoothstep(radius - 0.55, radius - 0.1, d) * 0.65);
+	ALBEDO = col;
+	ROUGHNESS = 0.6;
+}
+"""
+
 var cfg: Dictionary = {}
 var _pond := Vector3(0, 0, -2.4)
 var _pond_r: float = 2.0
@@ -69,77 +97,19 @@ func _build_pond() -> void:
 	shape.position.y = 0.6
 	body.add_child(shape)
 	var water := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = _pond_r - 0.15
-	cm.bottom_radius = _pond_r - 0.15
-	cm.height = 0.04
-	cm.radial_segments = 40
-	water.mesh = cm
-	var wm := StandardMaterial3D.new()
-	wm.albedo_color = Color("#4F772D")
-	wm.roughness = 0.05
-	wm.metallic_specular = 0.9
+	water.name = "Water"
+	var quad := PlaneMesh.new()
+	quad.size = Vector2.ONE * _pond_r * 2.0
+	water.mesh = quad
+	var wm := ShaderMaterial.new()
+	wm.shader = Shader.new()
+	wm.shader.code = WATER_SHADER
+	wm.set_shader_parameter("radius", _pond_r)
 	water.material_override = wm
-	water.position.y = 0.05
+	water.position.y = 0.075
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(water)
-	# Mossy stone rim, reeds and lily pads.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2
-	var n := int(TAU * _pond_r / 0.5)
-	for i in n:
-		var a := TAU * i / n
-		var s := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = rng.randf_range(0.2, 0.3)
-		sm.height = sm.radius * 1.2
-		s.mesh = sm
-		s.material_override = Palette.mat(Color("#6C757D").lerp(Color("#55A630"), rng.randf() * 0.5))
-		s.position = Vector3(cos(a) * _pond_r, 0.1, sin(a) * _pond_r)
-		body.add_child(s)
-	for i in 6:
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(0.4, _pond_r - 0.6)
-		var lily := MeshInstance3D.new()
-		var lm := CylinderMesh.new()
-		lm.top_radius = 0.28
-		lm.bottom_radius = 0.28
-		lm.height = 0.02
-		lily.mesh = lm
-		lily.material_override = Palette.mat(Color("#80B918"))
-		lily.position = Vector3(cos(a) * r, 0.08, sin(a) * r)
-		body.add_child(lily)
-		if i % 2 == 0:
-			var fl := MeshInstance3D.new()
-			var fm := SphereMesh.new()
-			fm.radius = 0.08
-			fm.height = 0.12
-			fl.mesh = fm
-			fl.material_override = Palette.mat(Color("#FFAFCC"), 0.4)
-			fl.position = lily.position + Vector3(0.05, 0.06, 0)
-			body.add_child(fl)
-	for i in 10:
-		var a := rng.randf() * TAU
-		var reed := MeshInstance3D.new()
-		var rm := CylinderMesh.new()
-		rm.top_radius = 0.015
-		rm.bottom_radius = 0.03
-		rm.height = rng.randf_range(0.8, 1.3)
-		reed.mesh = rm
-		reed.material_override = Palette.mat(Color("#606C38"))
-		reed.position = Vector3(cos(a) * (_pond_r - 0.2), rm.height * 0.5, sin(a) * (_pond_r - 0.2))
-		reed.rotation.z = rng.randf_range(-0.15, 0.15)
-		body.add_child(reed)
-		var tip := MeshInstance3D.new()
-		var tm := CylinderMesh.new()
-		tm.top_radius = 0.05
-		tm.bottom_radius = 0.05
-		tm.height = 0.22
-		tip.mesh = tm
-		tip.material_override = Palette.mat(Color("#7F4F24"))
-		tip.position = reed.position + Vector3(0, rm.height * 0.5, 0)
-		body.add_child(tip)
-	for mi in body.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	PropKit.place(TwistProps.pond_edge(_pond_r), body, "Edge")
 
 
 # --- Nets ------------------------------------------------------------------------
@@ -173,39 +143,8 @@ func _station(sid: String) -> Station:
 func _make_net() -> Node3D:
 	var root := Node3D.new()
 	root.name = "FrogNet"
-	root.position = Vector3(0.95, 0, -0.2)
-	var pole := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.03
-	cm.bottom_radius = 0.035
-	cm.height = 1.9
-	pole.mesh = cm
-	pole.material_override = Palette.mat(Color("#7F5539"))
-	pole.position.y = 0.95
-	root.add_child(pole)
-	var hoop := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.3
-	tm.outer_radius = 0.34
-	hoop.mesh = tm
-	hoop.material_override = Palette.mat(Color("#7F5539"))
-	hoop.position = Vector3(0, 2.0, 0)
-	hoop.rotation.x = PI * 0.5
-	root.add_child(hoop)
-	var mesh := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.3
-	sm.height = 0.6
-	sm.is_hemisphere = true
-	mesh.mesh = sm
-	var nm := StandardMaterial3D.new()
-	nm.albedo_color = Color(0.95, 0.95, 0.85, 0.45)
-	nm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	nm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mesh.material_override = nm
-	mesh.position = Vector3(0, 2.0, 0)
-	mesh.rotation.x = PI * 0.5
-	root.add_child(mesh)
+	root.position = Vector3(1.0, 0, -0.35)
+	PropKit.place(TwistProps.frog_net(), root, "Net").scale = Vector3.ONE * 0.66  # lower than the name board
 	return root
 
 
@@ -263,16 +202,17 @@ func _update_frog(f: Dictionary, delta: float) -> void:
 	var t := minf(float(f["hop_t"]), 1.0)
 	var from: Vector3 = f["hop_from"]
 	var to: Vector3 = f["hop_to"]
+	t = maxf(t, 0.0)  # it waits a moment before a grab (a time under 0)
 	node.global_position = from.lerp(to, t) + Vector3.UP * (4.0 * 0.45 * t * (1.0 - t))
 	var body := node.get_node("Body") as Node3D
-	body.scale = Vector3(1.0, 1.0 + 0.3 * sin(t * PI), 1.0) if t < 1.0 else Vector3(1.15, 0.85, 1.15)
+	body.scale = Vector3(1.0 - 0.1 * sin(t * PI), 1.0 + 0.25 * sin(t * PI), 1.0) if t > 0.0 and t < 1.0 else Vector3(1.08, 0.9, 1.08)
 	# Caught by the captain?
 	if _captain and is_instance_valid(_captain) and f["state"] != State.GRAB:
 		var d := Vector2(_captain.global_position.x - node.global_position.x, _captain.global_position.z - node.global_position.z).length()
 		if d <= float(cfg.get("catch_radius", 0.9)):
 			_catch(f)
 			return
-	if t < 1.0:
+	if float(f["hop_t"]) < 1.0:
 		return
 	var goal: Vector3 = f["target"] if f["state"] == State.OUT else _home_spot(node.global_position)
 	match int(f["state"]):
@@ -295,7 +235,7 @@ func _update_frog(f: Dictionary, delta: float) -> void:
 				var food := ModelFactory.food(pid)
 				if food:
 					food.scale = Vector3.ONE * 0.7
-					food.position = Vector3(0, 0.45, 0.15)
+					food.position = Vector3(0, 0.55, 0.02)
 					node.add_child(food)
 					f["food_node"] = food
 				f["state"] = State.HOME
@@ -341,6 +281,7 @@ func _catch(f: Dictionary) -> void:
 
 func _splash(pos: Vector3) -> void:
 	var p := CPUParticles3D.new()
+	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 0.9
 	p.amount = 14
@@ -350,11 +291,10 @@ func _splash(pos: Vector3) -> void:
 	p.initial_velocity_min = 1.5
 	p.initial_velocity_max = 2.8
 	p.gravity = Vector3(0, -8, 0)
-	var sm := SphereMesh.new()
-	sm.radius = 0.05
-	sm.height = 0.1
-	sm.material = Palette.mat(Color("#B5E48C"), 0.4)
-	p.mesh = sm
+	p.mesh = PropKit.puff(0.13)
+	p.scale_amount_min = 0.5
+	p.scale_amount_curve = Juice.puff_curve()
+	p.color = Color("#C9EE9A")
 	add_child(p)
 	p.global_position = pos + Vector3.UP * 0.2
 	p.emitting = true
@@ -365,50 +305,5 @@ func _splash(pos: Vector3) -> void:
 func _make_frog() -> Node3D:
 	var root := Node3D.new()
 	root.name = "Frog"
-	var body := Node3D.new()
-	body.name = "Body"
-	root.add_child(body)
-	var b := MeshInstance3D.new()
-	var bm := SphereMesh.new()
-	bm.radius = 0.28
-	bm.height = 0.42
-	b.mesh = bm
-	b.material_override = Palette.mat(Color("#70E000"), 0.1, 0.4)
-	b.position.y = 0.21
-	body.add_child(b)
-	var belly := MeshInstance3D.new()
-	var blm := SphereMesh.new()
-	blm.radius = 0.2
-	blm.height = 0.3
-	belly.mesh = blm
-	belly.material_override = Palette.mat(Color("#D9ED92"))
-	belly.position = Vector3(0, 0.17, 0.1)
-	body.add_child(belly)
-	for x in [-0.12, 0.12]:
-		var eye := MeshInstance3D.new()
-		var em := SphereMesh.new()
-		em.radius = 0.09
-		em.height = 0.18
-		eye.mesh = em
-		eye.material_override = Palette.mat(Color("#FFFFFF"))
-		eye.position = Vector3(x, 0.4, 0.08)
-		body.add_child(eye)
-		var pupil := MeshInstance3D.new()
-		var pm := SphereMesh.new()
-		pm.radius = 0.045
-		pm.height = 0.09
-		pupil.mesh = pm
-		pupil.material_override = Palette.mat(Color("#111111"))
-		pupil.position = Vector3(x, 0.41, 0.15)
-		body.add_child(pupil)
-		var leg := MeshInstance3D.new()
-		var lm := SphereMesh.new()
-		lm.radius = 0.1
-		lm.height = 0.12
-		leg.mesh = lm
-		leg.material_override = b.material_override
-		leg.position = Vector3(x * 2.0, 0.05, -0.08)
-		body.add_child(leg)
-	for mi in root.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	PropKit.place(TwistProps.frog(), root, "Body")
 	return root

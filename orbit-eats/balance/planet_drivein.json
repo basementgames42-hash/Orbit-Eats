@@ -3,6 +3,15 @@
   "display_name": "Starlight Drive-In",
   "sign_text": "STARLIGHT DRIVE-IN",
   "sign_color": "#3DDCCB",
+  "look": {
+    "sky": [
+      "#0E1030",
+      "#34307A",
+      "#FF6F9F",
+      "#3DDCCB"
+    ]
+  },
+  "stall_style": "drivein",
   "event": true,
   "music": "moon",
   "next_planet_name": "",
@@ -32,18 +41,21 @@
     {
       "id": "space_burger",
       "name": "Double-Feature Burger",
+      "model": "double_burger",
       "price": 6,
       "hot": true
     },
     {
       "id": "cosmic_soda",
       "name": "Starlight Shake",
+      "model": "starlight_shake",
       "price": 4,
       "hot": false
     },
     {
       "id": "moon_fries",
       "name": "Popcorn Fries",
+      "model": "popcorn_fries",
       "price": 5,
       "hot": true
     }

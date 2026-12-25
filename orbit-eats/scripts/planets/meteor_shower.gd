@@ -52,24 +52,7 @@ func _random_spot() -> Vector3:
 func spawn_meteor(spot: Vector3) -> Node3D:
 	var m := Node3D.new()
 	m.name = "Meteor"
-	var art := ModelFactory.glb("credit_meteor")
-	if art == null:
-		art = Node3D.new()
-		var s := SphereMesh.new()
-		s.radius = 0.32
-		s.height = 0.56
-		s.radial_segments = 10
-		s.rings = 5
-		var rock := MeshInstance3D.new()
-		rock.mesh = s
-		rock.material_override = Palette.mat(Color("#3A3A44"))
-		rock.position.y = 0.28
-		art.add_child(rock)
-		var coin := ModelFactory.coin()
-		coin.position = Vector3(0, 0.6, 0)
-		coin.scale = Vector3.ONE * 1.6
-		art.add_child(coin)
-	m.add_child(art)
+	PropKit.place(SceneProps.credit_meteor(), m, "Rock")
 	var glow := OmniLight3D.new()
 	glow.light_color = Color("#FFD166")
 	glow.light_energy = 1.5

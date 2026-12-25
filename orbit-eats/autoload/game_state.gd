@@ -628,8 +628,7 @@ func station_level(station_id: String) -> int:
 
 
 ## Stations top out lower on early planets: Lv 25 on the first, then +10 per
-## planet (35, 45...), never above max_level. It's the same level the rocket
-## fuel asks for, so a maxed-out diner is ready to launch.
+## planet (35, 45...), never above max_level.
 func station_max_level(planet_id: String = "") -> int:
 	var cfg := _station_levels_cfg()
 	var top := maxi(1, int(cfg.get("max_level", 100)))
@@ -828,36 +827,80 @@ func buy_ad_boost_upgrade() -> bool:
 	return true
 
 
-# --- Rocket fuel gate ------------------------------------------------------
+# --- Maxing out a planet ---------------------------------------------------
+# The way to the next planet (the rocket fuel, or Magma Market's beacon) goes
+# on sale only when everything the Upgrades menu sells on this planet is at
+# MAX: every unlock bought, and every station, robot and captain stat at its
+# top level for this planet.
 
-## Every station must reach this level before a planet's rocket fuel goes on
-## sale: 25 on the first planet, then +10 per planet (35, 45, 55...).
-func fuel_level_required(planet_id: String = "") -> int:
-	var id := planet_id if not planet_id.is_empty() else current_planet
-	var cfg := _station_levels_cfg()
-	var index := maxi(0, BalanceDB.planet_ids().find(id))
-	return mini(station_max_level(id), int(cfg.get("fuel_min_level", 25)) + int(cfg.get("fuel_level_step", 10)) * index)
-
-
-## [stations at the required level, all stations] on the current planet.
-func fuel_level_progress() -> Vector2i:
-	var need := fuel_level_required()
-	var stations: Array = BalanceDB.get_planet_value("stations", [])
-	var done := 0
-	for st: Dictionary in stations:
-		if station_level(st["id"]) >= need:
-			done += 1
-	return Vector2i(done, stations.size())
+## True for the unlocks that lead on to the next planet: each rocket fuel, or
+## whatever completes the planet. (The weekend diners' prize isn't one.)
+func is_finale_entry(entry: Dictionary) -> bool:
+	if entry.is_empty() or in_event():
+		return false
+	return str(entry.get("id", "")).begins_with("fuel_") or bool(entry.get("completes_planet", false))
 
 
-func fuel_unlocked() -> bool:
-	var p := fuel_level_progress()
-	return p.x >= p.y
+## Everything that has to reach MAX here, as {"kind": "station", "robot",
+## "captain" or "unlock", "id", "name", "have", "need"}. Robots count 1 for
+## being hired plus their levels.
+func max_out_items() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var sold: Array[Dictionary] = []
+	for e: Dictionary in BalanceDB.get_planet_value("unlock_order", []):
+		if not is_finale_entry(e):
+			sold.append(e)
+	for e: Dictionary in BalanceDB.get_planet_value("side_unlocks", []):
+		sold.append(e)
+	var on_sale := {}  # every id those unlocks give (some staff are never sold here)
+	for e in sold:
+		on_sale[str(e["id"])] = true
+		for g in e.get("grants", []):
+			on_sale[str(g)] = true
+	var counted := {}
+	for st: Dictionary in BalanceDB.get_planet_value("stations", []):
+		var id := str(st["id"])
+		counted[id] = true
+		out.append(_max_item("station", id, str(st.get("name", id)), station_level(id) if is_unlocked(id) else 0, station_max_level()))
+	var robot_top := (BalanceDB.get_global("robot_upgrade_levels", []) as Array).size() + 1
+	for s: Dictionary in BalanceDB.get_planet_value("staff", []):
+		var id := str(s["id"])
+		if on_sale.has(id) or is_unlocked(id):
+			counted[id] = true
+			out.append(_max_item("robot", id, str(s.get("name", id)), robot_level(id) + 1 if is_unlocked(id) else 0, robot_top))
+	for stat: String in captain_levels:
+		out.append(_max_item("captain", stat, stat.capitalize(), captain_level(stat), captain_max_level()))
+	for e in sold:
+		if not counted.has(str(e["id"])):
+			out.append(_max_item("unlock", str(e["id"]), str(e.get("name", e["id"])), 1 if is_unlocked(e["id"]) else 0, 1))
+	return out
 
 
-## True for unlock entries that fill the rocket (they wait for fuel_unlocked).
-static func is_fuel_entry(entry: Dictionary) -> bool:
-	return str(entry.get("id", "")).begins_with("fuel_")
+static func _max_item(kind: String, id: String, item_name: String, have: int, need: int) -> Dictionary:
+	return {"kind": kind, "id": id, "name": item_name, "have": mini(have, need), "need": need}
+
+
+## {"done", "total"} things at MAX, "fraction" of all their levels, and the
+## ones "left".
+func max_out_progress() -> Dictionary:
+	var left: Array[Dictionary] = []
+	var items := max_out_items()
+	var sum := 0.0
+	for it in items:
+		sum += float(it["have"]) / float(maxi(it["need"], 1))
+		if int(it["have"]) < int(it["need"]):
+			left.append(it)
+	return {"done": items.size() - left.size(), "total": items.size(), "left": left,
+		"fraction": sum / float(maxi(items.size(), 1))}
+
+
+## True once nothing on this planet can be bought or upgraded any further, so
+## the rocket fuel (or beacon) can go on sale.
+func maxed_out() -> bool:
+	for it in max_out_items():
+		if int(it["have"]) < int(it["need"]):
+			return false
+	return true
 
 
 ## Production-time multiplier from the station's "time" milestones.
@@ -924,7 +967,7 @@ func captain_stat(stat: String) -> float:
 
 func captain_stat_at(stat: String, level: int) -> float:
 	var cfg: Dictionary = BalanceDB.get_global("captain", {}).get(stat, {})
-	var t := clampf(float(level) / float(captain_max_level()), 0.0, 1.0)
+	var t := clampf(float(level) / float(_captain_top_level()), 0.0, 1.0)
 	return lerpf(float(cfg.get("base", 0.0)), float(cfg.get("max", 0.0)), t)
 
 
@@ -932,8 +975,20 @@ func captain_level(stat: String) -> int:
 	return int(captain_levels.get(stat, 0))
 
 
-func captain_max_level() -> int:
+func _captain_top_level() -> int:
 	return maxi(1, int(BalanceDB.get_global("captain", {}).get("upgrade_levels", 1)))
+
+
+## Like the stations, the captain tops out lower on the first planets (Lv 3 on
+## the Moon, 4 on the second, then all 5), and keeps every level when moving on.
+func captain_max_level(planet_id: String = "") -> int:
+	var cfg: Dictionary = BalanceDB.get_global("captain", {})
+	var id := planet_id
+	if id.is_empty():
+		id = event_home if in_event() else current_planet
+	var index := maxi(0, BalanceDB.planet_ids().find(id))
+	var cap := int(cfg.get("planet_cap_base", _captain_top_level())) + int(cfg.get("planet_cap_step", 1)) * index
+	return clampi(cap, 1, _captain_top_level())
 
 
 ## Cost of the next captain level for `stat`, or -1 when maxed.

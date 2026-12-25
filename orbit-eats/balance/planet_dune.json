@@ -3,6 +3,8 @@
   "display_name": "Dune Diner",
   "music": "lava",
   "sign_color": "#FF9F1C",
+  "stall_style": "cloth",
+  "sign_lift": 0.32,
   "next_planet_name": "Volt Vista",
   "next_planet": "volt",
   "intro_line": "Dune Diner: sandstorms sweep the bazaar! The wind shoves you around and sand buries your stations. Stand at a buried station to dig it out, and buy awnings to keep the sand off.",
@@ -435,38 +437,6 @@
     }
   ],
   "looks": {
-    "food": {
-      "cactus_taco": {
-        "shape": "slice",
-        "a": "#F4D58D",
-        "b": "#5C9E5C",
-        "c": "#E63946"
-      },
-      "mirage_lemonade": {
-        "shape": "cup",
-        "a": "#FFE066",
-        "b": "#FF7EB6",
-        "c": "#F1FAEE"
-      },
-      "sand_kebab": {
-        "shape": "skewer",
-        "a": "#B5835A",
-        "b": "#E63946",
-        "c": "#F1FAEE"
-      },
-      "dune_donut": {
-        "shape": "donut",
-        "a": "#E9C46A",
-        "b": "#FF7EB6",
-        "c": "#FFF4E0"
-      },
-      "oasis_feast": {
-        "shape": "plate",
-        "a": "#F4D58D",
-        "b": "#B5835A",
-        "c": "#5C9E5C"
-      }
-    },
     "station": {
       "taco_griddle": {
         "top": "grill",
@@ -479,7 +449,7 @@
         "accent": "#FFE066"
       },
       "kebab_spit": {
-        "top": "coil",
+        "top": "spit",
         "base": "#8D6E63",
         "accent": "#FF9F1C"
       },
@@ -492,36 +462,6 @@
         "top": "mixer",
         "base": "#F1FAEE",
         "accent": "#5C9E5C"
-      }
-    },
-    "species": {
-      "sandling": {
-        "body": "blob",
-        "color": "#E9C46A",
-        "belly": "#FFF3D6",
-        "eyes": 2,
-        "extra": "ears"
-      },
-      "cactoid": {
-        "body": "tall",
-        "color": "#5C9E5C",
-        "belly": "#FF7EB6",
-        "eyes": 2,
-        "extra": "spikes"
-      },
-      "scuttler": {
-        "body": "crab",
-        "color": "#B5835A",
-        "belly": "#E9C46A",
-        "eyes": 3,
-        "extra": ""
-      },
-      "sultan_sphinx": {
-        "body": "squat",
-        "color": "#FFD166",
-        "belly": "#C9822B",
-        "eyes": 2,
-        "extra": "crown"
       }
     }
   }

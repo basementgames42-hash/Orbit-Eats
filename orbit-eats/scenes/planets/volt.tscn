@@ -233,28 +233,17 @@ surface_material_override/0 = SubResource("mat_teal")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 0, 5.8)
 script = ExtResource("rocket")
 
-[node name="Pad" type="Node3D" parent="RocketPad"]
-script = ExtResource("14")
-asset = "launch_pad"
-
 [node name="Body" type="Node3D" parent="RocketPad"]
-
-[node name="Model" type="Node3D" parent="RocketPad/Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
-script = ExtResource("14")
-asset = "rocket"
-face_forward = false
-
 
 [node name="Stations" type="Node3D" parent="." groups=["navmesh_source"]]
 
 [node name="Station1" parent="Stations" instance=ExtResource("2")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.95, 0, -3.4)
+transform = Transform3D(-0.9563, 0, 0.29237, 0, 1, 0, -0.29237, 0, -0.9563, -2.35, 0, -2.15)
 station_id = "arc_grill"
 upgrade_pad_side = 1
 
 [node name="Station3" parent="Stations" instance=ExtResource("2")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5.35)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.35, 0, -6.9)
 station_id = "plasma_oven"
 upgrade_pad_side = 1
 
@@ -264,11 +253,11 @@ station_id = "storm_combo"
 upgrade_pad_side = 1
 
 [node name="Station2" parent="Stations" instance=ExtResource("2")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.95, 0, -3.4)
+transform = Transform3D(-0.9563, 0, -0.29237, 0, 1, 0, 0.29237, 0, -0.9563, 2.35, 0, -2.15)
 station_id = "cola_tank"
 
 [node name="Station4" parent="Stations" instance=ExtResource("2")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -1.45)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.35, 0, -6.9)
 station_id = "spark_fryer"
 
 [node name="Counter" parent="." groups=["navmesh_source"] instance=ExtResource("3")]

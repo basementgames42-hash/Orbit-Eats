@@ -85,7 +85,11 @@ void fragment() {
 	float patches = smoothstep(0.35, 0.75, fbm(p * 0.07 + 3.1));
 	vec3 col = mix(base_color.rgb, accent_color.rgb, patches * 0.7);
 	col *= 0.92 + fbm(p * 0.9) * 0.12;          // fine grain
-	col *= 0.97 + hash(floor(p * 9.0)) * 0.05;  // speckle
+	// Scattered pebbles: small soft dots, faded out where they'd shimmer.
+	vec2 peb = p * 1.7;
+	vec2 cell = hash2(floor(peb));
+	float dot_r = length(fract(peb) - 0.25 - cell * 0.5) / (0.05 + cell.x * 0.07);
+	col *= 1.0 - 0.09 * step(0.72, cell.y) * (1.0 - smoothstep(0.6, 1.0, dot_r));
 	vec3 emit = vec3(0.0);
 
 	if (style == 0) {
@@ -107,14 +111,24 @@ void fragment() {
 		float drift = sin(p.x * 0.55 + fbm(p * 0.25) * 6.0) * 0.5 + 0.5;
 		col = mix(col, col * 1.08, smoothstep(0.55, 0.95, drift));
 		col = mix(col, col * 0.9, smoothstep(0.45, 0.05, drift) * 0.6);
-		float sp = step(0.985, hash(floor(p * 14.0)));
-		emit += vec3(0.9, 0.95, 1.0) * sp * 0.6;
+		vec2 sq = p * 2.6;
+		vec2 sh = hash2(floor(sq) + 31.0);
+		float sp = step(0.8, sh.x) * (1.0 - smoothstep(0.02, 0.07, length(fract(sq) - 0.2 - sh * 0.6)));
+		emit += vec3(0.9, 0.95, 1.0) * sp * 0.5;
 	} else if (style == 2) {
 		// Dark basalt with thin glowing cracks.
-		float n = abs(fbm(p * 0.16 + 4.0) - 0.5);
-		float crack = smoothstep(0.014, 0.0, n) * smoothstep(0.35, 0.65, fbm(p * 0.05 + 1.0));
-		col = mix(col, col * 0.8, smoothstep(0.06, 0.0, n));
-		emit += glow_color.rgb * crack * 1.1;
+		// (metres to the middle of the stream, so they're all equally wide)
+		float f = fbm(p * 0.16 + 4.0) - 0.5;
+		vec2 px = dFdx(p);
+		vec2 py = dFdy(p);
+		float fx = dFdx(f);
+		float fy = dFdy(f);
+		vec2 slope = vec2(fx * py.y - fy * px.y, fy * px.x - fx * py.x) / max(abs(px.x * py.y - px.y * py.x), 0.0000001);
+		float away = abs(f) / max(length(slope), 0.03);
+		float here = smoothstep(0.38, 0.6, fbm(p * 0.05 + 1.0));
+		col = mix(col, col * 0.72, smoothstep(0.7, 0.1, away) * here);
+		emit += glow_color.rgb * smoothstep(0.16, 0.07, away) * here * 1.0;
+		emit += vec3(0.5, 0.35, 0.1) * smoothstep(0.07, 0.02, away) * here;
 	} else if (style == 3) {
 		// Sand ripples.
 		float rip = sin(p.y * 2.2 + p.x * 0.6 + fbm(p * 0.4) * 4.0) * 0.5 + 0.5;

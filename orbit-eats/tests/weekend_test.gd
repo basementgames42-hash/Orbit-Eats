@@ -76,7 +76,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	var hud: HUD = moon.find_child("HUD", true, false)
 	var btn: Button = hud.get_node("WeekendButton")
-	check(btn.visible and btn.text.contains("Weekend"), "the Weekend Diner button shows at home while open")
+	check(btn.visible and btn.text.contains("WEEKEND"), "the Weekend Diner button shows at home while open")
 	hud.weekend_menu.show_mode(WeekendMenu.Mode.INFO)
 	hud.open_menu(hud.weekend_menu)
 	await get_tree().process_frame
@@ -131,7 +131,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	hud = carnival.find_child("HUD", true, false)
 	btn = hud.get_node("WeekendButton")
-	check(btn.visible and btn.text.contains("Home"), "inside, the button is the way home")
+	check(btn.visible and btn.text.contains("HOME"), "inside, the button is the way home")
 	check(carnival.find_child("PrizeBooth", true, false) != null, "the Prize Booth stands in the diner")
 	check(carnival.find_child("FerrisWheel", true, false) != null, "the Ferris wheel is up")
 	var nav := carnival.get_node("Navigation") as NavBaker
@@ -168,6 +168,14 @@ func _run() -> void:
 	check(GameState.gems == gems + 25, "plus 25 Star Gems")
 	EventBus.planet_completed.emit("carnival")
 	check(won[0] == 1 and GameState.gems == gems + 25, "the prize is only given once")
+	hud = carnival.find_child("HUD", true, false)
+	hud.weekend_menu.show_mode(WeekendMenu.Mode.WON)
+	hud.open_menu(hud.weekend_menu)
+	await get_tree().process_frame
+	var choices: Array = hud.weekend_menu.content.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
+	check(choices == ["Back home"] and not hud.weekend_menu.close_button.visible, "the \"Grand Prize won!\" card only offers Back home (%s)" % [choices])
+	hud.weekend_menu.visible = false
+	get_tree().paused = false
 	var hat := Cosmetics.accessory("top_hat")
 	check(hat != null, "the Ringmaster Hat has a model")
 	if hat:
@@ -176,8 +184,21 @@ func _run() -> void:
 	await get_tree().process_frame
 	GameState.leave_event()
 
+	# --- Won: no way back in until next weekend ---
+	moon = MOON.instantiate()
+	add_child(moon)
+	moon.get_node("CustomerSpawner").set_process(false)
+	await get_tree().process_frame
+	hud = moon.find_child("HUD", true, false)
+	btn = hud.get_node("WeekendButton")
+	check(we.is_open() and we.is_complete() and not btn.visible, "once it is won, the Weekend button is gone")
+
 	# --- A new weekend starts fresh ---
 	we.now_override = carn + 604800
+	hud._update_weekend_button()
+	check(btn.visible, "and next weekend's diner brings it back")
+	moon.queue_free()
+	await get_tree().process_frame
 	check(not we.is_complete() and we.progress() == 0.0, "next weekend's diner starts over")
 	check(int(we._state()["credits"]) == 30, "with fresh starting Credits")
 	check(GameState.cosmetics.has("ringmaster_hat"), "the hat is kept for good")

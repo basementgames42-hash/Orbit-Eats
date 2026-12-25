@@ -84,7 +84,7 @@ func _process(delta: float) -> void:
 		_sprout_t = sprout_interval()
 		sprout()
 	_update_truffles(delta)
-	_update_carry()
+	_update_carry(delta)
 	_update_boosts(delta)
 
 
@@ -138,11 +138,11 @@ func _pick(bed: Dictionary) -> void:
 	TwistFx.first_contact("foraging", cfg, _captain)
 
 
-func _update_carry() -> void:
+func _update_carry(delta: float) -> void:
 	if not is_carrying() or _captain == null or not is_instance_valid(_captain):
 		return
 	_carried.global_position = _captain.global_position + Vector3(0, 2.55 + sin(_t * 3.0) * 0.08, 0)
-	_carried.rotation.y += 0.04
+	_carried.rotation.y += delta * 2.4
 	for s in get_tree().get_nodes_in_group("stations"):
 		var st := s as Station
 		if st == null or not st._active or is_boosted(st.station_id):
@@ -191,35 +191,33 @@ func _show_boost(st: Station, on: bool) -> void:
 		fx = Node3D.new()
 		fx.name = "TruffleBoost"
 		st.add_child(fx)
-		var ring := MeshInstance3D.new()
-		var tm := TorusMesh.new()
-		tm.inner_radius = 1.0
-		tm.outer_radius = 1.15
-		ring.mesh = tm
-		ring.material_override = Palette.mat(Color("#FFD166"), 2.5)
-		ring.scale = Vector3(1, 0.3, 1)
-		ring.position.y = 0.05
-		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		fx.add_child(ring)
+		# A golden band round the stall's foot, and stars rising off it.
+		PropKit.place(PropKit.cached("truffle_band", func(k: PropKit) -> void:
+			k.tube(PropKit.loop(Vector2(1.98, 1.5), 0.3, 0.09), 0.055, Color("#FFC93C"), 0.7), false), fx, "Ring", false)
 		var p := CPUParticles3D.new()
-		p.amount = 16
-		p.lifetime = 1.2
-		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		p.emission_sphere_radius = 0.8
-		p.position.y = 1.0
+		p.emitting = false
+		p.amount = 12
+		p.lifetime = 1.3
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		p.emission_box_extents = Vector3(0.95, 0.1, 0.72)
+		p.position.y = 0.2
 		p.direction = Vector3.UP
-		p.initial_velocity_min = 0.4
-		p.initial_velocity_max = 1.0
+		p.spread = 6.0
+		p.initial_velocity_min = 0.7
+		p.initial_velocity_max = 1.4
 		p.gravity = Vector3.ZERO
-		var sm := SphereMesh.new()
-		sm.radius = 0.05
-		sm.height = 0.1
-		sm.material = Palette.mat(Color("#FFE38A"), 3.0)
-		p.mesh = sm
+		p.angular_velocity_min = -120.0
+		p.angular_velocity_max = 120.0
+		p.scale_amount_min = 0.6
+		p.scale_amount_curve = Juice.puff_curve()
+		p.color = Color("#FFD84F")
+		p.mesh = Juice.star_mesh()
+		p.emitting = true
 		fx.add_child(p)
 		_boost_fx[st.station_id] = fx
 	fx.visible = true
-	fx.rotation.y = _t
+	(fx.get_node("Ring") as Node3D).scale = Vector3.ONE * (1.0 + 0.025 * sin(_t * 5.0))
 
 
 static func _flat_dist(a: Vector3, b: Vector3) -> float:
@@ -244,93 +242,21 @@ func _build_bed(b: Dictionary, animate: bool) -> void:
 	root.name = "SporeBed"
 	add_child(root)
 	root.global_position = b["pos"]
-	var mound := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.75
-	sm.height = 1.5
-	sm.is_hemisphere = true
-	mound.mesh = sm
-	mound.scale = Vector3(1, 0.18, 1)
-	mound.material_override = Palette.mat(Color("#4F7942"))
-	mound.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(mound)
-	var cols := [Color("#E36397"), Color("#FFE5EC"), Color("#B5E48C")]
-	for k in 6:
-		var a := TAU * k / 6.0 + 0.3
-		var shroom := _mini_shroom(cols[k % 3], 0.12 + 0.04 * float(k % 2))
-		shroom.position = Vector3(cos(a) * 0.68, 0, sin(a) * 0.68)
-		root.add_child(shroom)
+	PropKit.place(TwistProps.spore_bed(), root, "Bed", false)
 	if animate:
 		Juice.drop_in(root, 0.8)
-
-
-func _mini_shroom(cap: Color, s: float) -> Node3D:
-	var n := Node3D.new()
-	var stem := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = s * 0.35
-	cm.bottom_radius = s * 0.45
-	cm.height = s * 1.6
-	stem.mesh = cm
-	stem.material_override = Palette.mat(Color("#FFF4E0"))
-	stem.position.y = s * 0.8
-	n.add_child(stem)
-	var c := MeshInstance3D.new()
-	var hm := SphereMesh.new()
-	hm.radius = s
-	hm.height = s * 2.0
-	hm.is_hemisphere = true
-	c.mesh = hm
-	c.material_override = Palette.mat(cap, 0.4)
-	c.position.y = s * 1.5
-	c.scale = Vector3(1, 0.7, 1)
-	n.add_child(c)
-	for mi in n.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return n
 
 
 ## A glowing golden truffle mushroom.
 func _make_truffle() -> Node3D:
 	var root := Node3D.new()
 	root.name = "Truffle"
-	var stem := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.1
-	cm.bottom_radius = 0.14
-	cm.height = 0.35
-	stem.mesh = cm
-	stem.material_override = Palette.mat(Color("#FFF4E0"), 0.3)
-	stem.position.y = 0.18
-	root.add_child(stem)
-	var cap := MeshInstance3D.new()
-	var hm := SphereMesh.new()
-	hm.radius = 0.3
-	hm.height = 0.6
-	hm.is_hemisphere = true
-	cap.mesh = hm
-	cap.material_override = Palette.mat(Color("#FFC93C"), 1.8, 0.3)
-	cap.position.y = 0.33
-	cap.scale = Vector3(1, 0.75, 1)
-	root.add_child(cap)
-	for k in 5:
-		var dot := MeshInstance3D.new()
-		var dm := SphereMesh.new()
-		dm.radius = 0.05
-		dm.height = 0.1
-		dot.mesh = dm
-		dot.material_override = Palette.mat(Color("#FFFDF5"), 1.0)
-		var a := TAU * k / 5.0
-		dot.position = Vector3(cos(a) * 0.17, 0.5, sin(a) * 0.17)
-		root.add_child(dot)
-	var glow := OmniLight3D.new()
-	glow.light_color = Color("#FFC93C")
-	glow.light_energy = 0.8
-	glow.omni_range = 2.0
-	glow.position.y = 0.5
-	root.add_child(glow)
-	for mi in root.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var halo := PropKit.halo(1.7, Color(1.0, 0.76, 0.2, 0.55))
+	halo.position.y = 0.35
+	root.add_child(halo)
+	var body := PropKit.place(TwistProps.truffle(), root, "Body")
+	body.position.y = 0.12
+	body.scale = Vector3.ONE * 1.15
 	return root
 
 

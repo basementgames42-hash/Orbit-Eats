@@ -324,8 +324,8 @@ func _next_onboard() -> void:
 		_onboard_busy = false
 		return
 	_onboard_busy = true
-	# Wait until play is running and no other hint is up.
-	while get_tree().paused or hint_bubble.visible:
+	# Wait until play is running, with no other hint or fly-past on screen.
+	while get_tree().paused or hint_bubble.visible or _cinematic:
 		await get_tree().create_timer(0.5, true).timeout
 	show_hint(_onboard_queue.pop_front(), ONBOARD_SECONDS)
 	await get_tree().create_timer(ONBOARD_SECONDS + 0.8, true).timeout
@@ -358,6 +358,13 @@ func _setup_menus() -> void:
 	recap_menu.closed.connect(_maybe_show_login)
 	settings_menu.credits_requested.connect(open_menu.bind(credits_menu))
 	%ShopButton.pressed.connect(open_menu.bind(shop_menu))
+	shop_menu.gear_requested.connect(open_menu.bind(gear_menu))
+	shop_menu.wardrobe_requested.connect(func() -> void:
+		open_menu(codex_menu)
+		codex_menu.show_tab(CodexMenu.Tab.WARDROBE))
+	codex_menu.shop_requested.connect(func() -> void:
+		open_menu(shop_menu)
+		shop_menu.show_packs())
 	shop_menu.gear_reveal_requested.connect(func(result: Dictionary) -> void:
 		open_menu(gear_menu)
 		gear_menu.show_reveal(result))
@@ -556,7 +563,7 @@ func show_caption(text: String) -> void:
 		_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_caption.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_caption.offset_bottom = -500
+		_caption.offset_bottom = -1180  # up in the sky, clear of the rocket
 		_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_caption.add_theme_color_override("font_color", Palette.CREAM)
 		_caption.add_theme_color_override("font_outline_color", Palette.DINER_RED)
@@ -615,8 +622,8 @@ func _update_ad_buttons() -> void:
 		_onboard("boost", "Tap Boost to multiply your earnings. Watch a video or spend Star Gems, and the time stacks!")
 		if not was_visible and not _cinematic:
 			_slide_in(boost)
-	var mult := Economy.ad_boost_text()
-	boost.text = ("%s\n%s" % [mult, format_clock(left)]) if left > 0 else "%s\nBoost" % mult
+	_boost_mult.text = Economy.ad_boost_text()
+	boost.text = format_clock(left) if left > 0 else "BOOST"
 	if not _boost_styles.is_empty() and (left > 0) != bool(boost.get_meta("active", false)):
 		boost.set_meta("active", left > 0)
 		_apply_boost_style(left > 0)
@@ -632,18 +639,23 @@ func _update_ad_buttons() -> void:
 
 var _boost_pulse: Tween
 
-const SIDE_TOP := 196.0     # just under the settings gear (top 72..172)
-const SIDE_GAP := 14.0
+const SIDE_TOP := 200.0     # just under the settings gear (top 72..172)
+const SIDE_GAP := 36.0      # clear of the tag that sticks out above each button
 const SIDE_HEIGHT := 132.0
 
 
 ## The right-edge buttons (Free crate, ×2 Boost, Weekend Diner, VIP tip)
-## stack top to bottom under the settings gear, with no gaps or overlaps,
-## whichever are showing. They hang from the top of the screen (below the
-## notch) so they stay out of the way of the diner.
+## stack top to bottom under the settings gear, evenly spaced, whichever are
+## showing. They hang from the top of the screen (below the notch) so they
+## stay out of the way of the diner.
 func _setup_side_stack() -> void:
+	var at: int = %BoostButton.get_index()
+	for c: Control in _side_buttons():
+		at = mini(at, c.get_index())
 	for c: Control in _side_buttons():
 		c.visibility_changed.connect(_layout_side_buttons)
+		move_child(c, at)   # a lower button is drawn over the one above it
+		at = c.get_index() + 1
 	_layout_side_buttons.call_deferred()
 
 
@@ -662,7 +674,7 @@ func _layout_side_buttons() -> void:
 			continue
 		c.anchor_top = 0.0
 		c.anchor_bottom = 0.0
-		var h := SIDE_HEIGHT if c != %VipOffer else 170.0
+		var h := maxf(SIDE_HEIGHT if c != %VipOffer else 170.0, c.get_combined_minimum_size().y)
 		c.offset_top = top
 		c.offset_bottom = top + h
 		top += h + SIDE_GAP
@@ -711,11 +723,12 @@ const AD_TEAL := Color(0.180392, 0.768627, 0.713726, 1)
 const AD_LEFT := 32.0
 var _boost_styles: Dictionary = {}  # "idle" / "active" -> StyleBoxFlat
 var _boost_tag: Label
+var _boost_mult: Label
 
 
-## The ×2 Boost pill (gold with a red "▶ AD" tag; teal with "ON" while a
-## boost runs) sits on the right edge with the Free crate; the VIP tip offer
-## card (purple "VIP" tag and a shrinking timer bar) stays on the left.
+## The ×2 Boost button (gold with a red "▶ AD" tag; teal with "ON" and a
+## countdown while a boost runs): a coin and the multiplier over the word.
+## The VIP tip offer (purple, with a shrinking timer bar) stacks below it.
 func _style_ad_buttons() -> void:
 	var boost: Button = %BoostButton
 	boost.anchor_left = 1.0
@@ -729,8 +742,23 @@ func _style_ad_buttons() -> void:
 	boost.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_boost_styles["idle"] = _ad_style(AD_GOLD)
 	_boost_styles["active"] = _ad_style(AD_TEAL)
-	_apply_boost_style(false)
+	for sb: StyleBoxFlat in _boost_styles.values():
+		_make_room_for_picture(sb)
+	var coin := CoinArt.new()
+	coin.custom_minimum_size = Vector2(66, 66)
+	coin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var row := _dress_side_button(boost, coin)
+	_boost_mult = Label.new()
+	_boost_mult.name = "Multiplier"
+	_boost_mult.text = Economy.ad_boost_text()
+	_boost_mult.add_theme_font_override("font", Fonts.heavy)
+	_boost_mult.add_theme_font_size_override("font_size", 52)
+	_boost_mult.add_theme_color_override("font_color", Color.WHITE)
+	_boost_mult.add_theme_color_override("font_outline_color", Palette.DARK)
+	_boost_mult.add_theme_constant_override("outline_size", 14)
+	row.add_child(_boost_mult)
 	_boost_tag = _ad_tag(boost, "▶ AD", Palette.DINER_RED)
+	_apply_boost_style(false)
 	var vip: Button = %VipOffer
 	vip.anchor_left = 1.0
 	vip.anchor_right = 1.0
@@ -791,6 +819,30 @@ func _ad_style(base: Color) -> StyleBoxFlat:
 	sb.shadow_size = 8
 	sb.shadow_offset = Vector2(0, 4)
 	return sb
+
+
+## A side button's own text goes under its picture.
+func _make_room_for_picture(sb: StyleBoxFlat) -> void:
+	sb.content_margin_top = 80.0
+	sb.content_margin_bottom = 14.0
+	sb.content_margin_left = 6.0
+	sb.content_margin_right = 6.0
+
+
+## Puts a picture above a side button's text. Returns the row it sits in.
+func _dress_side_button(b: Button, picture: Control) -> HBoxContainer:
+	b.add_theme_font_override("font", Fonts.heavy)
+	b.add_theme_font_size_override("font_size", 29)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 6)
+	row.anchor_right = 1.0
+	row.offset_top = 13.0
+	row.offset_bottom = 85.0
+	b.add_child(row)
+	row.add_child(picture)
+	return row
 
 
 ## A small coloured tag pinned to the top-left corner of an ad button.
@@ -1308,6 +1360,8 @@ func _toggle_time_scale() -> void:
 # --- Toasts, credits, goal ---------------------------------------------------
 
 func show_toast(text: String) -> void:
+	if _cinematic:
+		return  # nothing pops up over a cutscene
 	_toasts.append(text)
 	# Don't let a burst of unlocks build a long backlog.
 	while _toasts.size() > 2:
@@ -1592,8 +1646,9 @@ func _setup_crate_button() -> void:
 	crate_button.offset_right = -AD_LEFT
 	crate_button.offset_top = -470.0
 	crate_button.offset_bottom = -310.0
-	crate_button.add_theme_font_size_override("font_size", 32)
+	_dress_side_button(crate_button, UiArt.make("mystery_crate", Vector2(82, 74)))
 	var sb := _ad_style(Color("#B57CF2"))
+	_make_room_for_picture(sb)
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		crate_button.add_theme_stylebox_override(state, sb)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
@@ -1619,7 +1674,7 @@ func _update_crate_button() -> void:
 	var free := Daily.can_roll()
 	var ad := Daily.ad_roll_available() and AdsManager.is_rewarded_ready()
 	crate_button.visible = GameState.tutorial_done and (free or ad)
-	crate_button.text = "Free\ncrate" if free else "Crate"
+	crate_button.text = "CRATE"
 	_crate_tag.text = "FREE" if free else "▶ AD"
 	(_crate_tag.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = Palette.CASH_GREEN if free else Palette.DINER_RED
 	if free and crate_button.visible:
@@ -1743,8 +1798,9 @@ func _setup_weekend() -> void:
 	_weekend_button.offset_right = -AD_LEFT
 	_weekend_button.offset_top = -290.0
 	_weekend_button.offset_bottom = -130.0
-	_weekend_button.add_theme_font_size_override("font_size", 30)
+	_dress_side_button(_weekend_button, UiArt.make("tent", Vector2(82, 74)))
 	var sb := _ad_style(Color("#F0507E"))
+	_make_room_for_picture(sb)
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		_weekend_button.add_theme_stylebox_override(state, sb)
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
@@ -1785,15 +1841,16 @@ func _update_weekend_button() -> void:
 			show_toast("The %s has closed for this weekend. Heading home!" % WeekendEvent.map_name())
 			get_tree().create_timer(2.5).timeout.connect(func() -> void: WeekendEvent.leave(get_tree()))
 		_weekend_button.visible = true
-		_weekend_button.text = "◀ Home"
+		_weekend_button.text = "◀ HOME"
 		_weekend_tag.text = WeekendEvent.time_text(WeekendEvent.seconds_left())
 		return
-	var show := WeekendEvent.available()
+	# Gone once the prize is won, until next weekend's diner opens.
+	var show := WeekendEvent.available() and not WeekendEvent.is_complete()
 	_weekend_button.visible = show
 	if not show:
 		return
-	_weekend_button.text = "Weekend\nDiner"
-	_weekend_tag.text = "WON ✓" if WeekendEvent.is_complete() else WeekendEvent.time_text(WeekendEvent.seconds_left())
+	_weekend_button.text = "WEEKEND"
+	_weekend_tag.text = WeekendEvent.time_text(WeekendEvent.seconds_left())
 	var pulse := not WeekendEvent.has_visited()
 	if pulse and (_weekend_pulse == null or not _weekend_pulse.is_valid()):
 		_weekend_button.pivot_offset = Vector2(92, 80)

@@ -18,7 +18,31 @@ var _gritted: Dictionary = {}   # Vector2i -> true (plow lane, once the Plow-bot
 var _mats: Dictionary = {}      # mat id -> Array[Vector2i]
 var _grit_nodes: Array[Node3D] = []
 var _floor_mat: ShaderMaterial
-static var _grit_mat: StandardMaterial3D
+
+## The strip the Plow-bot has sanded: sandy grit with its tyre tracks.
+const GRIT_SHADER := """
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, shadows_disabled;
+uniform vec2 size = vec2(12.0, 2.0);
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+void fragment() {
+	vec2 p = UV * size;
+	float wob = sin(p.x * 2.1) * 0.07 + sin(p.x * 5.3 + 1.7) * 0.035;
+	float d = min(min(p.x, size.x - p.x) + sin(p.y * 6.0) * 0.05, min(p.y, size.y - p.y) + wob);
+	float edge = smoothstep(0.06, 0.26, d);
+	vec2 g = p * 9.0;
+	vec2 c = floor(g);
+	vec2 f = fract(g) - 0.5 - (vec2(hash(c + 3.1), hash(c + 7.7)) - 0.5) * 0.5;
+	float grain = step(0.4, hash(c)) * smoothstep(0.26, 0.14, length(f));
+	float side = abs(abs(p.y - size.y * 0.5) - 0.42);
+	float tread = smoothstep(0.15, 0.12, side) * smoothstep(0.3, 0.4, abs(fract(p.x * 2.6 + side * 2.0) - 0.5) * 2.0);
+	vec3 col = mix(vec3(0.95, 0.89, 0.78), vec3(0.74, 0.56, 0.36), grain);
+	col = mix(col, vec3(0.86, 0.75, 0.59), tread * 0.7);
+	ALBEDO = col;
+	ROUGHNESS = 1.0;
+	ALPHA = edge * clamp(0.5 + 0.4 * grain + 0.25 * tread, 0.0, 0.92);
+}
+"""
 
 
 func _ready() -> void:
@@ -83,24 +107,11 @@ func _build_tiles() -> void:
 	_floor_mat.set_shader_parameter("mask", FloorSkin.mask_texture(size_tiles, cells))
 
 
-func _mesh_of(asset: String) -> Mesh:
-	var model := ModelFactory.glb(asset)
-	if model == null:
-		return null
-	var found := model.find_children("*", "MeshInstance3D", true, false)
-	var mesh: Mesh = (found[0] as MeshInstance3D).mesh if not found.is_empty() else null
-	model.free()
-	return mesh
-
-
 func _lay_mat(id: String, animate: bool) -> void:
 	for c: Vector2i in _mats[id]:
 		_covered[c] = true
-		var mat := ModelFactory.glb("snow_mat")
-		if mat == null:
-			continue
-		add_child(mat)
-		mat.global_position = cell_center(c) + Vector3.UP * 0.012
+		var mat := PropKit.place(SceneProps.boardwalk_tile(), self, "Boardwalk", false)
+		mat.global_position = cell_center(c) + Vector3.UP * (0.012 + 0.003 * posmod(c.x + c.y, 2))  # neighbours overlap a little
 		if animate:
 			Juice.drop_in(mat, 1.0)
 
@@ -112,19 +123,26 @@ func _set_gritted(on: bool) -> void:
 	_gritted.clear()
 	if not on:
 		return
-	if _grit_mat == null:
-		_grit_mat = StandardMaterial3D.new()
-		_grit_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_grit_mat.albedo_color = Color(0.63, 0.4, 0.24, 0.45)
-		_grit_mat.roughness = 1.0
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
 	for c in plow_lane():
 		_gritted[c] = true
-		var plane := MeshInstance3D.new()
-		var pm := PlaneMesh.new()
-		pm.size = Vector2(tile_size * 0.92, tile_size * 0.92)
-		plane.mesh = pm
-		plane.material_override = _grit_mat
-		plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(plane)
-		plane.global_position = cell_center(c) + Vector3.UP * 0.015
-		_grit_nodes.append(plane)
+		var at := cell_center(c)
+		lo = lo.min(Vector2(at.x, at.z) - Vector2.ONE * tile_size * 0.5)
+		hi = hi.max(Vector2(at.x, at.z) + Vector2.ONE * tile_size * 0.5)
+	if _gritted.is_empty():
+		return
+	var plane := MeshInstance3D.new()
+	plane.name = "Grit"
+	var pm := PlaneMesh.new()
+	pm.size = hi - lo
+	plane.mesh = pm
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = GRIT_SHADER
+	m.set_shader_parameter("size", pm.size)
+	plane.material_override = m
+	plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(plane)
+	plane.global_position = Vector3((lo.x + hi.x) * 0.5, 0.012, (lo.y + hi.y) * 0.5)
+	_grit_nodes.append(plane)

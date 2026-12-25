@@ -127,64 +127,57 @@ func shuffle() -> void:
 		if not same:
 			break
 	_apply_pairs(open)
+	for i in open:
+		var node: Node3D = _portals[i]["node"]
+		Juice.star_burst(self, node.global_position + Vector3.UP * 1.0, [node.get_meta("color"), Color.WHITE], 6, 0.6)
 	EventBus.sfx_requested.emit("whoosh" if ResourceLoader.exists("res://assets/audio/sfx/whoosh.wav") else "jump")
 
 
 const SWIRL_SHADER := """
 shader_type spatial;
-render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
+render_mode unshaded, cull_disabled, depth_draw_never;
 uniform vec4 tint : source_color = vec4(0.3, 0.8, 1.0, 1.0);
 void fragment() {
 	vec2 p = UV - 0.5;
 	float r = length(p) * 2.0;
 	float a = atan(p.y, p.x);
-	float s = sin(a * 3.0 + r * 10.0 - TIME * 5.0) * 0.5 + 0.5;
-	float disc = smoothstep(1.0, 0.85, r);
-	ALBEDO = tint.rgb * disc * (0.35 + 0.65 * s) * (1.2 - r) + vec3(1.0) * smoothstep(0.25, 0.0, r) * 0.6;
+	float t = mod(TIME, 628.3185);
+	// Three arms winding in to a bright middle, over a deep dark disc.
+	float s = sin(a * 3.0 + log(r + 0.12) * 5.0 + t * 3.0) * 0.5 + 0.5;
+	vec3 col = mix(tint.rgb * 0.16, tint.rgb, smoothstep(0.35, 0.9, s) * smoothstep(0.05, 0.5, r));
+	col += tint.rgb * 0.35 * smoothstep(0.6, 1.0, r);
+	col = mix(col, vec3(1.0), smoothstep(0.34, 0.0, r) * 0.9);
+	ALBEDO = col;
+	ALPHA = smoothstep(1.0, 0.96, r) * 0.96;
 }
 """
+static var _swirl_shader: Shader
 
 
 func _make_portal() -> Node3D:
 	var root := Node3D.new()
 	root.name = "Portal"
-	var base := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.7
-	cm.bottom_radius = 0.8
-	cm.height = 0.1
-	base.mesh = cm
-	base.material_override = Palette.mat(Color("#2B2D42"), 0.0, 0.3)
-	base.position.y = 0.05
-	root.add_child(base)
-	var ring := MeshInstance3D.new()
-	ring.name = "Ring"
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.62
-	tm.outer_radius = 0.74
-	ring.mesh = tm
+	PropKit.place(TwistProps.portal_frame(), root, "Frame")
+	var ring := PropKit.place(TwistProps.portal_ring(), root, "Ring", false)
 	var rm := StandardMaterial3D.new()
 	rm.emission_enabled = true
-	rm.emission_energy_multiplier = 2.2
-	rm.albedo_color = Color.WHITE
+	rm.emission_energy_multiplier = 0.9
 	ring.material_override = rm
-	ring.rotation.x = PI * 0.5
-	ring.position.y = 0.85
-	root.add_child(ring)
+	ring.position.y = 0.98
+	if _swirl_shader == null:
+		_swirl_shader = Shader.new()
+		_swirl_shader.code = SWIRL_SHADER
 	var swirl := MeshInstance3D.new()
 	swirl.name = "Swirl"
 	var qm := QuadMesh.new()
-	qm.size = Vector2(1.3, 1.3)
+	qm.size = Vector2(1.4, 1.4)
 	swirl.mesh = qm
-	var sh := Shader.new()
-	sh.code = SWIRL_SHADER
 	var sm := ShaderMaterial.new()
-	sm.shader = sh
+	sm.shader = _swirl_shader
 	swirl.material_override = sm
-	swirl.position.y = 0.85
+	swirl.position.y = 0.98
+	swirl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(swirl)
-	for mi in root.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return root
 
 
@@ -196,11 +189,9 @@ func _process(delta: float) -> void:
 	for p in _portals:
 		var n: Node3D = p["node"]
 		if n:
-			var ring := n.get_node("Ring") as Node3D
-			ring.rotation.y += delta * 1.5
-			n.get_node("Swirl").visible = not warning or int(_t * 8.0) % 2 == 0
-			# Face the swirl toward the camera's side (south).
-			(n.get_node("Swirl") as Node3D).rotation.y = 0.0
+			# The lights run round the ring; before a reshuffle the swirl shrinks and swells.
+			(n.get_node("Ring") as Node3D).rotation.z -= delta * (5.0 if warning else 1.2)
+			(n.get_node("Swirl") as Node3D).scale = Vector3.ONE * ((0.7 + 0.3 * sin(_t * 14.0)) if warning else 1.0)
 	if not stable():
 		_t_shuffle += delta
 		var every := float(cfg.get("shuffle_every", 25.0))
@@ -235,8 +226,13 @@ func teleport(i: int) -> void:
 		return
 	var out: Vector3 = _portals[j]["pos"]
 	var step := Vector3(-out.x, 0, -out.z).normalized() * 1.0
+	var tint: Color = (_portals[j]["node"] as Node3D).get_meta("color", Color.WHITE)
+	for k in [i, j]:
+		var at: Vector3 = _portals[k]["pos"]
+		Juice.ring_wave(self, at + Vector3(0, 0.12, 0.3), 1.7, tint, 0.5)
 	_captain.global_position = Vector3(out.x, _captain.global_position.y, out.z) + step
-	_captain.velocity = Vector3.ZERO
+	Juice.star_burst(self, _captain.global_position + Vector3.UP * 0.9, [tint, Color.WHITE], 10, 0.7)
+	_captain.halt()
 	_cool = float(cfg.get("cooldown", 1.0))
 	TwistFx.first_contact("wormholes", cfg, _captain)
 	TwistManager.register_success("wormholes")

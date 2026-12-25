@@ -143,13 +143,19 @@ static func _sphere(radius: float, color: Color, pos: Vector3, squash: float = 1
 
 # --- Food ------------------------------------------------------------------
 
+## The dish a product shows. The weekend diners sell the Moon's products under
+## their own names, so there each one names its own model.
+static func dish(product_id: String) -> String:
+	return str(BalanceDB.get_product(product_id).get("model", product_id))
+
+
 static func food(product_id: String) -> Node3D:
+	var id := dish(product_id)
+	if FoodBuilder.IDS.has(id):
+		return FoodBuilder.build(id)
 	var model := glb(product_id)
 	if model:
 		return model
-	var spec := ToyBuilder.look("food", product_id)
-	if not spec.is_empty():
-		return ToyBuilder.food(product_id, spec)
 	var root := Node3D.new()
 	root.name = product_id
 	match product_id:
@@ -181,9 +187,8 @@ static func species(species_id: String) -> Node3D:
 	var model := glb(species_id)
 	if model:
 		return model
-	var spec := ToyBuilder.look("species", species_id)
-	if not spec.is_empty():
-		return ToyBuilder.species(species_id, spec)
+	if AlienBuilder.IDS.has(species_id):
+		return AlienBuilder.build(species_id)
 	var root := Node3D.new()
 	root.name = species_id
 	match species_id:
@@ -282,15 +287,9 @@ static func coin() -> Node3D:
 
 
 static func table() -> Node3D:
-	var model := glb("diner_table")
-	if model:
-		return model
 	var root := Node3D.new()
 	root.name = "table"
-	root.add_child(_cyl(0.08, 0.6, Palette.CHROME, Vector3(0, 0.3, 0)))
-	root.add_child(_cyl(0.3, 0.05, Palette.CHROME, Vector3(0, 0.025, 0)))
-	root.add_child(_cyl(0.6, 0.08, Palette.CREAM, Vector3(0, 0.62, 0)))
-	root.add_child(_cyl(0.62, 0.03, Palette.DINER_RED, Vector3(0, 0.575, 0)))
+	PropKit.place(SceneProps.table(BalanceDB.current_planet_id), root, "Table")
 	return root
 
 
@@ -339,19 +338,6 @@ static func robot(variant: String) -> Node3D:
 			prop.add_child(_box(Vector3(0.9, 0.03, 0.1), Palette.CHROME, Vector3.ZERO))
 			prop.add_child(_box(Vector3(0.1, 0.03, 0.9), Palette.CHROME, Vector3.ZERO))
 			root.add_child(prop)
-	return root
-
-
-## Base-origin fuel tank (empty = dark, full = gold).
-static func fuel_tank(full: bool) -> Node3D:
-	var model := glb("fuel_tank_full" if full else "fuel_tank_empty")
-	if model:
-		return model
-	var root := Node3D.new()
-	var t := _cyl(0.22, 1.1, Palette.COIN_GOLD if full else Palette.DARK, Vector3(0, 0.55, 0))
-	if full:
-		t.material_override = Palette.mat(Palette.COIN_GOLD, 0.8)
-	root.add_child(t)
 	return root
 
 
@@ -422,6 +408,67 @@ static var _char_mats: Dictionary = {}  # Texture2D -> ShaderMaterial
 static var _smoothed: Dictionary = {}   # Mesh -> [smooth Mesh, hull Mesh]
 
 
+## The same look for characters and hats built in code (PropKit bakes their
+## colours into the mesh).
+const TOON_SHADER := """
+shader_type spatial;
+render_mode cull_back;
+uniform vec4 rim_color : source_color = vec4(1.0, 0.96, 0.88, 1.0);
+uniform float rim_strength = 0.28;
+uniform float shade = 0.5;
+uniform float light_gain = 1.0;
+void vertex() {
+	if (!OUTPUT_IS_SRGB) {
+		COLOR.rgb = mix(pow((COLOR.rgb + vec3(0.055)) / 1.055, vec3(2.4)), COLOR.rgb / 12.92, lessThan(COLOR.rgb, vec3(0.04045)));
+	}
+}
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 0.85;
+	SPECULAR = 0.15;
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	EMISSION = rim_color.rgb * rim * rim_strength * COLOR.rgb * 1.6 + COLOR.rgb * UV.x;
+}
+void light() {
+	float ndl = dot(NORMAL, LIGHT);
+	float band = smoothstep(-0.05, 0.3, ndl) * ATTENUATION;
+	DIFFUSE_LIGHT += LIGHT_COLOR * mix(shade, 1.0, band) * (light_gain / PI);
+}
+"""
+static var _toon_mat: ShaderMaterial
+static var _hulls: Dictionary = {}      # Mesh -> its outline mesh
+
+
+static func toon_material() -> ShaderMaterial:
+	if _toon_mat == null:
+		var sh := Shader.new()
+		sh.code = TOON_SHADER
+		_toon_mat = ShaderMaterial.new()
+		_toon_mat.shader = sh
+		_toon_mat.set_shader_parameter("light_gain", _light_gain)
+	return _toon_mat
+
+
+## A PropKit mesh as a character part: toon light and a dark outline.
+static func toon(mesh: ArrayMesh, part_name: String = "Body") -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = part_name
+	mi.mesh = mesh
+	mi.set_surface_override_material(0, toon_material())
+	if not _hulls.has(mesh):
+		var solid := ArrayMesh.new()
+		solid.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(0))
+		_hulls[mesh] = solid
+	var hull := MeshInstance3D.new()
+	hull.name = "Outline"
+	hull.mesh = _hulls[mesh]
+	hull.material_override = outline_material()
+	hull.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hull.set_meta(OUTLINE_META, true)
+	mi.add_child(hull)
+	return mi
+
+
 static func character_material(tex: Texture2D) -> ShaderMaterial:
 	if _char_mats.has(tex):
 		return _char_mats[tex]
@@ -441,6 +488,8 @@ static func set_light_gain(gain: float) -> void:
 	_light_gain = gain
 	for m: ShaderMaterial in _char_mats.values():
 		m.set_shader_parameter("light_gain", gain)
+	if _toon_mat:
+		_toon_mat.set_shader_parameter("light_gain", gain)
 
 
 ## The light for a character preview in a menu. It casts no shadows, so it
@@ -448,7 +497,7 @@ static func set_light_gain(gain: float) -> void:
 static func preview_light() -> DirectionalLight3D:
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-35, 150, 0)
-	light.light_energy = 1.0 / _light_gain
+	light.light_energy = 0.74 / _light_gain
 	return light
 
 

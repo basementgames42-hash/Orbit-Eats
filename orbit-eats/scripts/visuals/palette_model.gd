@@ -31,6 +31,10 @@ func _rebuild() -> void:
 			c.queue_free()
 	if asset.is_empty():
 		return
+	var built := SceneProps.built(asset)
+	if built:
+		PropKit.place(built, self, asset).set_meta("palette_model", true)
+		return
 	var model := ModelFactory.glb(asset, face_forward, planet)
 	if model:
 		model.set_meta("palette_model", true)

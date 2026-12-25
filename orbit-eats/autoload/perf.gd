@@ -85,6 +85,14 @@ func _process(delta: float) -> void:
 		set_process(false)  # nothing left to trade
 
 
+## Something heavy is loading (a trip to another planet): don't judge the
+## frame rate for a while.
+func settle(seconds: float) -> void:
+	_settle_t = maxf(_settle_t, seconds)
+	_frames = 0
+	_sample_t = 0.0
+
+
 static func is_compatibility() -> bool:
 	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
 
@@ -98,6 +106,15 @@ func _fit_compat_sun(n: Node) -> void:
 	if not sun.has_meta(&"full_energy"):
 		sun.set_meta(&"full_energy", sun.light_energy)
 	sun.light_energy = float(sun.get_meta(&"full_energy")) * (COMPAT_SUN_SCALE if sun.shadow_enabled else 1.0)
+
+
+## A sun's proper strength as things are now, whatever it's dimmed to:
+## twists that darken the sky scale this, so they keep working when the sun
+## loses its shadows (and gets stronger) part-way through.
+func sun_strength(sun: DirectionalLight3D) -> float:
+	if not sun.has_meta(&"full_energy"):
+		sun.set_meta(&"full_energy", sun.light_energy)
+	return float(sun.get_meta(&"full_energy")) * (COMPAT_SUN_SCALE if is_compatibility() and sun.shadow_enabled else 1.0)
 
 
 func _on_node_added(n: Node) -> void:

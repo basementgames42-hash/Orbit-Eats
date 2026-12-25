@@ -43,19 +43,34 @@ float noise(vec2 p) {
 	vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
 }
-// Distance to the nearest cell edge of a jittered grid (crack network).
+vec2 hash2(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.xx + p3.yz) * p3.zy);
+}
+// Distance to the nearest crack: the true distance to the border between two
+// cells of a jittered grid, so every crack is equally wide.
 float cracks(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p);
-	float d1 = 8.0; float d2 = 8.0;
+	vec2 near = vec2(0.0); vec2 to = vec2(8.0); float best = 64.0;
 	for (int y = -1; y <= 1; y++) {
 		for (int x = -1; x <= 1; x++) {
 			vec2 g = vec2(float(x), float(y));
-			vec2 o = vec2(hash(i + g), hash(i + g + 7.3));
-			float d = length(g + o - f);
-			if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+			vec2 r = g + 0.1 + 0.8 * hash2(i + g) - f;
+			float d = dot(r, r);
+			if (d < best) { best = d; near = g; to = r; }
 		}
 	}
-	return d2 - d1;
+	float edge = 8.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = near + vec2(float(x), float(y));
+			vec2 r = g + 0.1 + 0.8 * hash2(i + g) - f;
+			vec2 w = r - to;
+			if (dot(w, w) > 0.0001) { edge = min(edge, dot(0.5 * (to + r), normalize(w))); }
+		}
+	}
+	return edge * 2.0;
 }
 
 void vertex() { pos = VERTEX.xz; }
@@ -139,7 +154,7 @@ const STYLES := {
 	"snow": {"a": "#D6E2EE", "b": "#C9D7E5", "grout": "#93A8BF", "grout_strength": 0.4, "sparkle": 1.0,
 		"patch": "#4FA6DB", "patch_edge": "#CFF1FF"},
 	"basalt": {"a": "#3B3544", "b": "#322D3A", "grout": "#211E27", "grout_strength": 0.5, "dents": 0.12},
-	"carnival": {"a": "#F4EADC", "b": "#E8949C", "grout": "#B8737F", "grout_strength": 0.4, "checker": 1.0},
+	"carnival": {"a": "#E8D8CF", "b": "#E58E9C", "grout": "#B8737F", "grout_strength": 0.4, "checker": 1.0},
 }
 
 

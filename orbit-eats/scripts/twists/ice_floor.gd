@@ -19,7 +19,7 @@ func modify_velocity(captain: Captain, desired: Vector3, current: Vector3, delta
 	var slip := 1.0
 	if Economy.rush_active:
 		slip = float(BalanceDB.get_planet_value("rush", {}).get("ice_slip_multiplier", 1.0))
-	var horizontal := Vector3(captain.velocity.x, 0, captain.velocity.z)
+	var horizontal := captain.walk_velocity
 	var result: Vector3
 	if desired.length() > 0.01:
 		result = horizontal.move_toward(desired, captain.acceleration * float(cfg.get("acceleration_multiplier", 0.3)) / slip * delta)

@@ -3,9 +3,10 @@
   "display_name": "Sugar Moon",
   "music": "moon",
   "sign_color": "#FF8FAB",
+  "stall_style": "candy",
   "next_planet_name": "Gloop Bayou",
   "next_planet": "bayou",
-  "intro_line": "Sugar Moon: A chocolate river splits the diner. Cross at the bridges, or step on a jelly pad to boing over.",
+  "intro_line": "Sugar Moon: A chocolate river splits the diner. Cross at the bridges, or walk over a jelly pad to boing across.",
   "twists": {
     "new": "jelly_pads",
     "returning": "hot_food"
@@ -385,38 +386,6 @@
     }
   ],
   "looks": {
-    "food": {
-      "gummy_burger": {
-        "shape": "bun",
-        "a": "#FFAFCC",
-        "b": "#A0E7E5",
-        "c": "#FFF3B0"
-      },
-      "fizz_float": {
-        "shape": "cup",
-        "a": "#A0E7E5",
-        "b": "#FF8FAB",
-        "c": "#FFFFFF"
-      },
-      "taffy_twist": {
-        "shape": "skewer",
-        "a": "#FF8FAB",
-        "b": "#FFF3B0",
-        "c": "#FFFFFF"
-      },
-      "sprinkle_cone": {
-        "shape": "cone",
-        "a": "#F6BD60",
-        "b": "#FFC8DD",
-        "c": "#A0E7E5"
-      },
-      "sugar_feast": {
-        "shape": "plate",
-        "a": "#FFAFCC",
-        "b": "#F6BD60",
-        "c": "#A0E7E5"
-      }
-    },
     "station": {
       "gummy_grill": {
         "top": "grill",
@@ -429,7 +398,7 @@
         "accent": "#FF8FAB"
       },
       "taffy_puller": {
-        "top": "coil",
+        "top": "taffy",
         "base": "#FFF3B0",
         "accent": "#FF8FAB"
       },
@@ -443,41 +412,11 @@
         "base": "#FFFFFF",
         "accent": "#FF8FAB"
       }
-    },
-    "species": {
-      "gumdrop": {
-        "body": "cone",
-        "color": "#FF8FAB",
-        "belly": "#FFF3B0",
-        "eyes": 2,
-        "extra": ""
-      },
-      "lollo": {
-        "body": "orb",
-        "color": "#A0E7E5",
-        "belly": "#FFFFFF",
-        "eyes": 2,
-        "extra": "antenna"
-      },
-      "marshmallow": {
-        "body": "squat",
-        "color": "#FFFFFF",
-        "belly": "#FFC8DD",
-        "eyes": 2,
-        "extra": "ears"
-      },
-      "candy_queen": {
-        "body": "tall",
-        "color": "#FFAFCC",
-        "belly": "#F6BD60",
-        "eyes": 2,
-        "extra": "crown"
-      }
     }
   },
   "jelly_pads": {
     "name": "Jelly Pads",
-    "rule": "A chocolate river splits the diner. Cross at the bridges, or step on a jelly pad to boing over.",
+    "rule": "A chocolate river splits the diner. Cross at the bridges, or walk over a jelly pad to boing across.",
     "hint": "Boing over the river!",
     "shout": "Boing!",
     "shout_color": "#FF5D8F",
@@ -488,9 +427,9 @@
       1.8,
       8.4
     ],
-    "flight": 0.65,
-    "height": 1.8,
-    "delay": 0.2,
+    "flight": 0.55,
+    "height": 1.6,
+    "delay": 0.3,
     "pairs": [
       {
         "a": [

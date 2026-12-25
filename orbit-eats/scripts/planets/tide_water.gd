@@ -3,17 +3,26 @@ extends Node3D
 ## Coral Cove's tide (planet_coral.json "tides"). The whole diner floor
 ## floods on a slow cycle: Low tide → Rising (the water creeps in, warning)
 ## → High tide (wade at `slow` × speed anywhere off the boardwalks) → Ebb.
-## The boardwalks are raised plank paths that stay dry; the starting ones
-## are there from the first visit and the "tides_N" unlocks lay more.
+## The boardwalks are raised plank paths ("from"/"to") and decks ("rect")
+## that stay dry; the starting ones are there from the first visit and the
+## "tides_N" unlocks lay more. Planks are cut to fit where walks meet, so no
+## two ever overlap, and everyone steps up onto them (floor_height).
 ## When the tide goes out it leaves pearls on the sand for the captain to
 ## scoop up (they wash away at the next high tide).
 ##
 ##   "tides": {"slow": 0.5, "low_time": 14, "rise_time": 4, "high_time": 9, "ebb_time": 3,
-##             "boardwalks": [{"from": [x, z], "to": [x, z], "width": 1.6, "unlock": ""}, ...],
+##             "boardwalks": [{"from": [x, z], "to": [x, z], "width": 1.6, "unlock": ""},
+##                            {"rect": [x0, z0, x1, z1], "unlock": "tides_1"}, ...],
 ##             "pearl_spots": [[x, z], ...], "pearls": 3, "pearl_value": 0.6}
-## pearl_value is a multiple of the planet's first food price.
+## pearl_value is a multiple of the planet's first food price, upgrades included.
 
 enum Phase { LOW, RISING, HIGH, EBB }
+
+const HIGH_WATER := 0.045   # the water's height at high tide: under the planks and the stalls' platforms
+const DECK_TOP := 0.11
+const PLANK := 0.045        # thickness
+const WOOD := ["#C99C68", "#B98850", "#D6AC78", "#AE7D4A", "#C39257"]
+const BEAM := "#7D5636"
 
 const WATER_SHADER := """
 shader_type spatial;
@@ -58,7 +67,7 @@ var level: float = 0.0          # 0 dry .. 1 high tide
 var _phase_t: float = 0.0
 var _water: MeshInstance3D
 var _water_mat: ShaderMaterial
-var _walks: Array[Dictionary] = []   # {from: Vector2, to: Vector2, width, unlock, built: bool, root}
+var _walks: Array[Dictionary] = []   # {area: PackedVector2Array, along: Vector2, unlock, built}
 var _pearls: Array[Node3D] = []
 var _captain: Node3D
 var _ripple_t: float = 0.0
@@ -69,10 +78,7 @@ func _ready() -> void:
 	add_to_group("tide_water")
 	cfg = BalanceDB.get_planet_value("tides", {})
 	for w: Dictionary in cfg.get("boardwalks", []):
-		var f: Array = w["from"]
-		var t: Array = w["to"]
-		_walks.append({"from": Vector2(float(f[0]), float(f[1])), "to": Vector2(float(t[0]), float(t[1])),
-			"width": float(w.get("width", 1.6)), "unlock": str(w.get("unlock", "")), "built": false, "root": null})
+		_walks.append(_read_walk(w))
 	_build_water()
 	for i in _walks.size():
 		if _walk_open(i):
@@ -82,6 +88,28 @@ func _ready() -> void:
 			if not _walks[i]["built"] and _walk_open(i):
 				_build_walk(i, true))
 	_captain = get_parent().get_node_or_null("Captain")
+
+
+## A walk's outline on the floor (x, z) and which way it runs.
+static func _read_walk(w: Dictionary) -> Dictionary:
+	var out := {"unlock": str(w.get("unlock", "")), "built": false, "deck": w.has("rect")}
+	if w.has("rect"):
+		var r: Array = w["rect"]
+		var a := Vector2(float(r[0]), float(r[1]))
+		var b := Vector2(float(r[2]), float(r[3]))
+		out["area"] = PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)])
+		out["along"] = Vector2.RIGHT
+		return out
+	var from := Vector2(float(w["from"][0]), float(w["from"][1]))
+	var to := Vector2(float(w["to"][0]), float(w["to"][1]))
+	var half := float(w.get("width", 1.6)) * 0.5
+	var along := (to - from).normalized()
+	var side := along.orthogonal() * half
+	from -= along * half * 0.5
+	to += along * half * 0.5
+	out["area"] = PackedVector2Array([from + side, to + side, to - side, from - side])
+	out["along"] = along
+	return out
 
 
 func _walk_open(i: int) -> bool:
@@ -116,7 +144,7 @@ func _process(delta: float) -> void:
 				_set_phase(Phase.LOW)
 	_water_mat.set_shader_parameter("level", level)
 	_water.visible = level > 0.001
-	_water.position.y = lerpf(0.01, 0.07, level)
+	_water.position.y = lerpf(0.008, HIGH_WATER, level)
 	_update_pearls(delta)
 	_ripples(delta)
 
@@ -158,11 +186,14 @@ func is_flooded(world_pos: Vector3) -> bool:
 func on_boardwalk(world_pos: Vector3) -> bool:
 	var p := Vector2(world_pos.x, world_pos.z)
 	for w in _walks:
-		if not w["built"]:
-			continue
-		if _dist_to_segment(p, w["from"], w["to"]) <= float(w["width"]) * 0.5:
+		if w["built"] and Geometry2D.is_point_in_polygon(p, w["area"]):
 			return true
 	return false
+
+
+## How high the floor is there: everyone's feet go on top of the planks.
+func floor_height(world_pos: Vector3) -> float:
+	return DECK_TOP if on_boardwalk(world_pos) else 0.0
 
 
 func floor_half() -> Vector2:
@@ -175,12 +206,6 @@ func built_walks() -> int:
 		if w["built"]:
 			n += 1
 	return n
-
-
-static func _dist_to_segment(p: Vector2, a: Vector2, b: Vector2) -> float:
-	var ab := b - a
-	var t := 0.0 if ab.length_squared() < 0.0001 else clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
-	return p.distance_to(a + ab * t)
 
 
 # --- Visuals -----------------------------------------------------------------
@@ -202,83 +227,114 @@ func _build_water() -> void:
 	add_child(_water)
 
 
-## Planks across the path on low posts, with a rope edge.
+## Lays walk `i`: planks cut to fit round the walks that are already there,
+## beams under the edges and mooring posts along them. One mesh.
 func _build_walk(i: int, animate: bool) -> void:
 	var w: Dictionary = _walks[i]
+	var laid: Array[PackedVector2Array] = []
+	for other in _walks:
+		if other["built"]:
+			laid.append(other["area"])
 	w["built"] = true
-	var a: Vector2 = w["from"]
-	var b: Vector2 = w["to"]
-	var width: float = w["width"]
-	var dir := (b - a)
-	var length := dir.length()
-	if length < 0.01:
-		_build_deck(w, animate)
-		return
-	var root := Node3D.new()
-	root.name = "Boardwalk%d" % i
-	root.position = Vector3((a.x + b.x) * 0.5, 0, (a.y + b.y) * 0.5)
-	root.rotation.y = atan2(dir.x, dir.y)  # local +z runs along the walk
-	add_child(root)
-	w["root"] = root
-	var wood := [Palette.mat(Color("#B07D4F")), Palette.mat(Color("#9C6B42")), Palette.mat(Color("#C08A58"))]
-	var n := maxi(1, int((length + width * 0.5) / 0.36))
-	for k in n:
-		var plank := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(width, 0.06, 0.3)
-		plank.mesh = bm
-		plank.material_override = wood[k % 3]
-		plank.position = Vector3(randf_range(-0.03, 0.03), 0.11 + 0.006 * float(i % 4), -(length + width * 0.5) * 0.5 + 0.18 + k * 0.36)
-		plank.rotation.y = randf_range(-0.03, 0.03)
-		plank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(plank)
-	# Stringers underneath and squat posts at the ends.
-	for side in [-1.0, 1.0]:
-		var s := MeshInstance3D.new()
-		var sb := BoxMesh.new()
-		sb.size = Vector3(0.1, 0.08, length + width * 0.5)
-		s.mesh = sb
-		s.material_override = Palette.mat(Color("#7A5232"))
-		s.position = Vector3(side * width * 0.4, 0.05, 0)
-		root.add_child(s)
+	var area: PackedVector2Array = w["area"]
+	var mid := (area[0] + area[2]) * 0.5
+	var k := PropKit.new()
+	k.rough = 0.95
+	for board: Array in (_deck_boards(area) if w["deck"] else _walk_boards(area, w["along"])):
+		var pieces: Array[PackedVector2Array] = [board[0]]
+		for l in laid:
+			var left: Array[PackedVector2Array] = []
+			for piece in pieces:
+				left.append_array(Geometry2D.clip_polygons(piece, l))
+			pieces = left
+		for piece in pieces:
+			if piece.size() >= 3 and _area_of(piece) > 0.015:
+				var local := PackedVector2Array()
+				for p in piece:
+					local.append((p - mid).snapped(Vector2(0.001, 0.001)))
+				k.plate(local, PLANK, Vector3(0, DECK_TOP - PLANK * 0.5, 0), Color(str(board[1])), 0.008, 0.0, Vector3(PI * 0.5, 0, 0))
+	_edges(k, area, mid, laid)
+	var root := k.commit(self, "Boardwalk%d" % i, false, false)
+	root.position = Vector3(mid.x, 0, mid.y)
 	if animate:
 		Juice.drop_in(root, 1.2)
 		EventBus.sfx_requested.emit("thud")
 
 
-## A round plank deck (under a table): a disc with plank lines and a rim.
-func _build_deck(w: Dictionary, animate: bool) -> void:
-	var a: Vector2 = w["from"]
-	var r := float(w["width"]) * 0.5
-	var root := Node3D.new()
-	root.name = "Deck"
-	root.position = Vector3(a.x, 0, a.y)
-	add_child(root)
-	w["root"] = root
-	var n := int(r * 2.0 / 0.36)
-	for k in n:
-		var z := -r + 0.18 + k * 0.36
-		var half := sqrt(maxf(r * r - z * z, 0.01))
-		var plank := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(half * 2.0, 0.06, 0.32)
-		plank.mesh = bm
-		plank.material_override = Palette.mat([Color("#B07D4F"), Color("#9C6B42"), Color("#C08A58")][k % 3])
-		plank.position = Vector3(0, 0.135, z)
-		plank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(plank)
-	var rim := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = r - 0.08
-	tm.outer_radius = r + 0.04
-	rim.mesh = tm
-	rim.scale = Vector3(1, 0.6, 1)
-	rim.position.y = 0.1
-	rim.material_override = Palette.mat(Color("#7A5232"))
-	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(rim)
-	if animate:
-		Juice.drop_in(root, 1.2)
+static func _area_of(poly: PackedVector2Array) -> float:
+	var sum := 0.0
+	for i in poly.size():
+		sum += poly[i].cross(poly[(i + 1) % poly.size()])
+	return absf(sum) * 0.5
+
+
+## Short planks across a path, their ends a little uneven.
+static func _walk_boards(area: PackedVector2Array, along: Vector2) -> Array:
+	var out := []
+	var side := (area[0] - area[3]) * 0.5
+	var from := (area[0] + area[3]) * 0.5
+	var length := area[0].distance_to(area[1])
+	var n := maxi(1, roundi(length / 0.36))
+	var step := length / n
+	for j in n:
+		var a := from + along * (j * step + 0.012)
+		var b := from + along * ((j + 1) * step - 0.012)
+		var s0 := side * (1.0 + 0.045 * sin(j * 2.7))
+		var s1 := side * (1.0 + 0.045 * sin(j * 4.1 + 1.0))
+		out.append([PackedVector2Array([a + s0, b + s0, b - s1, a - s1]), WOOD[(j * 3) % WOOD.size()]])
+	return out
+
+
+## Long boards in staggered rows inside a darker frame.
+static func _deck_boards(area: PackedVector2Array) -> Array:
+	var out := []
+	var a := area[0]
+	var b := area[2]
+	var f := 0.2
+	for r: Rect2 in [Rect2(a.x, a.y, b.x - a.x, f), Rect2(a.x, b.y - f, b.x - a.x, f),
+			Rect2(a.x, a.y + f, f, b.y - a.y - f * 2.0), Rect2(b.x - f, a.y + f, f, b.y - a.y - f * 2.0)]:
+		out.append([_rect_poly(r.grow(-0.008)), "#A06F3F"])
+	var inner := Rect2(a + Vector2(f, f), b - a - Vector2(f, f) * 2.0)
+	var rows := roundi(inner.size.y / 0.36)
+	var h := inner.size.y / rows
+	for j in rows:
+		var cuts := [0.0, 0.34 + 0.32 * float((j * 5) % 3) * 0.5, 1.0]
+		for c in 2:
+			var x0 := inner.position.x + inner.size.x * float(cuts[c])
+			var x1 := inner.position.x + inner.size.x * float(cuts[c + 1])
+			out.append([_rect_poly(Rect2(x0, inner.position.y + j * h, x1 - x0, h).grow(-0.012)), WOOD[(j * 2 + c * 3) % WOOD.size()]])
+	return out
+
+
+static func _rect_poly(r: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+
+
+## Beams under the long edges, and mooring posts where no other walk (built
+## or still to come) crosses the edge.
+func _edges(k: PropKit, area: PackedVector2Array, mid: Vector2, laid: Array[PackedVector2Array]) -> void:
+	for e in 4:
+		var a := area[e]
+		var b := area[(e + 1) % 4]
+		var length := a.distance_to(b)
+		if length < 2.0:
+			continue
+		var dir := (b - a) / length
+		var inwards := (mid - (a + b) * 0.5).normalized()
+		var c := (a + b) * 0.5 - mid + inwards * 0.09
+		k.box(Vector3(0.1, DECK_TOP - PLANK - 0.004, length - 0.06), Vector3(c.x, (DECK_TOP - PLANK) * 0.5, c.y), Color(BEAM), 0.0, 0.0, Vector3(0, atan2(dir.x, dir.y), 0))
+		var posts := maxi(1, roundi(length / 2.5))
+		for j in posts + 1:
+			var p := a + dir * lerpf(0.1, length - 0.1, float(j) / posts) - inwards * 0.03
+			var clear := true
+			for other in _walks:
+				if other["area"] != area and not Geometry2D.offset_polygon(other["area"], 0.12).is_empty() \
+						and Geometry2D.is_point_in_polygon(p, Geometry2D.offset_polygon(other["area"], 0.12)[0]):
+					clear = false
+			if clear:
+				var at := Vector3(p.x - mid.x, 0, p.y - mid.y)
+				k.cyl(0.085, 0.075, 0.24, at + Vector3(0, 0.12, 0), Color(BEAM), 0.0, Vector3.ZERO, 0.02, 9)
+				k.torus(0.08, 0.016, at + Vector3(0, 0.17, 0), Color("#F1E2C0"))
 
 
 func _ripples(delta: float) -> void:
@@ -303,7 +359,7 @@ func _ripples(delta: float) -> void:
 	r.material_override = m
 	r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(r)
-	r.global_position = _captain.global_position + Vector3(0, 0.09, 0)
+	r.global_position = _captain.global_position + Vector3(0, HIGH_WATER + 0.03, 0)
 	r.scale = Vector3(1, 0.2, 1)
 	var tw := r.create_tween().set_parallel()
 	tw.tween_property(r, "scale", Vector3(2.6, 0.2, 2.6), 0.7)
@@ -315,7 +371,7 @@ func _ripples(delta: float) -> void:
 
 func pearl_value() -> int:
 	var prods: Array = BalanceDB.get_planet_value("products", [])
-	var base := float(prods[0].get("price", 100)) if not prods.is_empty() else 100.0
+	var base := Economy.order_value([str(prods[0]["id"])]) if not prods.is_empty() else 100.0
 	return maxi(1, roundi(base * float(cfg.get("pearl_value", 0.6))))
 
 
@@ -343,38 +399,32 @@ func _make_pearl(pos: Vector3) -> Node3D:
 	root.name = "Pearl"
 	add_child(root)
 	root.global_position = pos
-	# Open clam: two flattened halves, the top one tilted back.
-	var shell := Palette.mat(Color("#FFB4A2"))
-	for k in 2:
-		var half := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.26
-		sm.height = 0.52
-		sm.is_hemisphere = true
-		half.mesh = sm
-		half.material_override = shell
-		half.scale = Vector3(1, 0.35, 0.9)
-		if k == 0:
-			half.rotation.x = PI
-			half.position.y = 0.09
-		else:
-			half.position = Vector3(0, 0.1, -0.2)
-			half.rotation.x = -1.1
-		root.add_child(half)
-	var pearl := MeshInstance3D.new()
-	var pm := SphereMesh.new()
-	pm.radius = 0.1
-	pm.height = 0.2
-	pearl.mesh = pm
-	pearl.material_override = Palette.mat(Color("#FFFDF5"), 0.6, 0.15)
-	pearl.position = Vector3(0, 0.16, 0.02)
-	pearl.name = "Gem"
-	root.add_child(pearl)
-	for mi in root.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	PropKit.place(PropKit.cached("coral_clam", _draw_clam), root, "Clam", false)
+	var gem := PropKit.place(PropKit.cached("coral_pearl", func(k: PropKit) -> void:
+		k.rough = 0.15
+		k.ball(0.105, Vector3.ZERO, Color("#FFF9F2"), Vector3.ONE, 0.35)
+		k.ball(0.03, Vector3(-0.035, 0.05, 0.075), Color.WHITE, Vector3.ONE, 1.0), false), root, "Gem", false)
+	gem.position = Vector3(0, 0.17, 0.04)
 	root.scale = Vector3.ONE * 0.01
 	root.create_tween().tween_property(root, "scale", Vector3.ONE * 1.2, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	return root
+
+
+## An open scallop: two ridged fans joined at the back, a dark inside.
+static func _draw_clam(k: PropKit) -> void:
+	for half in 2:
+		if half == 0:
+			k.push(Vector3(0, 0.05, -0.2))
+		else:
+			k.push(Vector3(0, 0.09, -0.2), Vector3(-1.15, 0, 0))
+		var out := Color("#FF9E8C") if half == 1 else Color("#F48C7F")
+		for i in 7:
+			var a := (i - 3) * 0.3
+			var reach := 0.24 - 0.012 * absf(i - 3)
+			k.ball(0.075, Vector3(sin(a) * reach, 0.0, cos(a) * reach), out.lerp(Color("#FFE0D2"), 0.55 * float(i % 2)), Vector3(0.8, 0.45, 2.5), 0.0, Vector3(0, a, 0))
+		k.ball(0.17, Vector3(0, 0.035, 0.24), Color("#FFE9DF"), Vector3(1.15, 0.2, 1.1))
+		k.pop()
+	k.ball(0.07, Vector3(0, 0.07, -0.22), Color("#D96F63"), Vector3(1.8, 0.8, 0.8))
 
 
 func _update_pearls(delta: float) -> void:
@@ -384,7 +434,7 @@ func _update_pearls(delta: float) -> void:
 			continue
 		var gem := p.get_node_or_null("Gem") as Node3D
 		if gem:
-			gem.position.y = 0.16 + sin(_spin_t * 3.0 + p.position.x) * 0.03
+			gem.position.y = 0.17 + sin(_spin_t * 3.0 + p.position.x) * 0.02
 		if _captain and is_instance_valid(_captain) and p.global_position.distance_to(_captain.global_position) < 0.9:
 			collect(p)
 

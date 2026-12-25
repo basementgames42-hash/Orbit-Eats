@@ -1,6 +1,8 @@
 {
   "planet_id": "lava",
   "display_name": "Magma Market",
+  "sign_color": "#FF7A3D",
+  "stall_style": "rock",
   "next_planet_name": "Coral Cove",
   "next_planet": "coral",
   "complete_goal": "HQ ONLINE! NEXT STOP: CORAL COVE",
@@ -92,6 +94,7 @@
     { "id": "cash_vacuum", "name": "Cash Vacuum", "cost": 60000, "after": "waiter_bot", "toast": "Cash Vacuum on! Cash is collected for you every few seconds." },
     { "id": "cook_bot", "name": "Cook-bot", "cost": 32000, "after": "waiter_bot", "toast": "Cook-bot hired!" }
   ],
+  "finale_name": "the HQ Beacon",
   "unlock_order": [
     { "id": "lava_grill", "name": "Lava Grill", "cost": 0, "grants": ["lava_grill", "counter"] },
     { "id": "press", "name": "Obsidian Press", "cost": 10000 },

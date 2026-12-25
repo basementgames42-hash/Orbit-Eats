@@ -159,7 +159,7 @@ func _physics_process(delta: float) -> void:
 	# Over open sky (Nimbus), robots lift up and fly across the gap.
 	var over_gap := fly_direct or (_deck != null and _deck.is_over_gap(global_position))
 	_hover = move_toward(_hover, 0.7 if over_gap else 0.0, delta * 2.5)
-	model.position.y = 0.08 + sin(_time * 3.0) * 0.04 + _hover
+	model.position.y = 0.08 + sin(_time * 3.0) * 0.04 + _hover + TwistManager.floor_height(global_position)
 	model.rotation.x = -clampf(spd / maxf(speed, 0.1), 0.0, 1.0) * 0.15
 	if carry:
 		carry.sway = clampf(spd / maxf(speed, 0.1), 0.0, 1.0)

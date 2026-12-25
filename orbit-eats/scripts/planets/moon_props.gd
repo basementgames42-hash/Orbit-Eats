@@ -1,30 +1,125 @@
 class_name MoonProps
 extends Node3D
-## Little lunar details outside the Moon diner, built in code: a satellite
-## dish and a planted Orbit Eats flag behind the back wall, a parked moon
-## rover, a few rocks, and blinking landing lights along the walk up to the
-## airlock. No colliders: it's all scenery.
+## Lunar scenery outside the Moon diner, built in code: two moon huts, a
+## lander, a turning radio dish and the waving Orbit Eats flag behind the
+## back wall, a parked moon rover, boulders, and landing lights that chase
+## along the walk up to the door. No colliders: it's all scenery.
 
-var _blinkers: Array[MeshInstance3D] = []
+## The flag: diner red with a cream stripe and a gold planet, rippling.
+const FLAG_SHADER := """
+shader_type spatial;
+render_mode cull_disabled, shadows_disabled;
+uniform float wind = 1.0;
+varying float shade;
+void vertex() {
+	float t = mod(TIME, 628.3185) * wind;
+	float w = sin(UV.x * 7.0 - t * 4.0) * 0.09 * UV.x;
+	VERTEX.z += w;
+	VERTEX.y += sin(UV.x * 4.0 - t * 2.0) * 0.03 * UV.x;
+	shade = cos(UV.x * 7.0 - t * 4.0) * UV.x;
+}
+void fragment() {
+	vec2 p = (UV - 0.5) * vec2(1.6, 1.0);
+	vec3 col = vec3(0.91, 0.28, 0.33);
+	col = mix(col, vec3(1.0, 0.96, 0.88), smoothstep(0.13, 0.115, abs(p.y)));
+	float d = length(p);
+	col = mix(col, vec3(0.91, 0.28, 0.33), smoothstep(0.3, 0.285, d));
+	col = mix(col, vec3(1.0, 0.82, 0.36), smoothstep(0.215, 0.2, d));
+	vec2 q = vec2(p.x * 0.94 + p.y * 0.34, p.y * 0.94 - p.x * 0.34);
+	float ring = abs(length(q * vec2(1.0, 3.6)) - 0.3);
+	col = mix(col, vec3(1.0, 0.96, 0.88), smoothstep(0.055, 0.035, ring) * step(q.y, 0.06));
+	ALBEDO = col * (0.92 + 0.14 * shade);
+	EMISSION = col * 0.15;
+	ROUGHNESS = 0.9;
+}
+"""
+
+const ROCK := Color("#9AA1B8")
+
+var _lights: Array[MeshInstance3D] = []
 var _dish: Node3D
 var _t: float = 0.0
 var _calm: bool = false
+var _step: int = -1
 
 
 func _ready() -> void:
 	_calm = bool(GameState.get_setting("reduce_motion", false))
-	_build_dish(Vector3(6.2, 0, -9.2))
-	_build_flag(Vector3(-4.6, 0, -8.6))
-	_build_rover(Vector3(-10.6, 0, 3.6))
-	for p in [Vector3(9.8, 0, 4.8), Vector3(-9.4, 0, -7.0), Vector3(2.6, 0, -8.4), Vector3(10.6, 0, -5.4)]:
-		_rock(p)
+	var k := PropKit.new()
+	k.rough = 0.55
+	SceneProps.moon_hut(k, Vector3(-9.6, -0.05, -10.6), 1.5, 0.35, Color("#EEF1F8"), Color("#E84855"), Color("#FFE29A"))
+	SceneProps.moon_hut(k, Vector3(-6.6, -0.05, -12.2), 1.15, 0.1, Color("#EEF1F8"), Color("#4E8FD0"), Color("#FFE29A"))
+	SceneProps.dish_mast(k, Vector3(6.6, -0.05, -9.4), 0.95, Color("#AEB7CB"), Color("#E84855"))
+	SceneProps.lander(k, Vector3(10.6, -0.05, -10.8), 1.25, -0.35)
+	_flag_pole(k, Vector3(-3.7, -0.05, -8.3))
+	k.commit(self, "Base", true, true)
+	var rocks := PropKit.new()
+	rocks.rough = 0.95
+	_boulders(rocks)
+	rocks.commit(self, "Rocks", true, true)
+	var bowl := PropKit.new()
+	bowl.rough = 0.5
+	SceneProps.dish_bowl(bowl, Vector3.ZERO, 0.0, 0.95, Color("#F2F4FA"), Color("#E84855"), Color("#FF6B8A"))
+	_dish = bowl.commit(self, "DishBowl", false, false)
+	_dish.position = Vector3(6.6, -0.05, -9.4)
+	_flag(Vector3(-3.7, -0.05, -8.3))
+	var buggy := PropKit.new()
+	buggy.rough = 0.5
+	SceneProps.rover(buggy)
+	var rover := buggy.commit(self, "Rover", true, true)
+	rover.position = Vector3(-10.4, -0.05, 3.2)
+	rover.rotation.y = 0.5
+	_landing_lights()
+
+
+## The lights along the path, running towards the door.
+func _landing_lights() -> void:
+	var feet := PropKit.new()
 	for i in 4:
-		var z := 7.4 + i * 1.1
-		for x in [-1.7, 1.7]:
-			_blinkers.append(_add(_sphere(0.09), Color("#FFC93C"), Vector3(x, 0.12, z), 2.5))
-			_add(_cyl(0.13, 0.08), Color("#3A3F58"), Vector3(x, 0.04, z))
-	for mi in find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for x in [-1.75, 1.75]:
+			var at := Vector3(x, -0.05, 7.5 + i * 1.15)
+			feet.lathe(PackedVector2Array([Vector2.ZERO, Vector2(0.2, 0), Vector2(0.17, 0.08), Vector2(0.11, 0.12), Vector2(0, 0.12)]), at, Color("#4A5070"))
+			var bulb := PropKit.place(PropKit.cached("landing_light", func(k: PropKit) -> void:
+				k.ball(0.1, Vector3.ZERO, Color("#FFD15C"), Vector3(1, 0.9, 1), 0.35)), self, "Light", false)
+			bulb.position = at + Vector3(0, 0.15, 0)
+			_lights.append(bulb)
+	feet.commit(self, "LightFeet", false, true)
+
+
+func _flag_pole(k: PropKit, at: Vector3) -> void:
+	k.lathe(PackedVector2Array([Vector2.ZERO, Vector2(0.34, 0), Vector2(0.28, 0.1), Vector2(0.1, 0.16), Vector2(0, 0.16)]), at, Color("#AEB7CB"))
+	k.tube(PackedVector3Array([at + Vector3(0, 0.1, 0), at + Vector3(0, 3.25, 0)]), 0.045, Color("#F2F4FA"), 0.0, -1.0, true)
+	k.ball(0.1, at + Vector3(0, 3.3, 0), Color("#FFD15C"))
+	for i in 3:
+		k.rock(0.14, at + Vector3(cos(i * 2.1) * 0.36, 0.02, sin(i * 2.1) * 0.36), ROCK, Vector3(1.2, 0.8, 1), i, i)
+
+
+func _flag(at: Vector3) -> void:
+	var cloth := MeshInstance3D.new()
+	cloth.name = "Flag"
+	var qm := QuadMesh.new()
+	qm.size = Vector2(1.6, 1.0)
+	qm.center_offset = Vector3(0.8, 0, 0)
+	qm.subdivide_width = 14
+	qm.subdivide_depth = 2
+	cloth.mesh = qm
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = FLAG_SHADER
+	m.set_shader_parameter("wind", 0.25 if _calm else 1.0)
+	cloth.material_override = m
+	cloth.position = at + Vector3(0.04, 2.65, 0)
+	cloth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(cloth)
+
+
+func _boulders(k: PropKit) -> void:
+	var spots: Array[Vector3] = [Vector3(9.9, 0, 5.0), Vector3(-9.5, 0, -6.6), Vector3(2.2, 0, -8.6), Vector3(10.9, 0, -4.6), Vector3(-11.8, 0, 7.2), Vector3(6.2, 0, 9.4), Vector3(-5.4, 0, 10.2), Vector3(12.4, 0, 0.6)]
+	for i in spots.size():
+		var at := spots[i] + Vector3(0, -0.02, 0)
+		k.rock(0.42 + 0.12 * (i % 3), at, ROCK.darkened(0.05 * (i % 3)), Vector3(1.25, 0.8, 1), i, i * 1.3)
+		k.rock(0.2, at + Vector3(0.6, -0.02, 0.22), ROCK.lightened(0.06), Vector3(1.1, 0.8, 1), i + 1, i)
+		k.rock(0.13, at + Vector3(-0.5, -0.02, 0.35), ROCK.darkened(0.1), Vector3(1.1, 0.8, 1), i + 2, i)
 
 
 func _process(delta: float) -> void:
@@ -32,87 +127,10 @@ func _process(delta: float) -> void:
 	if _dish and not _calm:
 		_dish.rotation.y = sin(_t * 0.4) * 0.6
 	# The landing lights chase toward the door.
-	for i in _blinkers.size():
-		var step := int(_t * 3.0) % 4
+	var step := -2 if _calm else int(_t * 3.0) % 4
+	if step == _step:
+		return
+	_step = step
+	for i in _lights.size():
 		var lit := _calm or (3 - i / 2) == step
-		_blinkers[i].material_override = Palette.mat(Color("#FFE38A") if lit else Color("#8A6A1F"), 3.0 if lit else 0.3)
-
-
-func _add(mesh: Mesh, color: Color, pos: Vector3, emission: float = 0.0, parent: Node3D = null) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = Palette.mat(color, emission)
-	mi.position = pos
-	(parent if parent else self).add_child(mi)
-	return mi
-
-
-func _box(size: Vector3) -> BoxMesh:
-	var b := BoxMesh.new()
-	b.size = size
-	return b
-
-
-func _cyl(r: float, h: float, top: float = -1.0, seg: int = 14) -> CylinderMesh:
-	var c := CylinderMesh.new()
-	c.bottom_radius = r
-	c.top_radius = r if top < 0.0 else top
-	c.height = h
-	c.radial_segments = seg
-	c.rings = 1
-	return c
-
-
-func _sphere(r: float) -> SphereMesh:
-	var s := SphereMesh.new()
-	s.radius = r
-	s.height = r * 2.0
-	s.radial_segments = 12
-	s.rings = 6
-	return s
-
-
-func _build_dish(at: Vector3) -> void:
-	var base := Node3D.new()
-	base.position = at
-	add_child(base)
-	_add(_cyl(0.5, 0.3, 0.4), Color("#B8C4CC"), Vector3(0, 0.15, 0), 0.0, base)
-	_add(_cyl(0.1, 1.6), Color("#8A93A6"), Vector3(0, 1.0, 0), 0.0, base)
-	_dish = Node3D.new()
-	_dish.position.y = 1.85
-	base.add_child(_dish)
-	var bowl := _add(_cyl(1.1, 0.35, 0.25, 20), Color("#E9ECF5"), Vector3(0, 0, 0.1), 0.0, _dish)
-	bowl.rotation.x = deg_to_rad(-60)
-	var arm := _add(_cyl(0.04, 0.9), Color("#8A93A6"), Vector3(0, 0.25, 0.45), 0.0, _dish)
-	arm.rotation.x = deg_to_rad(-60)
-	_add(_sphere(0.1), Color("#FF5D8F"), Vector3(0, 0.62, 0.72), 3.0, _dish)
-
-
-func _build_flag(at: Vector3) -> void:
-	_add(_cyl(0.04, 2.6), Color("#E9ECF5"), at + Vector3(0, 1.3, 0))
-	_add(_box(Vector3(1.2, 0.72, 0.03)), Palette.DINER_RED, at + Vector3(0.62, 2.18, 0))
-	_add(_box(Vector3(1.2, 0.14, 0.035)), Palette.CREAM, at + Vector3(0.62, 2.18, 0))
-	_add(_sphere(0.14), Palette.COIN_GOLD, at + Vector3(0.62, 2.18, 0.03), 0.6)
-	_add(_cyl(0.3, 0.1, 0.2), Color("#7A8396"), at + Vector3(0, 0.05, 0))
-
-
-func _build_rover(at: Vector3) -> void:
-	var r := Node3D.new()
-	r.position = at
-	r.rotation.y = deg_to_rad(25)
-	add_child(r)
-	_add(_box(Vector3(1.6, 0.35, 1.0)), Color("#E9ECF5"), Vector3(0, 0.6, 0), 0.0, r)
-	_add(_box(Vector3(0.7, 0.4, 0.8)), Palette.DINER_RED, Vector3(-0.3, 0.95, 0), 0.0, r)
-	_add(_box(Vector3(0.36, 0.3, 0.7)), Color("#8ECAE6"), Vector3(0.15, 0.98, 0), 0.6, r)
-	for x in [-0.6, 0.6]:
-		for z in [-0.55, 0.55]:
-			var wheel := _add(_cyl(0.3, 0.2, -1.0, 12), Color("#2B2D42"), Vector3(x, 0.3, z), 0.0, r)
-			wheel.rotation.x = PI * 0.5
-	_add(_cyl(0.03, 0.8), Color("#8A93A6"), Vector3(0.6, 1.1, 0.3), 0.0, r)
-	_add(_sphere(0.08), Color("#2EC4B6"), Vector3(0.6, 1.52, 0.3), 2.5, r)
-
-
-func _rock(at: Vector3) -> void:
-	var s := _sphere(0.5)
-	var rock := _add(s, Color("#7A8396"), at + Vector3(0, 0.15, 0))
-	rock.scale = Vector3(1.2, 0.6, 0.9)
+		_lights[i].scale = Vector3.ONE * (1.5 if lit else 0.9)

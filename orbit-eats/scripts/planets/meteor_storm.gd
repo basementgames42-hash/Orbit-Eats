@@ -15,7 +15,7 @@ extends Node3D
 var cfg: Dictionary = {}
 var _t_next: float = 0.0
 var _captain: Captain
-var _incoming: Array[Dictionary] = []  # {pos, t, warn, ring, rock}
+var _incoming: Array[Dictionary] = []  # {pos, t, warn, ring, fill, rock}
 var _dust: Array[Node3D] = []
 var stunned_left: float = 0.0
 var _domes: Dictionary = {}            # unlock -> Node3D
@@ -81,40 +81,50 @@ func _refresh(animate: bool) -> void:
 			Juice.drop_in(dome, 0.8)
 
 
+const DOME_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_back;
+varying vec3 local;
+void vertex() { local = VERTEX; }
+void fragment() {
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+	float t = mod(TIME, 628.3185);
+	// Thin lines of latitude and longitude, and a band that climbs slowly.
+	float lon = atan(local.z, local.x) * 12.0 / 6.283185;
+	float lines = smoothstep(0.045, 0.0, abs(fract(lon) - 0.5) * (1.0 - local.y)) + smoothstep(0.02, 0.0, abs(fract(local.y * 4.0) - 0.5) * 0.25);
+	float band = smoothstep(0.12, 0.0, abs(local.y - fract(t * 0.12)));
+	vec3 tint = mix(vec3(0.35, 0.55, 1.0), vec3(0.75, 0.5, 1.0), local.y);
+	ALBEDO = tint * (0.035 + rim * 0.55 + min(lines, 1.0) * 0.1 + band * 0.12);
+}
+"""
+static var _dome_shader: Shader
+
+
 ## A see-through force-field dome (a squashed half sphere) with emitters.
 func _make_dome(size: Vector2) -> Node3D:
 	var root := Node3D.new()
 	root.name = "ShieldDome"
+	if _dome_shader == null:
+		_dome_shader = Shader.new()
+		_dome_shader.code = DOME_SHADER
 	var mi := MeshInstance3D.new()
+	mi.name = "Field"
 	var sm := SphereMesh.new()
 	sm.radius = 1.0
-	sm.height = 2.0
+	sm.height = 1.0
 	sm.is_hemisphere = true
+	sm.radial_segments = 48
+	sm.rings = 14
 	mi.mesh = sm
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.55, 0.75, 1.0, 0.1)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.emission_enabled = true
-	m.emission = Color("#7EC8FF")
-	m.emission_energy_multiplier = 0.5
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var m := ShaderMaterial.new()
+	m.shader = _dome_shader
 	mi.material_override = m
 	mi.scale = Vector3(size.x * 0.55, 3.2, size.y * 0.55)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			var e := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = 0.06
-			cm.bottom_radius = 0.14
-			cm.height = 0.4
-			e.mesh = cm
-			e.material_override = Palette.mat(Color("#7EC8FF"), 2.0)
-			e.position = Vector3(sx * size.x * 0.45, 0.2, sz * size.y * 0.45)
-			e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			root.add_child(e)
+			PropKit.place(TwistProps.shield_post(), root, "Post").position = Vector3(sx * size.x * 0.45, 0, sz * size.y * 0.45)
 	return root
 
 
@@ -130,11 +140,12 @@ func _process(delta: float) -> void:
 		var m := _incoming[i]
 		m["t"] = float(m["t"]) + delta
 		var f := clampf(float(m["t"]) / float(m["warn"]), 0.0, 1.0)
-		var ring: Node3D = m["ring"]
-		ring.scale = Vector3.ONE * (0.4 + 0.6 * f)
+		# The ring shows how far the hit reaches; the red inside fills up as it falls.
+		(m["fill"] as Node3D).scale = Vector3(maxf(0.01, f), 1, maxf(0.01, f))
 		var rock: Node3D = m["rock"]
 		var pos: Vector3 = m["pos"]
 		rock.global_position = pos + Vector3(-4.0, 14.0, -3.0) * (1.0 - f) + Vector3(0, 0.3, 0)
+		rock.get_child(0).rotation += Vector3(3.0, 2.0, 0.0) * delta
 		if f >= 1.0:
 			_impact(m)
 			_incoming.remove_at(i)
@@ -143,6 +154,7 @@ func _process(delta: float) -> void:
 		for i in range(_dust.size() - 1, -1, -1):
 			var d := _dust[i]
 			d.rotation.y += delta * 1.5
+			(d.get_child(0) as Node3D).position.y = 0.32 + sin(float(d.get_meta("age", 0.0)) * 3.0) * 0.06
 			var age := float(d.get_meta("age", 0.0)) + delta
 			d.set_meta("age", age)
 			if age > float(cfg.get("dust_life", 14.0)):
@@ -180,7 +192,17 @@ func drop_meteor(p: Vector3) -> void:
 	var rock := _make_rock()
 	add_child(rock)
 	rock.global_position = p + Vector3(-4, 14, -3)
-	_incoming.append({"pos": p, "t": 0.0, "warn": warn_time(), "ring": ring, "rock": rock})
+	_incoming.append({"pos": p, "t": 0.0, "warn": warn_time(), "ring": ring, "fill": ring.get_node("Fill"), "rock": rock})
+
+
+## The nearest spot to `pos` people can walk to, so stardust never lands
+## inside a stall, the counter or a table.
+func _reachable(pos: Vector3) -> Vector3:
+	var map := get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) == 0:
+		return pos
+	var p := NavigationServer3D.map_get_closest_point(map, pos)
+	return Vector3(p.x, pos.y, p.z)
 
 
 func _impact(m: Dictionary) -> void:
@@ -190,13 +212,14 @@ func _impact(m: Dictionary) -> void:
 	EventBus.camera_shake.emit(0.15)
 	EventBus.sfx_requested.emit("thud")
 	_burst(pos)
+	Juice.ring_wave(self, pos + Vector3.UP * 0.07, 1.9, Color("#FFB36B"), 0.5)
 	var r := float(cfg.get("radius", 1.1))
 	if _captain and is_instance_valid(_captain) and not _captain.jumping \
 			and Vector2(_captain.global_position.x - pos.x, _captain.global_position.z - pos.z).length() <= r:
 		hit_captain()
 	var dust := _make_dust()
 	add_child(dust)
-	dust.global_position = pos + Vector3(0, 0.25, 0)
+	dust.global_position = _reachable(pos)
 	_dust.append(dust)
 
 
@@ -217,95 +240,76 @@ func collect(d: Node3D) -> void:
 	var price := float((products[0] as Dictionary).get("price", 10)) if not products.is_empty() else 10.0
 	var value := maxi(1, roundi(price * float(cfg.get("dust_value", 0.5)) * GameState.product_price_multiplier(str((products[0] as Dictionary).get("id", ""))) if not products.is_empty() else price))
 	GameState.add_credits(value)
-	FloatingText.spawn(get_parent(), d.global_position + Vector3.UP * 1.2, "+₡%d" % value, Color("#FF8FC0"), 64)
+	FloatingText.spawn(get_parent(), d.global_position + Vector3.UP * 1.2, "+" + MenuPanel.money(value), Color("#FF8FC0"), 64)
 	EventBus.sfx_requested.emit("coin")
 	TwistManager.register_success("meteors")
 	d.queue_free()
 
 
+## A red target: the edge shows how far the hit reaches, "Fill" grows to it.
 func _make_ring() -> Node3D:
 	var root := Node3D.new()
-	var mi := MeshInstance3D.new()
-	var tm := TorusMesh.new()
+	root.name = "Target"
 	var r := float(cfg.get("radius", 1.1))
-	tm.inner_radius = r - 0.08
-	tm.outer_radius = r
-	mi.mesh = tm
-	mi.material_override = Palette.mat(Color("#FF3B3B"), 2.5)
-	mi.scale = Vector3(1, 0.15, 1)
-	root.add_child(mi)
+	PropKit.place(TwistProps.target(r), root, "Edge", false)
 	var disc := MeshInstance3D.new()
+	disc.name = "Fill"
 	var cm := CylinderMesh.new()
 	cm.top_radius = r
 	cm.bottom_radius = r
 	cm.height = 0.01
 	disc.mesh = cm
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1, 0.2, 0.2, 0.25)
+	m.albedo_color = Color(1, 0.2, 0.25, 0.38)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	disc.material_override = m
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(disc)
-	for c in root.get_children():
-		(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return root
 
 
 func _make_rock() -> Node3D:
 	var root := Node3D.new()
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.35
-	sm.height = 0.6
-	sm.radial_segments = 7
-	sm.rings = 4
-	mi.mesh = sm
-	mi.material_override = Palette.mat(Color("#FF7B00"), 3.0)
-	root.add_child(mi)
+	root.name = "Meteor"
+	PropKit.place(TwistProps.meteor(), root, "Rock", false)
+	root.add_child(PropKit.halo(1.9, Color(1.0, 0.55, 0.15, 0.6)))
 	var trail := CPUParticles3D.new()
-	trail.amount = 20
-	trail.lifetime = 0.5
+	trail.amount = 18
+	trail.lifetime = 0.45
 	trail.local_coords = false
 	trail.gravity = Vector3.ZERO
-	trail.initial_velocity_min = 0.0
 	trail.initial_velocity_max = 0.2
-	var tm := SphereMesh.new()
-	tm.radius = 0.15
-	tm.height = 0.3
-	tm.material = Palette.mat(Color("#FFD166"), 2.5)
-	trail.mesh = tm
+	trail.mesh = PropKit.dot(0.85, true)
 	var curve := Curve.new()
 	curve.add_point(Vector2(0, 1))
 	curve.add_point(Vector2(1, 0))
 	trail.scale_amount_curve = curve
+	var hot := Gradient.new()
+	hot.colors = PackedColorArray([Color("#FFF0B0"), Color("#FF9A2E"), Color(0.9, 0.2, 0.3, 0.0)])
+	hot.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
+	trail.color_ramp = hot
+	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(trail)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return root
 
 
+## A spinning star of dust worth credits.
 func _make_dust() -> Node3D:
 	var root := Node3D.new()
 	root.name = "Stardust"
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.2
-	sm.height = 0.32
-	sm.radial_segments = 6
-	sm.rings = 3
-	mi.mesh = sm
-	mi.material_override = Palette.mat(Color("#FF8FC0"), 2.2, 0.2)
-	root.add_child(mi)
-	var l := OmniLight3D.new()
-	l.light_color = Color("#FF8FC0")
-	l.light_energy = 0.6
-	l.omni_range = 1.8
-	root.add_child(l)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var star := PropKit.place(TwistProps.stardust(), root, "Star", false)
+	star.position.y = 0.32
+	star.rotation.x = -0.35
+	var halo := PropKit.halo(1.5, Color(1.0, 0.5, 0.78, 0.5))
+	halo.position.y = 0.32
+	root.add_child(halo)
 	return root
 
 
 func _burst(pos: Vector3) -> void:
 	var p := CPUParticles3D.new()
+	p.emitting = false
 	p.one_shot = true
 	p.explosiveness = 0.95
 	p.amount = 24
@@ -315,11 +319,13 @@ func _burst(pos: Vector3) -> void:
 	p.initial_velocity_min = 2.0
 	p.initial_velocity_max = 4.0
 	p.gravity = Vector3(0, -9, 0)
-	var sm := SphereMesh.new()
-	sm.radius = 0.06
-	sm.height = 0.12
-	sm.material = Palette.mat(Color("#FFB703"), 2.5)
-	p.mesh = sm
+	p.mesh = PropKit.puff(0.3)
+	p.scale_amount_min = 0.35
+	p.scale_amount_curve = Juice.puff_curve()
+	var hot := Gradient.new()
+	hot.colors = PackedColorArray([Color("#FFE27A"), Color("#FF9A3C"), Color("#B79AD6")])
+	hot.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+	p.color_ramp = hot
 	add_child(p)
 	p.global_position = pos + Vector3.UP * 0.2
 	p.emitting = true

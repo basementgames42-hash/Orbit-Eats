@@ -245,17 +245,7 @@ surface_material_override/0 = SubResource("mat_teal")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, -4.4)
 script = ExtResource("10")
 
-[node name="Pad" type="Node3D" parent="RocketPad" unique_id=1168750667]
-script = ExtResource("14")
-asset = "launch_pad"
-
 [node name="Body" type="Node3D" parent="RocketPad" unique_id=419934130]
-
-[node name="Model" type="Node3D" parent="RocketPad/Body" unique_id=291683722]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
-script = ExtResource("14")
-asset = "rocket"
-face_forward = false
 
 [node name="Stations" type="Node3D" parent="." unique_id=1219582473 groups=["navmesh_source"]]
 

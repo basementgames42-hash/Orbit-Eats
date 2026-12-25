@@ -6,12 +6,12 @@ extends TwistModule
 var _was_in: bool = false
 
 
-func modify_velocity(captain: Captain, _desired: Vector3, current: Vector3, _delta: float) -> Vector3:
+func push_velocity(captain: Captain) -> Vector3:
 	var storm := captain.get_tree().get_first_node_in_group("sandstorm") as Sandstorm
 	if storm == null or not storm.is_storming():
 		_was_in = false
-		return current
+		return Vector3.ZERO
 	if not _was_in:
 		_was_in = true
 		TwistFx.first_contact(id, cfg, captain)
-	return current + storm.push_velocity()
+	return storm.push_velocity()

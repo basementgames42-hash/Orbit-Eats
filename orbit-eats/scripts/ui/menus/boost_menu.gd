@@ -65,8 +65,9 @@ func _build() -> void:
 	for i in opts.size():
 		var opt: Dictionary = opts[i]
 		var gems := int(opt["gems"])
-		_add_option("+%s" % HUD.format_duration(int(opt["seconds"])), "", "%d Gems" % gems, "Gems%d" % i,
+		_add_option("+%s" % HUD.format_duration(int(opt["seconds"])), "", "", "Gems%d" % i,
 			not full and GameState.gems >= gems, _buy_gems.bind(i))
+		price_in_gems(content.find_child("Gems%d" % i, true, false) as Button, gems)
 	if full:
 		content.add_child(make_label("Your boost is full. Come back when it has run down a little.", &"MutedLabel", true))
 

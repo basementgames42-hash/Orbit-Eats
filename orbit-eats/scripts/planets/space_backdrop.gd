@@ -6,7 +6,7 @@ extends Node3D
 ## planet on the left, a little smaller. The camera looks down at 45°, so
 ## all of this sits below the horizon line, past the island's rim.
 ## Used by every planet; Nimbus Station turns the star dome off (it has its
-## own cloud sky) and only shows the two planets.
+## own cloud sky) and only shows the two planets, hanging over the clouds.
 
 const STARS_SHADER := """
 shader_type spatial;
@@ -33,16 +33,19 @@ float stars(vec3 d, float scale, float density) {
 	if (h > density) { return 0.0; }
 	vec3 centre = cell + 0.5 + (vec3(hash(cell + 1.3), hash(cell + 2.7), hash(cell + 4.1)) - 0.5) * 0.6;
 	float dist = length(p - centre);
-	float tw = 0.65 + 0.35 * sin(TIME * (1.5 + h * 6.0) * twinkle + h * 40.0);
+	float tw = 0.65 + 0.35 * sin(mod(TIME, 628.3185) * (1.5 + h * 6.0) * twinkle + h * 40.0);
 	return smoothstep(0.22, 0.0, dist) * tw;
 }
 void vertex() { dir = normalize(VERTEX); }
 void fragment() {
 	vec3 d = normalize(dir);
 	vec3 col = mix(top.rgb, low.rgb, smoothstep(0.2, -0.6, d.y));
-	float n = noise(d * 3.0 + vec3(0.0, 0.0, TIME * 0.003)) * 0.6 + noise(d * 7.0) * 0.4;
-	float band = smoothstep(0.45, 0.85, n) * smoothstep(0.7, 0.0, abs(d.x + d.y * 0.5 - 0.1));
-	col += mix(nebula_a.rgb, nebula_b.rgb, noise(d * 2.0 + 3.0)) * band * 0.35;
+	// Bent out of shape first, or the wisps show the noise's square grid.
+	float drift = sin(mod(TIME, 628.3185) * 0.05) * 0.08;
+	vec3 q = d + 0.17 * sin(d.yzx * 6.1 + vec3(0.4, 2.1, 4.4) + drift) + 0.07 * sin(d.zxy * 15.0 + vec3(1.0, 3.2, 5.1) - drift);
+	float n = noise(q * 3.0) * 0.55 + noise(q * 7.3) * 0.3 + noise(q * 15.0) * 0.15;
+	float band = smoothstep(0.42, 0.85, n) * smoothstep(0.75, 0.0, abs(q.x + q.y * 0.5 - 0.1));
+	col += mix(nebula_a.rgb, nebula_b.rgb, noise(q * 2.0 + 3.0)) * band * 0.35;
 	col += vec3(stars(d, 60.0, 0.10)) * 0.8;
 	col += vec3(0.9, 0.95, 1.0) * stars(d, 28.0, 0.06) * 1.2;
 	col += vec3(1.0, 0.9, 0.75) * stars(d, 12.0, 0.04) * 1.6;
@@ -55,6 +58,7 @@ void fragment() {
 ## 3 gas giant (bands), 4 lava world (glowing cracks).
 const PLANET_SHADER := """
 shader_type spatial;
+render_mode unshaded, shadows_disabled, fog_disabled;  // lit below, the same on every planet
 uniform int mode = 0;
 uniform vec4 col_a : source_color = vec4(0.18, 0.42, 0.66, 1.0);
 uniform vec4 col_b : source_color = vec4(0.36, 0.62, 0.36, 1.0);
@@ -68,7 +72,16 @@ float noise(vec3 p) {
 	return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), u.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), u.x), u.y),
 		mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), u.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), u.x), u.y), u.z);
 }
-void vertex() { local_pos = normalize(VERTEX); }
+void vertex() {
+	local_pos = normalize(VERTEX);
+	// Drawn as if straight ahead wherever it is on screen: the camera's
+	// perspective would stretch a ball near the edges into an egg.
+	vec3 centre = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	vec3 off = (MODELVIEW_MATRIX * vec4(VERTEX, 0.0)).xyz;
+	POSITION = PROJECTION_MATRIX * vec4(centre.xy + off.xy, centre.z, 1.0);
+	vec4 near_far = PROJECTION_MATRIX * vec4(centre + off, 1.0);
+	POSITION.z = near_far.z / near_far.w * POSITION.w;
+}
 void fragment() {
 	vec3 p = local_pos;
 	float n = noise(p * 2.2) * 0.6 + noise(p * 5.0) * 0.4;
@@ -85,7 +98,7 @@ void fragment() {
 	} else if (mode == 2) {
 		float streak = sin(p.y * 14.0 + n * 6.0) * 0.5 + 0.5;
 		col = mix(col_a.rgb, col_b.rgb, smoothstep(0.3, 0.9, streak) * 0.6 + n * 0.25);
-		col = mix(col, col_c.rgb, smoothstep(0.7, 0.9, abs(p.y)));
+		col = mix(col, col_c.rgb, smoothstep(0.88, 0.97, abs(p.y)));
 	} else if (mode == 3) {
 		float s = sin(p.y * 18.0 + sin(atan(p.x, p.z) * 3.0 + TIME * 0.05) * 0.4);
 		col = mix(col_a.rgb, col_b.rgb, smoothstep(-0.3, 0.3, s));
@@ -93,12 +106,11 @@ void fragment() {
 	} else {
 		float cracks = smoothstep(0.47, 0.5, n) * (1.0 - smoothstep(0.5, 0.53, n));
 		col = col_a.rgb * (0.8 + n * 0.4);
-		glow = col_b.rgb * cracks * (1.6 + 0.4 * sin(TIME * 2.0));
+		glow = col_b.rgb * cracks * (0.95 + 0.2 * sin(TIME * 2.0));
 	}
-	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
-	ALBEDO = col;
-	ROUGHNESS = 0.9;
-	EMISSION = col * 0.18 + glow + rim.rgb * fres * 0.8;
+	float sun = smoothstep(-0.25, 0.9, dot(NORMAL, normalize(vec3(-0.5, 0.6, 0.62))));
+	float fres = pow(1.0 - clamp(NORMAL.z, 0.0, 1.0), 2.5);
+	ALBEDO = col * mix(vec3(0.36, 0.34, 0.5), vec3(0.96), sun) + glow + rim.rgb * fres * (0.2 + 0.45 * sun);
 }
 """
 
@@ -156,7 +168,8 @@ func _ready() -> void:
 	previous_planet = ids[i - 1] if i > 0 else "earth"
 	next_planet = ids[i + 1] if i >= 0 and i + 1 < ids.size() else ""
 	if show_stars:
-		_build_dome(here)
+		_dome = star_dome(here)
+		add_child(_dome)
 	_previous = _build_planet("PreviousPlanet", previous_planet, previous_radius, previous_position, 18.0)
 	if not next_planet.is_empty():
 		_next = _build_planet("NextPlanet", next_planet, next_radius, next_position, -12.0)
@@ -164,7 +177,7 @@ func _ready() -> void:
 		_build_shooting_star()
 
 
-func _shader_mat(code: String) -> ShaderMaterial:
+static func _shader_mat(code: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	var sh := Shader.new()
 	sh.code = code
@@ -172,15 +185,21 @@ func _shader_mat(code: String) -> ShaderMaterial:
 	return m
 
 
-func _build_dome(here: String) -> void:
-	_dome = MeshInstance3D.new()
-	_dome.name = "StarDome"
+## How `planet` looks from space: {mode, a, b, c, rim}.
+static func style_of(planet: String) -> Dictionary:
+	return PLANET_STYLES.get(planet, BalanceDB.planet_config(planet).get("look", {}).get("planet", PLANET_STYLES["moon"]))
+
+
+## The starry sky seen from `here` (also the travel screen's).
+static func star_dome(here: String) -> MeshInstance3D:
+	var dome := MeshInstance3D.new()
+	dome.name = "StarDome"
 	var s := SphereMesh.new()
 	s.radius = DOME_RADIUS
 	s.height = DOME_RADIUS * 2.0
 	s.radial_segments = 48
 	s.rings = 24
-	_dome.mesh = s
+	dome.mesh = s
 	var mat := _shader_mat(STARS_SHADER)
 	var sky: Array = SKY_STYLES.get(here, BalanceDB.planet_config(here).get("look", {}).get("sky", SKY_STYLES["moon"]))
 	mat.set_shader_parameter("top", Color(sky[0]))
@@ -188,16 +207,15 @@ func _build_dome(here: String) -> void:
 	mat.set_shader_parameter("nebula_a", Color(sky[2]))
 	mat.set_shader_parameter("nebula_b", Color(sky[3]))
 	mat.set_shader_parameter("twinkle", 0.3 if bool(GameState.get_setting("reduce_motion", false)) else 1.0)
-	_dome.material_override = mat
-	_dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_dome.extra_cull_margin = 16384.0
-	add_child(_dome)
+	mat.render_priority = -100  # behind smoke, light beams and other see-through things
+	dome.material_override = mat
+	dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dome.extra_cull_margin = 16384.0
+	return dome
 
 
-func _build_planet(node_name: String, planet: String, radius: float, pos: Vector3, tilt: float) -> Node3D:
-	var root := Node3D.new()
-	root.name = node_name
-	root.set_meta("planet", planet)
+## `planet` as a ball seen from space.
+static func planet_ball(planet: String, radius: float) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var s := SphereMesh.new()
 	s.radius = radius
@@ -205,7 +223,7 @@ func _build_planet(node_name: String, planet: String, radius: float, pos: Vector
 	s.radial_segments = 72
 	s.rings = 36
 	mi.mesh = s
-	var style: Dictionary = PLANET_STYLES.get(planet, BalanceDB.planet_config(planet).get("look", {}).get("planet", PLANET_STYLES["moon"]))
+	var style := style_of(planet)
 	var mat := _shader_mat(PLANET_SHADER)
 	mat.set_shader_parameter("mode", int(style["mode"]))
 	mat.set_shader_parameter("col_a", Color(style["a"]))
@@ -214,7 +232,14 @@ func _build_planet(node_name: String, planet: String, radius: float, pos: Vector
 	mat.set_shader_parameter("rim", Color(style["rim"]))
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(mi)
+	return mi
+
+
+func _build_planet(node_name: String, planet: String, radius: float, pos: Vector3, tilt: float) -> Node3D:
+	var root := Node3D.new()
+	root.name = node_name
+	root.set_meta("planet", planet)
+	root.add_child(planet_ball(planet, radius))
 	root.position = pos
 	root.rotation_degrees = Vector3(0, 0, tilt)
 	add_child(root)

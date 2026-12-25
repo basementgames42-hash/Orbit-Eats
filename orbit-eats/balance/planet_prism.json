@@ -3,6 +3,7 @@
   "display_name": "Prism Peak",
   "music": "ice",
   "sign_color": "#A2D2FF",
+  "stall_style": "crystal",
   "next_planet_name": "Nebula Night",
   "next_planet": "nebula",
   "intro_line": "Prism Peak: Rainbow beams sweep from the giant crystal. Food you carry through a beam sparkles and sells for more.",
@@ -385,38 +386,6 @@
     }
   ],
   "looks": {
-    "food": {
-      "prism_burger": {
-        "shape": "bun",
-        "a": "#CDB4DB",
-        "b": "#A2D2FF",
-        "c": "#FFFFFF"
-      },
-      "crystal_soda": {
-        "shape": "cup",
-        "a": "#BDE0FE",
-        "b": "#FFC8DD",
-        "c": "#FFFFFF"
-      },
-      "geode_pie": {
-        "shape": "slice",
-        "a": "#6D597A",
-        "b": "#A2D2FF",
-        "c": "#FFFFFF"
-      },
-      "gem_drops": {
-        "shape": "orb",
-        "a": "#FFC8DD",
-        "b": "#A2D2FF",
-        "c": "#FFFFFF"
-      },
-      "prism_platter": {
-        "shape": "plate",
-        "a": "#CDB4DB",
-        "b": "#FFC8DD",
-        "c": "#A2D2FF"
-      }
-    },
     "station": {
       "prism_grill": {
         "top": "crystal",
@@ -442,36 +411,6 @@
         "top": "crystal",
         "base": "#FFFFFF",
         "accent": "#CDB4DB"
-      }
-    },
-    "species": {
-      "shardling": {
-        "body": "cone",
-        "color": "#A2D2FF",
-        "belly": "#FFFFFF",
-        "eyes": 2,
-        "extra": "spikes"
-      },
-      "glimmer": {
-        "body": "orb",
-        "color": "#FFC8DD",
-        "belly": "#FFFFFF",
-        "eyes": 1,
-        "extra": "halo"
-      },
-      "quartzo": {
-        "body": "squat",
-        "color": "#CDB4DB",
-        "belly": "#E8E8F4",
-        "eyes": 2,
-        "extra": "horns"
-      },
-      "prism_empress": {
-        "body": "tall",
-        "color": "#BDE0FE",
-        "belly": "#FFC8DD",
-        "eyes": 2,
-        "extra": "crown"
       }
     }
   },

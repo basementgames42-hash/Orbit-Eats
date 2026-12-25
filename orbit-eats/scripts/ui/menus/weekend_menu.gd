@@ -14,6 +14,19 @@ func show_mode(m: Mode) -> void:
 	mode = m
 	title = "Grand Prize won!" if mode == Mode.WON else WeekendEvent.map_name()
 	title_label.text = title
+	# Once the prize is won the only way on is home: no ×, and a stray tap
+	# beside the card does nothing.
+	var stay := not (mode == Mode.WON and WeekendEvent.inside())
+	close_button.visible = stay
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP if stay else Control.MOUSE_FILTER_IGNORE
+
+
+## The Back key on the "won" card goes home too.
+func close() -> void:
+	var won := is_open() and mode == Mode.WON and WeekendEvent.inside()
+	super()
+	if won:
+		WeekendEvent.leave(get_tree())
 
 
 func _build() -> void:
@@ -25,7 +38,7 @@ func _build() -> void:
 	var left := WeekendEvent.seconds_left()
 	content.add_child(make_label("Weekend event  ·  ends in %s" % WeekendEvent.time_text(left), &"MutedLabel", true))
 	if mode == Mode.INFO:
-		content.add_child(make_label("A pop-up carnival diner with its own Credits. Build it up and buy the Grand Prize before the weekend ends. Your home diner keeps all its money and progress.", &"", true))
+		content.add_child(make_label("A pop-up diner with its own Credits. Build it up and buy the Grand Prize before the weekend ends. Your home diner keeps all its money and progress.", &"", true))
 	content.add_child(_prize_card())
 	_buttons()
 
@@ -60,10 +73,14 @@ func _buttons() -> void:
 		var home := Button.new()
 		home.text = "Back home"
 		home.custom_minimum_size = Vector2(0, 120)
+		home.name = "BackHome"
 		home.pressed.connect(func() -> void:
 			close()
-			WeekendEvent.leave(get_tree()))
+			if mode != Mode.WON:  # (closing the "won" card already goes home)
+				WeekendEvent.leave(get_tree()))
 		content.add_child(home)
+		if mode == Mode.WON:
+			return
 		var stay := Button.new()
 		stay.text = "Keep playing"
 		stay.custom_minimum_size = Vector2(0, 100)
@@ -71,7 +88,7 @@ func _buttons() -> void:
 		content.add_child(stay)
 		return
 	var go := Button.new()
-	go.text = "Visit the carnival!" if WeekendEvent.has_visited() else "Let's go!"
+	go.text = "Go back in!" if WeekendEvent.has_visited() else "Let's go!"
 	go.custom_minimum_size = Vector2(0, 120)
 	go.disabled = not WeekendEvent.available()
 	go.pressed.connect(func() -> void:

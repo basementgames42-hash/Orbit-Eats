@@ -83,7 +83,7 @@ func _run() -> void:
 	check(codex_text.contains("Blorp") and codex_text.contains("jelly"), "served species shows name and lore")
 	check(codex_text.contains("???") and not codex_text.contains("Zipper"), "unserved species are hidden")
 	check(codex_text.contains("1 / 4"), "codex shows progress 1 / 4")
-	check(hud.codex_menu.find_children("*", "SubViewport", true, false).size() == 4, "every card has a 3D portrait")
+	check(hud.codex_menu.content.find_children("*", "TextureRect", true, false).filter(func(t: TextureRect) -> bool: return t is Portrait).size() == 4, "every card has a 3D portrait")
 	await _shot("codex")
 	hud.codex_menu.close()
 	await _frames(2)

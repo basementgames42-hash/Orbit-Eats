@@ -15,7 +15,7 @@ var warmth_total: float = 1.0
 var warmth_started: bool = false
 var warmth_paused: bool = false
 
-var _visuals: Dictionary = {}  # product_id -> Node3D
+var _visuals: Dictionary = {}  # dish -> Node3D (pooled items are reused on every planet)
 var _tween: Tween
 var _steam: Node3D
 var _steam_time: float = 0.0
@@ -33,11 +33,12 @@ func setup(product: String) -> void:
 	product_id = product
 	for v: Node3D in _visuals.values():
 		v.visible = false
-	if not _visuals.has(product):
+	var dish := ModelFactory.dish(product)
+	if not _visuals.has(dish):
 		var v := ModelFactory.food(product)
 		add_child(v)
-		_visuals[product] = v
-	_visuals[product].visible = true
+		_visuals[dish] = v
+	_visuals[dish].visible = true
 	var hf := TwistManager.hot_food()
 	hot = hf != null and hf.is_hot(product)
 	warmth_total = hf.warmth_time() if hot else 1.0

@@ -108,7 +108,7 @@ func _run() -> void:
 	for l in shop.find_children("*", "Label", true, false):
 		text += (l as Label).text + "\n"
 	check(text.contains("Includes: Retro Diner, Bow Tie, Neon Tray") and text.contains("mock store"), "packs list their cosmetics; the test-build note shows")
-	check(text.contains("Spend Gems") and text.contains("Get Gems") and text.contains("Style Packs"), "the Shop is grouped: Spend Gems, Get Gems, Style Packs")
+	check(text.contains("Boost") and text.contains("Gear Crates") and text.contains("Looks") and text.contains("Style Packs") and text.contains("Star Gems"), "the Shop is grouped: Boost, Gear Crates, Looks, Style Packs, Star Gems")
 	check(shop.find_child("Spend_gear_crate", true, false) != null and shop.find_child("Spend_boost_0", true, false) != null, "gems buy boost time and Gear Crates right in the Shop")
 	check(shop.find_child("Buy_starter_bundle", true, false) == null, "an owned Starter Bundle leaves the Shop")
 	check(shop.find_child("Buy_gems_large", true, false) != null, "gem packs are on sale")

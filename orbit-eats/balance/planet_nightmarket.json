@@ -3,6 +3,15 @@
   "display_name": "Nebula Night Market",
   "sign_text": "NIGHT MARKET",
   "sign_color": "#FF8C42",
+  "look": {
+    "sky": [
+      "#1A0F2E",
+      "#51234F",
+      "#FF9A4D",
+      "#FF6F9F"
+    ]
+  },
+  "stall_style": "lantern",
   "event": true,
   "music": "lava",
   "next_planet_name": "",
@@ -32,18 +41,21 @@
     {
       "id": "space_burger",
       "name": "Comet Bao",
+      "model": "comet_bao",
       "price": 7,
       "hot": true
     },
     {
       "id": "cosmic_soda",
       "name": "Nebula Bubble Tea",
+      "model": "nebula_tea",
       "price": 5,
       "hot": false
     },
     {
       "id": "moon_fries",
       "name": "Star Skewers",
+      "model": "star_skewers",
       "price": 6,
       "hot": true
     }

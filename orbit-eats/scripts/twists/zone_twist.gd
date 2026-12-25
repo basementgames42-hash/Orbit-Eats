@@ -36,8 +36,6 @@ func modify_velocity(captain: Captain, _desired: Vector3, current: Vector3, delt
 	match str(cfg.get("effect", "slow")):
 		"slow":
 			return current.limit_length(captain.move_speed * float(cfg.get("slow", 0.45)))
-		"push":
-			return current + zone.lane_dir(pos) * float(cfg.get("push_speed", 3.0))
 		"boost":
 			if current.length() < 0.1:
 				return current
@@ -58,6 +56,15 @@ func modify_velocity(captain: Captain, _desired: Vector3, current: Vector3, delt
 			_drop_item(captain, pos)
 			return Vector3.ZERO
 	return current
+
+
+func push_velocity(captain: Captain) -> Vector3:
+	if str(cfg.get("effect", "")) != "push":
+		return Vector3.ZERO
+	var zone := captain.get_tree().get_first_node_in_group("zone_floor") as ZoneFloor
+	if zone == null or not zone.is_hot(captain.global_position):
+		return Vector3.ZERO
+	return zone.lane_dir(captain.global_position) * float(cfg.get("push_speed", 3.0))
 
 
 func _drop_item(captain: Captain, pos: Vector3) -> void:

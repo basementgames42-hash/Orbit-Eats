@@ -3,6 +3,7 @@
   "display_name": "Event Horizon",
   "music": "lava",
   "sign_color": "#FFB4A2",
+  "stall_style": "void",
   "next_planet_name": "",
   "next_planet": "",
   "complete_goal": "FUELED! MORE PLANETS SOON",
@@ -385,41 +386,9 @@
     }
   ],
   "looks": {
-    "food": {
-      "singularity_burger": {
-        "shape": "bun",
-        "a": "#2E2B3F",
-        "b": "#FFB4A2",
-        "c": "#FFD6A5"
-      },
-      "warp_cola": {
-        "shape": "cup",
-        "a": "#5E548E",
-        "b": "#FFB4A2",
-        "c": "#FFFFFF"
-      },
-      "quasar_pie": {
-        "shape": "slice",
-        "a": "#FFD6A5",
-        "b": "#5E548E",
-        "c": "#FFFFFF"
-      },
-      "dark_matter_fries": {
-        "shape": "box",
-        "a": "#16131F",
-        "b": "#FFB4A2",
-        "c": "#FFD6A5"
-      },
-      "horizon_feast": {
-        "shape": "plate",
-        "a": "#2E2B3F",
-        "b": "#FFD6A5",
-        "c": "#FFB4A2"
-      }
-    },
     "station": {
       "gravity_grill": {
-        "top": "coil",
+        "top": "orbit",
         "base": "#2E2B3F",
         "accent": "#FFB4A2"
       },
@@ -434,7 +403,7 @@
         "accent": "#FFD6A5"
       },
       "matter_fryer": {
-        "top": "pot",
+        "top": "fryer",
         "base": "#2E2B3F",
         "accent": "#FFB4A2"
       },
@@ -442,36 +411,6 @@
         "top": "crystal",
         "base": "#9F86C0",
         "accent": "#FFB4A2"
-      }
-    },
-    "species": {
-      "blinkit": {
-        "body": "orb",
-        "color": "#FFB4A2",
-        "belly": "#FFFFFF",
-        "eyes": 1,
-        "extra": "halo"
-      },
-      "tempo": {
-        "body": "tall",
-        "color": "#5E548E",
-        "belly": "#FFD6A5",
-        "eyes": 2,
-        "extra": "antenna"
-      },
-      "graviton": {
-        "body": "squat",
-        "color": "#2E2B3F",
-        "belly": "#FFB4A2",
-        "eyes": 2,
-        "extra": "horns"
-      },
-      "void_emperor": {
-        "body": "cone",
-        "color": "#0B0B12",
-        "belly": "#FFD6A5",
-        "eyes": 3,
-        "extra": "crown"
       }
     }
   },
@@ -492,7 +431,7 @@
       {
         "pos": [
           -4.4,
-          -3.8
+          -2.4
         ],
         "unlock": ""
       },
@@ -533,15 +472,15 @@
       },
       {
         "pos": [
-          -8.6,
-          -4.4
+          -4.4,
+          0.8
         ],
         "unlock": "wormholes_3"
       },
       {
         "pos": [
-          2.8,
-          -4.8
+          3.2,
+          -1.2
         ],
         "unlock": "wormholes_3"
       }

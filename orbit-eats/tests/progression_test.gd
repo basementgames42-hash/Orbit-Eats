@@ -1,6 +1,6 @@
 extends Node
 ## Headless test for the progression update: Star Tokens for upgrade levels,
-## permanent ad boost upgrades, the rocket fuel level gate per planet, and
+## permanent ad boost upgrades, the station level caps per planet, and
 ## table service (customers ordering at a table, Waiter-bots bringing the
 ## food to their seat and serving the counter queue).
 ## Run: godot --headless --path . res://tests/progression_test.tscn
@@ -78,17 +78,8 @@ func _run() -> void:
 	GameState.upgrade_station("lava_grill")
 	check(GameState.star_tokens == 2, "…and pay out the Star Tokens they earned on the next level")
 
-	# --- Rocket fuel gate ---
-	check(GameState.fuel_level_required("moon") == 25 and GameState.fuel_level_required("ice") == 35
-		and GameState.fuel_level_required("gas") == 45 and GameState.fuel_level_required("lava") == 55,
-		"fuel needs every station at Lv 25, then +10 per planet")
+	# --- Level caps ---
 	GameState.reset()
-	check(not GameState.fuel_unlocked(), "a new Moon can't buy fuel")
-	for st: Dictionary in BalanceDB.get_planet_value("stations", []):
-		GameState.station_levels[st["id"]] = 25
-	check(GameState.fuel_unlocked(), "every station at Lv 25 opens fuel")
-	GameState.station_levels["soda"] = 24
-	check(GameState.fuel_level_progress() == Vector2i(1, 2), "progress counts stations at the level (1/2)")
 	check(GameState.station_max_level("ice") == 35 and GameState.station_max_level("gas") == 45 and GameState.station_max_level("horizon") == 100,
 		"the level cap grows +10 per planet: Ice 35, Nimbus 45, up to 100")
 

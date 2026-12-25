@@ -175,23 +175,9 @@ func _lay_pipe(lane_index: int, animate: bool) -> void:
 	add_child(pipe)
 	pipe.global_position = (a + b) * 0.5
 	pipe.rotation.y = atan2(-dir.x, -dir.z)
-	var art := ModelFactory.glb("cooling_pipe")
-	if art:
-		art.scale = Vector3(1, 1, length / 2.0)
-		pipe.add_child(art)
-	else:
-		var mi := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.12
-		cyl.bottom_radius = 0.12
-		cyl.height = length
-		cyl.radial_segments = 10
-		cyl.rings = 1
-		mi.mesh = cyl
-		mi.material_override = Palette.mat(Color("#8ECAE6"), 0.4)
-		mi.rotation_degrees = Vector3(90, 0, 0)
-		mi.position.y = 0.12
-		pipe.add_child(mi)
+	var k := PropKit.new()
+	SceneProps.cooling_pipe(k, length)
+	k.commit(pipe, "Pipe", true, true)
 	for c in cells:
 		_set_cell_heat(c, 0.0, true)
 	if _heat_tex:

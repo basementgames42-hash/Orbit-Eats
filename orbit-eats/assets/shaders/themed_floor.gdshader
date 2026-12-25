@@ -85,31 +85,38 @@ void fragment() {
 		vec2 rv = abs(f - 0.5);
 		float rivet = smoothstep(0.035, 0.02, length(rv - vec2(0.43)));
 		col += vec3(0.08) * rivet;
-		// Circuit traces: grid lines on a finer lattice, some cells only.
-		vec2 g = wp * 1.25;
+		// Circuit traces: each cell links to some of its neighbours, so the
+		// lines join up, and every loose end gets a round solder pad.
+		vec2 g = wp * 0.9;
 		vec2 gi = floor(g);
-		vec2 gf = fract(g);
-		float h = hash(gi);
-		float lx = step(0.5, h) * smoothstep(0.06, 0.02, abs(gf.y - 0.5));
-		float ly = step(h, 0.35) * smoothstep(0.06, 0.02, abs(gf.x - 0.5));
+		vec2 gf = fract(g) - 0.5;
+		float to_r = step(0.6, hash(gi + 11.0));
+		float to_l = step(0.6, hash(gi - vec2(1.0, 0.0) + 11.0));
+		float to_u = step(0.66, hash(gi + 57.0));
+		float to_d = step(0.66, hash(gi - vec2(0.0, 1.0) + 57.0));
+		float lx = smoothstep(0.036, 0.018, abs(gf.y)) * (gf.x > 0.0 ? to_r : to_l);
+		float ly = smoothstep(0.036, 0.018, abs(gf.x)) * (gf.y > 0.0 ? to_u : to_d);
 		float trace = max(lx, ly);
-		float node = step(0.82, hash(gi + 4.0)) * smoothstep(0.14, 0.09, length(gf - 0.5));
+		float links = to_r + to_l + to_u + to_d;
+		float node = step(0.5, links) * step(links, 1.5) * smoothstep(0.1, 0.075, length(gf)) * 0.8;
 		// A pulse runs along the traces, out from the centre.
 		float pulse = 0.35 + 0.65 * smoothstep(0.7, 1.0, sin(length(wp) * 1.4 - TIME * 4.0));
 		float lit = max(trace * pulse, node);
 		col = mix(col, glow.rgb * 0.5, lit * 0.6);
-		emit = glow.rgb * lit * glow_energy * power;
+		emit = glow.rgb * lit * glow_energy * 0.55 * power;
 		rough = mix(0.45, 0.3, seam);
 		METALLIC = 0.55;
 	} else if (mode == 4) {
 		float n = fbm(wp * 1.7);
-		col = mix(col_a.rgb, col_b.rgb, n) * (0.85 + 0.3 * noise(wp * 22.0));
+		col = mix(col_a.rgb, col_b.rgb, n) * (0.92 + 0.14 * noise(wp * 9.0));
 		// Glitter in the grain.
-		float sp = step(0.985, hash(floor(wp * 30.0))) * (0.5 + 0.5 * sin(TIME * 3.0 + hash(floor(wp * 30.0)) * 40.0));
+		vec2 gq = wp * 5.0;
+		float gh = hash(floor(gq));
+		float sp = step(0.86, gh) * (1.0 - smoothstep(0.05, 0.13, length(fract(gq) - 0.5))) * (0.5 + 0.5 * sin(TIME * 3.0 + gh * 40.0));
 		col += vec3(0.35) * sp;
-		// Painted bay lines every 3.6 m along x, south half and north half.
-		float bx = abs(fract(wp.x / 3.6) - 0.5) * 3.6;
-		float line = smoothstep(0.07, 0.04, abs(bx - 1.8)) * step(abs(wp.y + 3.0), 2.4);
+		// Painted lines either side of each parking bay (a table and a car).
+		float bx = abs(fract((wp.x + 3.4) / 5.4 + 0.5) - 0.5) * 5.4;
+		float line = smoothstep(0.075, 0.045, bx) * smoothstep(3.5, 3.46, abs(wp.y + 2.9)) * step(wp.x, 3.0);
 		float paint = line * (0.6 + 0.4 * noise(wp * 6.0));
 		col = mix(col, col_c.rgb, paint);
 		// A dashed centre lane from the gate.
@@ -144,8 +151,8 @@ void fragment() {
 		col = mix(col_a.rgb, col_b.rgb, fbm(wp * 0.6)) * (0.92 + 0.12 * bump);
 		col = mix(col_c.rgb * 0.5, col, seam);
 		float oil = smoothstep(0.62, 0.72, fbm(wp * 0.3 + 2.0));
-		col = mix(col, col * 0.45, oil * 0.6);
-		rough = mix(0.45, 0.2, oil);
+		col = mix(col, col * 0.78, oil * 0.6);
+		rough = mix(0.45, 0.3, oil);
 		METALLIC = 0.6;
 	} else if (mode == 7) {
 		vec2 c = floor(wp / 1.6);
@@ -217,23 +224,33 @@ void fragment() {
 		emit = glow.rgb * lit * glow_energy * (0.7 + 0.3 * sin(TIME * 2.0 + hash(sc) * 20.0));
 		rough = 0.5;
 	} else if (mode == 11) {
-		float r = length(wp - vec2(14.0, -1.0));
-		// Warped rings pulled toward the black hole (east).
-		float rings = smoothstep(0.05, 0.0, abs(fract(r * 0.5 - TIME * 0.15) - 0.5));
+		// Dark glass tiles, with rings of light sinking towards the black hole.
+		float r = length(wp - vec2(-3.0, -22.0));
+		float k = abs(fract(r * 0.4 + mod(TIME, 20.0) * 0.1) - 0.5);
+		float ring = smoothstep(0.022, 0.004, k) + smoothstep(0.12, 0.0, k) * 0.22;
+		vec3 ring_col = mix(glow.rgb, vec3(0.62, 0.38, 0.98), smoothstep(16.0, 30.0, r));
 		vec2 q = wp / 1.8;
 		vec2 f = fract(q);
 		float seam = smoothstep(0.0, 0.02, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
-		col = mix(col_c.rgb, mix(col_a.rgb, col_b.rgb, hash(floor(q)) * 0.4), seam);
-		col = mix(col, glow.rgb, rings * 0.35);
-		emit = glow.rgb * rings * 0.5 * glow_energy;
-		rough = 0.12;
-		METALLIC = 0.4;
+		col = mix(col_c.rgb, mix(col_a.rgb, col_b.rgb, hash(floor(q))), seam);
+		col = mix(col, ring_col, ring * 0.45);
+		emit = ring_col * ring * 0.3 * glow_energy;
+		rough = 0.4;
 	} else {
 		float n = fbm(wp * 0.45);
 		col = mix(col_a.rgb, col_b.rgb, smoothstep(0.3, 0.75, n));
-		// Grass blades: fine streaky noise.
-		float blades = noise(vec2(wp.x * 14.0, wp.y * 3.0)) * noise(vec2(wp.x * 3.0, wp.y * 14.0));
-		col *= 0.9 + 0.25 * blades;
+		// Little tufts of grass: short strokes leaning every way.
+		vec2 tq = wp * 2.4;
+		vec2 ti = floor(tq);
+		vec2 tf = fract(tq) - 0.5;
+		float th = hash(ti + 40.0);
+		float lean = (th - 0.5) * 1.6;
+		float blade = 0.0;
+		for (int k = -1; k <= 1; k++) {
+			float bx = tf.x - float(k) * 0.13 - (tf.y + 0.22) * (lean + float(k) * 0.5) * -0.4;
+			blade = max(blade, (1.0 - smoothstep(0.012, 0.05, abs(bx))) * smoothstep(-0.24, -0.14, tf.y) * smoothstep(0.26, 0.05, tf.y));
+		}
+		col = mix(col, col_b.rgb * 1.16, blade * step(0.45, th) * 0.55);
 		// Darker soil showing through.
 		float soil = smoothstep(0.66, 0.74, fbm(wp * 0.22 + 3.0));
 		col = mix(col, col_c.rgb, soil * 0.7);

@@ -25,6 +25,20 @@ func _ready() -> void:
 	dim.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed:
 			close())
+	_style_scroll_bar(_scroll_box().get_v_scroll_bar())
+
+
+## A slim rounded bar with some room between it and the cards.
+func _style_scroll_bar(bar: ScrollBar) -> void:
+	const GAP := 16.0
+	const WIDTH := 10.0
+	for part: String in ["scroll", "scroll_focus", "grabber", "grabber_highlight", "grabber_pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.168627, 0.176471, 0.258824, 0.45 if part.begins_with("grabber") else 0.1)
+		sb.set_corner_radius_all(5)
+		sb.content_margin_left = GAP + WIDTH
+		sb.expand_margin_left = -GAP  # drawn narrower than the room it takes
+		bar.add_theme_stylebox_override(part, sb)
 
 
 ## The panel's largest extent: these margins from the top and bottom of the
@@ -291,6 +305,85 @@ func make_card() -> PanelContainer:
 	card.theme_type_variation = &"Card"
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return card
+
+
+const GEM_ICON := preload("res://assets/ui/gem.png")
+
+
+## Prices a button in Star Gems: the gem and the number.
+static func price_in_gems(b: Button, gems: int) -> void:
+	b.text = HUD.format_number(gems)
+	b.icon = GEM_ICON
+	b.add_theme_constant_override("icon_max_width", 44)
+	b.add_theme_constant_override("h_separation", 8)
+
+
+## A heading with a small picture, and a line under it saying what it's about.
+func add_heading(art: String, text: String, note: String = "") -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.add_child(UiArt.make(art, Vector2(64, 64)))
+	var l := make_label(text, &"SectionLabel")
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(l)
+	if content.get_child_count() > 0:
+		var gap := Control.new()
+		gap.custom_minimum_size = Vector2(0, 8)
+		content.add_child(gap)
+	content.add_child(row)
+	if not note.is_empty():
+		content.add_child(make_label(note, &"MutedLabel", true))
+	return row
+
+
+## Glides the page to one of its headings.
+func scroll_to(node: Control) -> void:
+	var scroll := _scroll_box()
+	if scroll and is_instance_valid(node):
+		_velocity = 0.0
+		create_tween().tween_property(scroll, "scroll_vertical", int(_clamp_scroll(scroll, node.position.y - 6.0)), 0.35) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## A button with a picture above its name, for tabs and shortcuts.
+func make_picture_button(art: String, text: String, height: float = 138.0) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, height)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_font_size_override("font_size", 27)
+	b.clip_text = false
+	var pic := UiArt.make(art, Vector2(66, 66))
+	pic.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	pic.offset_left = -33.0
+	pic.offset_right = 33.0
+	pic.offset_top = 14.0
+	pic.offset_bottom = 80.0
+	b.add_child(pic)
+	return b
+
+
+## Styles for picture buttons: white cards, the chosen one teal.
+static func style_picture_button(b: Button) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var on: bool = state in ["pressed", "hover_pressed"]
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("#2EC4B6") if on else Color.WHITE
+		sb.border_color = Color("#1E948A") if on else Color(0.168627, 0.176471, 0.258824, 0.14)
+		sb.set_border_width_all(0 if on else 2)
+		sb.border_width_bottom = 6
+		if state == "focus":
+			sb.bg_color = Color(0, 0, 0, 0)
+			sb.set_border_width_all(0)
+		sb.set_corner_radius_all(26)
+		sb.set_content_margin_all(6)
+		sb.content_margin_top = 84.0
+		sb.content_margin_bottom = 12.0
+		b.add_theme_stylebox_override(state, sb)
+	for c in ["font_color", "font_hover_color", "font_focus_color"]:
+		b.add_theme_color_override(c, Color("#2B2D42"))
+	for c in ["font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(c, Color.WHITE)
 
 
 static func money(amount: int) -> String:

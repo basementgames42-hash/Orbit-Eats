@@ -49,6 +49,14 @@ func reload() -> void:
 			modules[id] = ZoneTwist.new(id, cfg)
 
 
+## How far a twist raises the floor at a spot (Coral Cove's boardwalks).
+func floor_height(world_pos: Vector3) -> float:
+	var h := 0.0
+	for m: TwistModule in modules.values():
+		h = maxf(h, m.floor_height(world_pos))
+	return h
+
+
 func _cfg() -> Dictionary:
 	return BalanceDB.get_global("twists", {})
 

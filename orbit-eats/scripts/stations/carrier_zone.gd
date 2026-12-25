@@ -21,15 +21,22 @@ float rounded_box(vec2 p, vec2 b, float r) {
 	vec2 q = abs(p) - b + r;
 	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
+vec4 over(vec4 top, vec4 under) {
+	float a = top.a + under.a * (1.0 - top.a);
+	return vec4((top.rgb * top.a + under.rgb * under.a * (1.0 - top.a)) / max(a, 0.001), a);
+}
 void fragment() {
-	// A faint fill with a crisp thin rim and soft rounded corners.
+	// A faint fill with a crisp thin rim and soft rounded corners. The rim
+	// casts a soft shade, so it shows up on pale floors too.
 	vec2 p = (UV - 0.5) * size;
 	float d = rounded_box(p, size * 0.5 - 0.08, min(corner, min(size.x, size.y) * 0.5 - 0.08));
 	float aa = max(fwidth(d), 0.002);
-	float inside = 1.0 - smoothstep(-aa, aa, d);
-	float rim = (1.0 - smoothstep(0.0, aa * 1.5, abs(d + 0.035) - 0.022)) * inside;
-	ALBEDO = mix(color.rgb, mix(color.rgb, vec3(1.0), 0.5), rim);
-	ALPHA = inside * color.a * 0.32 + rim * min(1.0, color.a * 1.9);
+	float off = abs(d + 0.035);
+	vec4 c = vec4(0.22, 0.12, 0.25, 0.42 * (1.0 - smoothstep(0.015, 0.085, off)));
+	c = over(vec4(color.rgb, (1.0 - smoothstep(-aa, aa, d)) * color.a * 0.32), c);
+	c = over(vec4(mix(color.rgb, vec3(1.0), 0.5), (1.0 - smoothstep(0.0, aa * 1.5, off - 0.026)) * min(1.0, color.a * 2.2)), c);
+	ALBEDO = c.rgb;
+	ALPHA = c.a;
 }
 """
 

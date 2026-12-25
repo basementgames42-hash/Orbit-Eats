@@ -44,6 +44,8 @@ var _species_visuals: Dictionary = {}
 var _item_visuals: Dictionary = {}
 var _item_counts: Dictionary = {}  # product id -> Label3D count badge
 var _bob_time: float = 0.0
+var _step_up: float = 0.0   # standing on something raised (boardwalks)
+const SEAT_REACH := 1.6     # how far a seat or the door may be from the floor map
 var _bubble_mat: ShaderMaterial
 var _table: Table
 var _seat: int = -1
@@ -243,10 +245,7 @@ func order_at_table(table: Table, seat: int, route_in: Array[Vector3], route_out
 	_table = table
 	_seat = seat
 	_route_out = route_out
-	# In through the entrance first: customers have no collision.
-	var via: Array[Vector3] = [entry_pos]
-	via.append_array(route_in)
-	_walk(table.seat_position(seat), _on_table_seated, via)
+	_walk(table.seat_position(seat), _on_table_seated, route_in)
 
 
 func _on_table_seated() -> void:
@@ -421,20 +420,60 @@ func _make_count_badge() -> Label3D:
 	return l
 
 
-func _walk(target: Vector3, on_arrive: Callable, via: Array[Vector3] = []) -> void:
-	_path = via.duplicate()
-	# Customers have no collision, so route through the entrance (airlock or
-	# cloud dock) when the target is on the other side of it.
-	var from: Vector3 = via.back() if not via.is_empty() else global_position
+## Heads for `target`: in or out through the entrance (airlock or cloud dock),
+## and round the counter, tables, stalls and ponds inside. Customers have no
+## collision, so the way itself has to keep clear of things. `lanes` is a rough
+## way round the counter, only used while the floor map isn't ready yet.
+func _walk(target: Vector3, on_arrive: Callable, lanes: Array[Vector3] = []) -> void:
+	_on_arrive = on_arrive
+	_path = []
 	var out := exit_pos - entry_pos
 	out.y = 0.0
 	out = out.normalized()
-	var side_from := (from - entry_pos).dot(out)
-	var side_to := (target - entry_pos).dot(out)
-	if signf(side_from) != signf(side_to) and absf(side_from) > 0.2:
+	var from := global_position
+	var outside := (from - entry_pos).dot(out) > 0.2
+	var goes_out := (target - entry_pos).dot(out) > 0.0
+	if outside and not goes_out:
 		_path.append(entry_pos)
+		from = entry_pos
+	if goes_out:
+		if not outside:
+			_path.append_array(_way_inside(from, entry_pos, lanes))
+	else:
+		_path.append_array(_way_inside(from, target, lanes))
+		return
 	_path.append(target)
-	_on_arrive = on_arrive
+
+
+## The points to walk through indoors to get to `to`, ending on it.
+func _way_inside(from: Vector3, to: Vector3, lanes: Array[Vector3]) -> Array[Vector3]:
+	var way := _floor_path(from, to)
+	if way.is_empty():
+		# A seat boxed in between its table and a wall: find the way to it
+		# instead, and walk that backwards.
+		way = _floor_path(to, from)
+		way.reverse()
+	if way.is_empty():
+		way = lanes.duplicate()
+	way.append(to)
+	return way
+
+
+## The floor map's way from `from` to `to`, or nothing if it can't get there.
+## Seats and the door lie just off the map's edge, so it may start and end a
+## little beside them.
+func _floor_path(from: Vector3, to: Vector3) -> Array[Vector3]:
+	var way: Array[Vector3] = []
+	var map := get_world_3d().navigation_map
+	if NavigationServer3D.map_get_iteration_id(map) > 0:
+		way.append_array(NavigationServer3D.map_get_path(map, from, to, true))
+	if way.is_empty() or _flat_distance(way.back(), to) > SEAT_REACH or _flat_distance(way[0], from) > SEAT_REACH:
+		return [] as Array[Vector3]
+	return way
+
+
+static func _flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 func _face(dir: Vector3) -> void:
@@ -479,10 +518,11 @@ func _process(delta: float) -> void:
 
 
 func _update_movement(delta: float) -> void:
+	_step_up = move_toward(_step_up, TwistManager.floor_height(global_position), delta * 1.2)
 	if _floats:
 		_bob_time += delta * 3.0
 	if _path.is_empty():
-		var rest := 0.35 + sin(_bob_time) * 0.12 if _floats else 0.0
+		var rest := (0.35 + sin(_bob_time) * 0.12 if _floats else 0.0) + _step_up
 		visual_root.position.y = lerpf(visual_root.position.y, rest, clampf(delta * 10.0, 0.0, 1.0))
 		# Idle breathing.
 		_bob_time += delta * 2.2 if not _floats else 0.0
@@ -504,10 +544,10 @@ func _update_movement(delta: float) -> void:
 	global_position += to.normalized() * step
 	_face(to)
 	if _floats:
-		visual_root.position.y = 0.35 + sin(_bob_time) * 0.12
+		visual_root.position.y = 0.35 + sin(_bob_time) * 0.12 + _step_up
 	else:
 		_bob_time += delta * 10.0
-		visual_root.position.y = absf(sin(_bob_time)) * 0.1
+		visual_root.position.y = absf(sin(_bob_time)) * 0.1 + _step_up
 		# Squash on each footfall, stretch at the top of the hop.
 		var h := absf(sin(_bob_time))
 		visual_root.scale = Vector3(1.06 - h * 0.08, 0.92 + h * 0.13, 1.06 - h * 0.08)

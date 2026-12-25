@@ -419,7 +419,7 @@ script = ExtResource("17")
 [node name="Volcano" type="Node3D" parent="."]
 script = ExtResource("18")
 follow_path = NodePath("../CameraRig")
-volcano_position = Vector3(-13, 0, -36)
+volcano_position = Vector3(-5.6, -0.05, -15.6)
 
 [node name="MeteorShower" type="Node3D" parent="."]
 script = ExtResource("20")

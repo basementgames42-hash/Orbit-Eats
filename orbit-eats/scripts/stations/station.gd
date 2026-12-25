@@ -76,16 +76,28 @@ func _on_unlock_purchased(unlock_id: String) -> void:
 	if unlock_id == station_id:
 		_set_active(true)
 		Juice.drop_in(visual_root, 1.2)
+		_pop_dress()
 	if unlock_id == BalanceDB.get_planet_value("station_upgrades_after", "") or unlock_id == station_id:
 		_refresh_upgrade_pad()
 
 
+## The sign and plinth pop up once the machine has landed.
+func _pop_dress() -> void:
+	for n: Node3D in [_dress, progress_bar, _level_badge]:
+		n.visible = false
+	var tw := create_tween()
+	tw.tween_interval(0.35)
+	tw.tween_callback(func() -> void:
+		for n: Node3D in [_dress, progress_bar, _level_badge]:
+			n.visible = _active
+		_dress.scale = Vector3(1.0, 0.05, 1.0))
+	tw.tween_property(_dress, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 func _set_active(active: bool) -> void:
 	_active = active
-	for n: Node3D in [visual_root, pile_root, progress_bar, input_root, _level_badge]:
+	for n: Node3D in [visual_root, _dress, pile_root, progress_bar, input_root, _level_badge]:
 		n.visible = active
-	if _trim:
-		_trim.visible = active and not _trim_tier(GameState.station_level(station_id)).is_empty()
 	locked_tile.visible = not active
 	zone.visible = active
 	zone.monitoring = active
@@ -113,6 +125,11 @@ func _physics_process(delta: float) -> void:
 		_progress = 0.0
 	var t := _progress / production_time if can_make else (1.0 if pile.size() >= capacity else 0.0)
 	_bar_mat.set_shader_parameter("fill", t)
+
+
+## True while something is being made (steam, turning machine parts).
+func is_cooking() -> bool:
+	return _active and twist_rate > 0.0 and pile.size() < capacity and _has_inputs()
 
 
 func _has_inputs() -> bool:
@@ -147,7 +164,7 @@ func steal_item() -> String:
 
 ## The frog was caught: the item goes back on the pile (if there is room).
 func give_back_item() -> void:
-	if pile.size() >= int(_cfg.get("capacity", 6)):
+	if pile.size() >= capacity:
 		return
 	var item := FoodItem.spawn(product_id, pile_root)
 	pile.append(item)
@@ -167,17 +184,16 @@ func _pile_slot(index: int) -> Vector3:
 var _bar_mat: ShaderMaterial
 
 
-## The cooking bar: a rounded pill that faces the camera (was a thin box).
+## The cooking progress: a ring round the food picture on the stall's sign.
 func _build_progress_bar() -> void:
 	var q := QuadMesh.new()
-	q.size = Vector2(0.9, 0.16)
+	q.size = Vector2.ONE * StallSign.RING_R * 2.0
 	progress_bar.mesh = q
 	_bar_mat = ShaderMaterial.new()
-	_bar_mat.shader = preload("res://assets/shaders/station_bar.gdshader")
-	_bar_mat.set_shader_parameter("size", q.size)
+	_bar_mat.shader = preload("res://assets/shaders/stall_ring.gdshader")
 	progress_bar.set_surface_override_material(0, null)
 	progress_bar.material_override = _bar_mat
-	progress_bar.scale = Vector3.ONE
+	progress_bar.transform = _dress.sign_board.ring_transform
 
 
 func _on_carrier_tick(carrier: Node3D) -> void:
@@ -241,26 +257,24 @@ func _apply_level() -> void:
 	production_time = base_time * GameState.station_time_multiplier(station_id)
 	capacity = GameState.station_capacity(station_id, int(_cfg["capacity"]))
 	_level_badge.text = "Lv %d" % GameState.station_level(station_id)
+	(_level_badge.get_node("Tag") as MeshInstance3D).mesh = StallSign.tag_mesh(_level_badge.text)
 	_update_trim(GameState.station_level(station_id))
 
 
-## A small "Lv N" tag floating above the progress bar.
+## The "Lv N" tag beside the food picture on the sign.
 func _build_level_badge() -> void:
 	_level_badge = Label3D.new()
 	_level_badge.name = "LevelBadge"
-	_level_badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_level_badge.no_depth_test = true
-	# Draw after the food piles, progress bar and other see-through bits so
-	# it is never cut off by them.
-	_level_badge.render_priority = 10
-	_level_badge.outline_render_priority = 9
-	_level_badge.double_sided = true
-	_level_badge.pixel_size = 0.0052
-	_level_badge.font_size = 72
-	_level_badge.outline_size = 26
-	_level_badge.outline_modulate = Palette.DARK
+	_level_badge.font = Fonts.heavy
+	_level_badge.font_size = 48
+	_level_badge.pixel_size = StallSign.TAG_LETTERS / 48.0
+	_level_badge.outline_size = 0
 	_level_badge.modulate = Palette.CREAM
-	_level_badge.position = progress_bar.position + Vector3.UP * 0.42
+	_level_badge.double_sided = false
+	_level_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_level_badge.offset = Vector2(0.12 / _level_badge.pixel_size, 0)
+	_level_badge.transform = _dress.sign_board.tag_transform
+	PropKit.place(null, _level_badge, "Tag", false)
 	add_child(_level_badge)
 
 
@@ -279,8 +293,9 @@ func _on_station_upgraded(id: String, level: int) -> void:
 		return
 	_apply_level()
 	var badge_tw := _level_badge.create_tween()
-	_level_badge.scale = Vector3.ONE * 1.6
-	badge_tw.tween_property(_level_badge, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var rest := _dress.sign_board.tag_transform.basis.get_scale()
+	_level_badge.scale = rest * 1.5
+	badge_tw.tween_property(_level_badge, "scale", rest, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var m := GameState.station_milestone_at(level)
 	if m.is_empty():
 		return
@@ -301,9 +316,6 @@ func _on_station_upgraded(id: String, level: int) -> void:
 
 # --- Mastery trims -----------------------------------------------------------------
 
-var _trim: MeshInstance3D
-
-
 ## The highest trim tier reached at `level` (global station_levels "trims"), or {}.
 func _trim_tier(level: int) -> Dictionary:
 	var best := {}
@@ -313,28 +325,9 @@ func _trim_tier(level: int) -> Dictionary:
 	return best
 
 
-## A ring around the station's base: silver at Lv 25, gold at Lv 50, glowing at Lv 100.
+## The line round the stall's plinth: silver at Lv 25, gold at Lv 50, glowing at Lv 100.
 func _update_trim(level: int) -> void:
-	var tier := _trim_tier(level)
-	if tier.is_empty():
-		if _trim:
-			_trim.visible = false
-		return
-	if _trim == null:
-		_trim = MeshInstance3D.new()
-		_trim.name = "Trim"
-		var torus := TorusMesh.new()
-		torus.inner_radius = 0.95
-		torus.outer_radius = 1.12
-		torus.rings = 32
-		torus.ring_segments = 6
-		_trim.mesh = torus
-		_trim.scale = Vector3(1.0, 0.35, 1.0)
-		_trim.position = Vector3(0, 0.04, 0)
-		_trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(_trim)
-	_trim.visible = _active
-	_trim.material_override = Palette.mat(Color(str(tier["color"])), float(tier.get("glow", 0.0)), 0.3)
+	_dress.set_trim(_trim_tier(level))
 
 
 ## Gold sparkles bursting up from the station (milestones).

@@ -3,6 +3,7 @@
   "display_name": "Fungi Grove",
   "music": "moon",
   "sign_color": "#E36397",
+  "stall_style": "shroom",
   "next_planet_name": "Gearworks",
   "next_planet": "gear",
   "intro_line": "Fungi Grove: golden truffles sprout from the spore beds! Walk over one to pick it up, then take it to a station for a big cooking boost.",
@@ -384,38 +385,6 @@
     }
   ],
   "looks": {
-    "food": {
-      "shroom_burger": {
-        "shape": "bun",
-        "a": "#D4A373",
-        "b": "#6C584C",
-        "c": "#B5E48C"
-      },
-      "spore_soda": {
-        "shape": "cup",
-        "a": "#E36397",
-        "b": "#B5E48C",
-        "c": "#FFE5EC"
-      },
-      "truffle_bowl": {
-        "shape": "bowl",
-        "a": "#6C584C",
-        "b": "#D4A373",
-        "c": "#FFE5EC"
-      },
-      "moss_rolls": {
-        "shape": "roll",
-        "a": "#52B788",
-        "b": "#E36397",
-        "c": "#FFF4E0"
-      },
-      "grove_feast": {
-        "shape": "plate",
-        "a": "#D4A373",
-        "b": "#6C584C",
-        "c": "#52B788"
-      }
-    },
     "station": {
       "log_grill": {
         "top": "grill",
@@ -441,36 +410,6 @@
         "top": "mixer",
         "base": "#FFE5EC",
         "accent": "#52B788"
-      }
-    },
-    "species": {
-      "puffcap": {
-        "body": "cone",
-        "color": "#E36397",
-        "belly": "#FFE5EC",
-        "eyes": 2,
-        "extra": "leaf"
-      },
-      "mossle": {
-        "body": "blob",
-        "color": "#52B788",
-        "belly": "#B5E48C",
-        "eyes": 2,
-        "extra": "ears"
-      },
-      "sporeling": {
-        "body": "orb",
-        "color": "#F4A261",
-        "belly": "#FFF4E0",
-        "eyes": 1,
-        "extra": "antenna"
-      },
-      "myco_monarch": {
-        "body": "squat",
-        "color": "#6C584C",
-        "belly": "#E36397",
-        "eyes": 2,
-        "extra": "crown"
       }
     }
   },

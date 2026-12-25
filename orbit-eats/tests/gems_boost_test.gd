@@ -109,7 +109,7 @@ func _run() -> void:
 	await _frames(2)
 	check(hud.boost_menu.is_open() and get_tree().paused, "it opens the Boost menu")
 	var gem_btn := hud.boost_menu.find_child("Gems0", true, false) as Button
-	check(gem_btn != null and gem_btn.text == "10 Gems" and not gem_btn.disabled, "the menu offers +30 min for 10 gems")
+	check(gem_btn != null and gem_btn.text == "10" and not gem_btn.disabled, "the menu offers +30 min for 10 gems")
 	var gems_before := GameState.gems
 	gem_btn.pressed.emit()
 	await _frames(2)

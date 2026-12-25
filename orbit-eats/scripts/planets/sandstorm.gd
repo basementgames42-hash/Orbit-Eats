@@ -29,7 +29,7 @@ var _captain: Node3D
 var _streaks: CPUParticles3D
 var _haze: ColorRect
 var _sun: DirectionalLight3D
-var _sun_energy: float = 1.0
+var _t: float = 0.0
 
 
 func _ready() -> void:
@@ -37,8 +37,6 @@ func _ready() -> void:
 	cfg = BalanceDB.get_planet_value("sandstorm", {})
 	_captain = get_parent().get_node_or_null("Captain")
 	_sun = get_parent().get_node_or_null("Sun") as DirectionalLight3D
-	if _sun:
-		_sun_energy = _sun.light_energy
 	_build_fx()
 	_refresh_awnings.call_deferred(false)
 	EventBus.unlock_purchased.connect(func(_id: String) -> void: _refresh_awnings(true))
@@ -78,6 +76,7 @@ func _time(key: String, def: float) -> float:
 
 
 func _process(delta: float) -> void:
+	_t += delta
 	_phase_t += delta
 	match phase:
 		Phase.CALM:
@@ -190,35 +189,47 @@ func _show_mound(st: Station, lv: float) -> void:
 		m = Node3D.new()
 		m.name = "SandMound"
 		st.add_child(m)
-		var mi := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 1.0
-		sm.height = 2.0
-		sm.is_hemisphere = true
-		mi.mesh = sm
-		mi.material_override = Palette.mat(Color("#E9C46A"))
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		m.add_child(mi)
+		PropKit.place(PropKit.cached("sand_mound", _draw_mound), m, "Heap", false)
 		var tag := Label3D.new()
 		tag.name = "Dig"
 		tag.text = str(cfg.get("dig_label", "DIG!"))
-		tag.font_size = 90
-		tag.pixel_size = 0.005
-		tag.outline_size = 24
+		tag.font = Fonts.heavy
+		tag.font_size = 72
+		tag.pixel_size = 0.0085
+		tag.outline_size = 22
 		tag.modulate = Color("#FFF3D6")
-		tag.outline_modulate = Color("#8D4F1F")
+		tag.outline_modulate = Color("#7A3E12")
 		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		tag.no_depth_test = true
-		tag.position = Vector3(0, 2.6, 0)
+		tag.render_priority = 12
+		tag.outline_render_priority = 11
 		m.add_child(tag)
 		_mounds[id] = m
 	m.visible = true
 	var s := lerpf(0.2, 1.0, lv)
-	(m.get_child(0) as Node3D).scale = Vector3(0.95 * s + 0.1, 1.15 * s, 0.85 * s + 0.1)
+	(m.get_node("Heap") as Node3D).scale = Vector3(0.95 * s + 0.1, 1.2 * s, 0.85 * s + 0.1)
 	var tag := m.get_node("Dig") as Label3D
 	tag.visible = lv >= 1.0
 	if tag.visible:
-		tag.position.y = 2.6 + absf(sin(Time.get_ticks_msec() * 0.006)) * 0.25
+		# On the camera's side of the heap, clear of the name on the sign.
+		tag.position = st._dress.sign_board.far_dir * -0.7 + Vector3.UP * (1.05 + absf(sin(_t * 5.0)) * 0.18)
+
+
+## A heap of wind-blown sand, 1 m across and 1 m high (scaled as it grows).
+static func _draw_mound(k: PropKit) -> void:
+	var sand := Color("#EBC36C")
+	k.rough = 1.0
+	k.lathe(PackedVector2Array([Vector2(0, 1.0), Vector2(0.22, 0.95), Vector2(0.48, 0.74), Vector2(0.72, 0.42), Vector2(0.95, 0.14), Vector2(1.16, 0.0)]), Vector3.ZERO, sand)
+	for b: Array in [[-0.62, 0.42, 0.42], [0.66, 0.38, 0.36], [0.2, -0.6, 0.4], [-0.35, -0.55, 0.34], [0.05, 0.7, 0.4]]:
+		k.ball(b[2], Vector3(b[0], 0.04, b[1]), sand.lerp(Color("#D9A548"), 0.35 + float(b[2]) * 0.5), Vector3(1.25, 0.75, 1.1))
+	# Ripples the wind left.
+	for i in 3:
+		var pts := PackedVector3Array()
+		for j in 9:
+			var a := PI * (0.15 + 0.7 * j / 8.0)
+			var r := 0.62 + i * 0.17
+			pts.append(Vector3(cos(a) * r, 0.62 - i * 0.2, -sin(a) * r * 0.98))
+		k.tube(pts, 0.028, Color("#D9A548"), 0.0, 0.01)
 
 
 # --- Awnings -----------------------------------------------------------------
@@ -247,48 +258,26 @@ func has_windbreak() -> bool:
 	return _windbreak
 
 
-## A striped cloth canopy on four poles over the station.
+## A striped awning under the stall's name board: it shades the machine
+## without covering the name or the food.
 func _build_awning(st: Station, animate: bool) -> void:
+	var sign_board := st._dress.sign_board
 	var root := Node3D.new()
 	root.name = "Awning"
-	st.add_child(root)
-	var cols := [Color(str(cfg.get("awning_a", "#E63946"))), Color(str(cfg.get("awning_b", "#FFF3D6")))]
-	var pole := Palette.mat(Color("#8D6E63"))
-	for x in [-1.0, 1.0]:
-		for z in [-0.25, 1.0]:
-			var p := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = 0.05
-			cm.bottom_radius = 0.06
-			cm.height = 2.75
-			p.mesh = cm
-			p.material_override = pole
-			p.position = Vector3(x, 1.375, z)
-			root.add_child(p)
-	for k in 6:
-		var stripe := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.38, 0.05, 1.45)
-		stripe.mesh = bm
-		stripe.material_override = Palette.mat(cols[k % 2])
-		stripe.position = Vector3(-0.95 + k * 0.38, 2.86, 0.45)
-		stripe.rotation.x = 0.22
-		root.add_child(stripe)
-	# Scalloped valance along the front.
-	for k in 6:
-		var flap := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.2
-		sm.height = 0.4
-		sm.is_hemisphere = true
-		flap.mesh = sm
-		flap.material_override = Palette.mat(cols[k % 2])
-		flap.position = Vector3(-0.95 + k * 0.38, 2.98, -0.24)
-		flap.rotation.x = PI
-		flap.scale = Vector3(0.95, 0.7, 0.3)
-		root.add_child(flap)
+	root.position = Vector3(0, sign_board.foot - 0.03, -0.03)
+	sign_board.add_child(root)
+	var w := sign_board.width + 0.06
+	var a := Color(str(cfg.get("awning_a", "#E63946")))
+	var b := Color(str(cfg.get("awning_b", "#FFF3D6")))
+	PropKit.place(PropKit.cached("dune_awning:%.2f" % w, func(k: PropKit) -> void:
+		k.awning(w, 0.52, 0.24, 0.15, Vector3.ZERO, [a, b] as Array[Color], 9)
+		k.cyl(0.035, 0.035, w + 0.06, Vector3(0, 0.0, 0.0), Color("#8D5A3B"), 0.0, Vector3(0, 0, PI * 0.5))
+		for s: float in [-1.0, 1.0]:
+			k.tube(PackedVector3Array([Vector3(s * w * 0.41, -0.62, 0.03), Vector3(s * w * 0.41, -0.3, -0.42)]), 0.024, Color("#8D5A3B"))), root, "Cloth", false)
 	if animate:
-		Juice.drop_in(root, 1.0)
+		root.scale = Vector3(1.0, 0.05, 0.05)
+		root.create_tween().tween_property(root, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		EventBus.sfx_requested.emit("thud")
 
 
 # --- Effects -----------------------------------------------------------------
@@ -296,7 +285,7 @@ func _build_awning(st: Station, animate: bool) -> void:
 func _build_fx() -> void:
 	_streaks = CPUParticles3D.new()
 	_streaks.name = "SandStreaks"
-	_streaks.amount = 260
+	_streaks.amount = 220
 	_streaks.lifetime = 1.6
 	_streaks.emitting = false
 	_streaks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -308,15 +297,14 @@ func _build_fx() -> void:
 	_streaks.initial_velocity_min = 14.0
 	_streaks.initial_velocity_max = 20.0
 	_streaks.gravity = Vector3.ZERO
+	# Soft-ended streaks of sand.
 	var qm := QuadMesh.new()
-	qm.size = Vector2(0.9, 0.06)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.95, 0.8, 0.55, 0.55)
-	qm.material = m
+	qm.size = Vector2(1.7, 0.12)
+	qm.material = PropKit.dot_material()
 	_streaks.mesh = qm
+	_streaks.color = Color(0.98, 0.85, 0.6, 0.75)
+	_streaks.scale_amount_min = 0.6
+	_streaks.scale_amount_max = 1.3
 	add_child(_streaks)
 	var layer := CanvasLayer.new()
 	layer.layer = 0
@@ -333,4 +321,4 @@ func _update_fx() -> void:
 	_streaks.emitting = strength > 0.25 and not calm
 	_haze.color.a = strength * (0.22 if not calm else 0.12)
 	if _sun:
-		_sun.light_energy = _sun_energy * (1.0 - strength * 0.45)
+		_sun.light_energy = Perf.sun_strength(_sun) * (1.0 - strength * 0.45)

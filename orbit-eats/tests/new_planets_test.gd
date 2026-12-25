@@ -10,6 +10,7 @@ extends Node
 ## planet completes, and the rocket points at the next planet. Also checks
 ## Magma Market now leads on to Coral Cove.
 ## Run: godot --headless --path . res://tests/new_planets_test.tscn
+## (add "-- --planets=coral,dune" to check only those)
 
 const HANDMADE := {"coral": "tides", "dune": "sandstorm", "volt": "power_outage", "fungi": "foraging",
 	"gear": "conveyors", "candy": "jelly_pads", "bayou": "frogs", "prism": "prism", "nebula": "meteors", "horizon": "wormholes"}
@@ -37,8 +38,13 @@ func _run() -> void:
 	var ids := BalanceDB.planet_ids()
 	check(ids.size() == 14, "14 planets in the travel order")
 	check(str(BalanceDB.planet_config("lava").get("next_planet", "")) == "coral", "Magma Market leads on to Coral Cove")
+	var only := PackedStringArray()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--planets="):
+			only = a.trim_prefix("--planets=").split(",")
 	for i in IDS.size():
-		await _planet(IDS[i], IDS[i + 1] if i + 1 < IDS.size() else "")
+		if only.is_empty() or IDS[i] in only:
+			await _planet(IDS[i], IDS[i + 1] if i + 1 < IDS.size() else "")
 
 
 func _planet(id: String, next: String) -> void:
@@ -80,12 +86,19 @@ func _planet(id: String, next: String) -> void:
 		if ToyBuilder.look("station", sid).is_empty():
 			toy_ok = false
 	check(toy_ok and get_tree().get_nodes_in_group("stations").size() == 5, "%s: five stations with toy models" % id)
-	var food := ModelFactory.food(str(cfg["products"][0]["id"]))
-	check(food.get_child_count() >= 3, "%s: foods are built from looks" % id)
-	food.free()
-	var alien := ModelFactory.species(str(cfg["customers"][0]["id"]))
-	check(alien.get_child_count() >= 4, "%s: aliens are built from looks" % id)
-	alien.free()
+	# Every dish and alien has its own model, not the plain stand-in.
+	var stand_ins: Array[String] = []
+	for p: Dictionary in cfg["products"]:
+		var food := ModelFactory.food(str(p["id"]))
+		if _faces(food) < 200:
+			stand_ins.append(str(p["id"]))
+		food.free()
+	for c: Dictionary in cfg["customers"]:
+		var alien := ModelFactory.species(str(c["id"]))
+		if _faces(alien) < 600:
+			stand_ins.append(str(c["id"]))
+		alien.free()
+	check(stand_ins.is_empty(), "%s: every dish and alien has its own model %s" % [id, stand_ins])
 	# Customers come in and order.
 	Engine.time_scale = 4.0
 	var spawner := scene.get_node("CustomerSpawner")
@@ -119,7 +132,7 @@ func _planet(id: String, next: String) -> void:
 		"slow":
 			check(v.length() < plain.length() * 0.6, "%s: active lanes slow the captain" % id)
 		"push":
-			check(not v.is_equal_approx(plain), "%s: active lanes push the captain" % id)
+			check(mod.push_velocity(cap).length() > 0.5, "%s: active lanes push the captain" % id)
 		"boost":
 			check(v.length() > plain.length() * 1.3, "%s: active lanes speed the captain up" % id)
 		"stun", "stick", "bounce":
@@ -173,8 +186,8 @@ func _handmade_twist(id: String, scene: Node3D, cap: Captain) -> void:
 			var storm := scene.get_node("Sandstorm") as Sandstorm
 			storm.force_phase(Sandstorm.Phase.STORM)
 			check(storm.is_storming() and storm.push_velocity().length() > 1.0, "dune: a storm blows")
-			var v: Vector3 = TwistManager.modules["sandstorm"].modify_velocity(cap, plain, plain, 0.016)
-			check(not v.is_equal_approx(plain), "dune: the wind shoves the captain")
+			var v: Vector3 = TwistManager.modules["sandstorm"].push_velocity(cap)
+			check(v.length() > 1.0 and v.length() < cap.move_speed, "dune: the wind shoves the captain, but not faster than they walk")
 			var st := _first_station()
 			cap.global_position = Vector3(0, 0, 6)
 			for k in 20:
@@ -218,10 +231,8 @@ func _handmade_twist(id: String, scene: Node3D, cap: Captain) -> void:
 			var loop := scene.get_node("ConveyorLoop") as ConveyorLoop
 			var spot := Vector3(0, 0, -1.8 + 2.7)  # bottom run of the belt
 			check(loop.on_belt(spot) and loop.belt_velocity(spot).length() > 1.0, "gear: the belt moves you along")
-			var v: Vector3 = TwistManager.modules["conveyors"].modify_velocity(cap, plain, plain, 0.016)
 			cap.global_position = spot
-			v = TwistManager.modules["conveyors"].modify_velocity(cap, plain, plain, 0.016)
-			check(not v.is_equal_approx(plain), "gear: riding the belt changes your speed")
+			check(TwistManager.modules["conveyors"].push_velocity(cap).length() > 1.0, "gear: riding the belt carries the captain")
 			var before := loop.belt_velocity(spot)
 			loop.reverse()
 			check(loop.belt_velocity(spot).is_equal_approx(-before), "gear: a jam runs the belt backwards")
@@ -334,3 +345,11 @@ func _check_upgrades_done(id: String, scene: Node3D) -> void:
 		"horizon":
 			var wh := scene.get_node("Wormholes") as Wormholes
 			check(wh.open_count() == 8 and wh.stable(), "horizon: every wormhole open and stabilised")
+
+
+func _faces(root: Node) -> int:
+	var n := 0
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		for s in mi.mesh.get_surface_count():
+			n += maxi(mi.mesh.surface_get_array_index_len(s), mi.mesh.surface_get_array_len(s)) / 3
+	return n

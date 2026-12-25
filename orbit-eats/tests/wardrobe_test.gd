@@ -146,7 +146,7 @@ func _run() -> void:
 	var text := ""
 	for l in cm.find_children("*", "Label", true, false):
 		text += (l as Label).text + "\n"
-	check(text.contains("Complete the Magma Market Codex") and text.contains("Weekly event: Double VIPs"), "rows say where each cosmetic comes from")
+	check(text.contains("Complete the Magma Market Codex") and text.contains("Weekend event: Comet Carnival"), "rows say where each cosmetic comes from")
 	await _shot("wardrobe_tab")
 	var halo := cm.find_child("Wear_hat_cloud_halo", true, false) as Button
 	check(halo != null and not halo.disabled, "an owned hat can be worn from the tab")

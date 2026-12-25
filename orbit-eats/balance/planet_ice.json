@@ -1,6 +1,8 @@
 {
   "planet_id": "ice",
   "display_name": "Frostbite Station",
+  "sign_color": "#4FB8E8",
+  "stall_style": "ice",
   "next_planet_name": "Nimbus Station",
   "next_planet": "gas",
   "intro_line": "Frostbite Station: floors are slippery! Ice tiles keep you sliding, so plan your stops.",

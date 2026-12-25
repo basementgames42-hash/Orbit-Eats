@@ -3,8 +3,11 @@ extends CharacterBody3D
 ## The player's chef captain: floating-joystick movement, a carry stack, and a
 ## movement-modifier hook for planet twists (ice, low gravity, magma...).
 ##
-## A movement modifier is any object with
+## A movement modifier (a TwistModule) can have
 ##   func modify_velocity(captain: Captain, desired: Vector3, current: Vector3, delta: float) -> Vector3
+##     changes how the captain walks (slower, slippery, stunned...)
+##   func push_velocity(captain: Captain) -> Vector3
+##     shoves the captain along on top of that (wind, belts)
 
 const GRAVITY := 20.0
 
@@ -15,7 +18,12 @@ var move_speed: float = 4.0
 var acceleration: float = 40.0
 var turn_speed: float = 14.0
 var pickup_time: float = 0.2
-var movement_modifiers: Array[Object] = []
+var movement_modifiers: Array[TwistModule] = []
+## The captain's own walking speed. A twist's shove is added on top each frame
+## and kept out of this: fed back in, it would build up frame after frame and
+## pin the captain against a wall.
+var walk_velocity: Vector3 = Vector3.ZERO
+var _step_up: float = 0.0   # standing on something raised (boardwalks)
 
 ## Interaction flags read by stations, counters and cash piles.
 var is_server: bool = true
@@ -33,6 +41,9 @@ var _jump_t: float = 0.0
 var _jump_time: float = 1.2
 var _jump_height: float = 2.0
 var _pad_jump: bool = true
+var _rise_from: float = 0.0   # raised floors at both ends of a jump
+var _rise_to: float = 0.0
+var _squash: Tween
 
 
 func _ready() -> void:
@@ -44,8 +55,7 @@ func _ready() -> void:
 	Gear.changed.connect(_apply_stats)
 	# Movement twists (ice floors, low gravity...) adjust the captain's velocity.
 	for m: TwistModule in TwistManager.modules.values():
-		if m.has_method("modify_velocity"):
-			movement_modifiers.append(m)
+		movement_modifiers.append(m)
 	_apply_stats()
 
 
@@ -81,6 +91,11 @@ func _apply_stats() -> void:
 	turn_speed = float(cfg.get("turn_speed", turn_speed))
 
 
+## Which way the player is pushing right now (x, z), walls or not.
+func input_direction() -> Vector2:
+	return _read_input()
+
+
 func _read_input() -> Vector2:
 	if _joystick != Vector2.ZERO:
 		return _joystick
@@ -91,6 +106,12 @@ func _read_input() -> Vector2:
 		float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))
 			- float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
 	return v.limit_length(1.0)
+
+
+## Stands the captain still (teleports, landings, falls).
+func halt() -> void:
+	velocity = Vector3.ZERO
+	walk_velocity = Vector3.ZERO
 
 
 ## Float across a gap to `to` in `duration` seconds (Jump Pads).
@@ -104,7 +125,11 @@ func start_jump(to: Vector3, duration: float, height: float, is_pad_jump: bool =
 	_jump_t = 0.0
 	_jump_time = maxf(duration, 0.1)
 	_jump_height = height
-	velocity = Vector3.ZERO
+	_rise_from = _step_up
+	_rise_to = TwistManager.floor_height(_jump_to)
+	if _squash:
+		_squash.kill()
+	halt()
 	if not is_pad_jump:
 		return  # a bounce (hot tiles): keep facing the way we were going
 	var dir := _jump_to - _jump_from
@@ -121,15 +146,22 @@ func _jump_step(delta: float) -> void:
 	if _pad_jump:
 		carry.float_amount = sin(t * PI)
 		model.rotation.x = lerpf(-0.25, 0.2, t)
+		# Stretched while flying fast, round again at the top.
+		var tall := 1.0 + 0.16 * absf(cos(t * PI))
+		model.scale = Vector3(1.0 / sqrt(tall), tall, 1.0 / sqrt(tall))
 	carry.sway = 0.6
-	model.position.y = 0.0
+	_step_up = lerpf(_rise_from, _rise_to, t)
+	model.position.y = _step_up
 	if _jump_t >= 1.0:
 		jumping = false
 		carry.float_amount = 0.0
 		model.rotation.x = 0.0
-		velocity = Vector3.ZERO
+		halt()
 		if not _pad_jump:
 			return
+		model.scale = Vector3(1.14, 0.78, 1.14)
+		_squash = create_tween()
+		_squash.tween_property(model, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		EventBus.captain_landed.emit(global_position)
 		EventBus.sfx_requested.emit("thud")
 		EventBus.camera_shake.emit(0.08)
@@ -147,7 +179,7 @@ var _home: Vector3 = Vector3.INF
 ## Puts a captain who fell off the floor back where they started.
 func _rescue() -> void:
 	global_position = _home if _home != Vector3.INF else Vector3(0, 0.1, 4)
-	velocity = Vector3.ZERO
+	halt()
 	EventBus.camera_shake.emit(0.1)
 
 
@@ -159,23 +191,34 @@ func _physics_process(delta: float) -> void:
 		return
 	var input := _read_input()
 	var desired := Vector3(input.x, 0.0, input.y) * move_speed
-	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
-	var next := horizontal.move_toward(desired, acceleration * delta)
+	var next := walk_velocity.move_toward(desired, acceleration * delta)
+	var push := Vector3.ZERO
 	for mod in movement_modifiers:
 		next = mod.modify_velocity(self, desired, next, delta)
+		push += mod.push_velocity(self)
+	if jumping:
+		return  # a hot tile just bounced the captain into the air
+	walk_velocity = next
 
-	velocity.x = next.x
-	velocity.z = next.z
+	velocity.x = walk_velocity.x + push.x
+	velocity.z = walk_velocity.z + push.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	move_and_slide()
+	# Walls stop the walking part too.
+	for i in get_slide_collision_count():
+		var n := get_slide_collision(i).get_normal()
+		n.y = 0.0
+		if n.length() > 0.5 and walk_velocity.dot(n) < 0.0:
+			walk_velocity = walk_velocity.slide(n.normalized())
 	# Safety net: if the captain ever ends up off the floor (through a gap
 	# somewhere), put them back inside instead of falling forever.
 	if global_position.y < FALL_LIMIT:
 		_rescue()
 
-	var speed := Vector2(velocity.x, velocity.z).length()
+	# Face and stride the way the captain walks, not the way the wind blows.
+	var speed := Vector2(walk_velocity.x, walk_velocity.z).length()
 	if speed > 0.1:
-		var target_yaw := atan2(-velocity.x, -velocity.z)
+		var target_yaw := atan2(-walk_velocity.x, -walk_velocity.z)
 		model.rotation.y = lerp_angle(model.rotation.y, target_yaw, clampf(turn_speed * delta, 0.0, 1.0))
 	_animate(delta, speed)
 
@@ -187,7 +230,8 @@ func _animate(delta: float, speed: float) -> void:
 		_walk_time += delta * 12.0
 	else:
 		_walk_time = lerpf(_walk_time, roundf(_walk_time / PI) * PI, clampf(delta * 10.0, 0.0, 1.0))
-	model.position.y = absf(sin(_walk_time)) * 0.06 * moving
+	_step_up = move_toward(_step_up, TwistManager.floor_height(global_position), delta * 1.2)
+	model.position.y = absf(sin(_walk_time)) * 0.06 * moving + _step_up
 	model.rotation.z = sin(_walk_time) * 0.06 * moving
 	if _head:
 		# Idle breathing plus a little nod while walking.

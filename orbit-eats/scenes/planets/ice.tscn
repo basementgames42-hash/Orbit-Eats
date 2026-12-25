@@ -22,6 +22,7 @@
 [ext_resource type="Script" path="res://scripts/planets/space_backdrop.gd" id="space_backdrop"]
 
 [ext_resource type="Script" path="res://scripts/planets/glass_walls.gd" id="glass_walls"]
+[ext_resource type="Script" path="res://scripts/planets/ice_props.gd" id="ice_props"]
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.1, 0.08, 0.2, 1)
@@ -167,6 +168,9 @@ surface_material_override/0 = SubResource("mat_crater_out")
 script = ExtResource("space_backdrop")
 camera_path = NodePath("../CameraRig/Camera3D")
 
+[node name="IceProps" type="Node3D" parent="."]
+script = ExtResource("ice_props")
+
 [node name="Walls" type="Node3D" parent="." groups=["navmesh_source"]]
 script = ExtResource("glass_walls")
 glass_tint = Color(0.42, 0.68, 0.92, 1)
@@ -231,56 +235,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 mesh = SubResource("wall_s_mesh")
 surface_material_override/0 = SubResource("mat_wall")
 
-[node name="Icicles0" type="Node3D" parent="Walls/North"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.1, 1, 0.225)
-script = ExtResource("14")
-asset = "icicle_trim"
-
-[node name="Icicles1" type="Node3D" parent="Walls/North"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.3, 1, 0.225)
-script = ExtResource("14")
-asset = "icicle_trim"
-
-[node name="Icicles2" type="Node3D" parent="Walls/North"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 1, 0.225)
-script = ExtResource("14")
-asset = "icicle_trim"
-
-[node name="Icicles3" type="Node3D" parent="Walls/North"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.7, 1, 0.225)
-script = ExtResource("14")
-asset = "icicle_trim"
-
-[node name="Icicles4" type="Node3D" parent="Walls/North"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 1, 0.225)
-script = ExtResource("14")
-asset = "icicle_trim"
-
-[node name="Icicles5" type="Node3D" parent="Walls/North"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 1, 0.225)
-script = ExtResource("14")
-asset = "icicle_trim"
-
-[node name="Icicles6" type="Node3D" parent="Walls/North"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.7, 1, 0.225)
-script = ExtResource("14")
-asset = "icicle_trim"
-
-[node name="Icicles7" type="Node3D" parent="Walls/North"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 1, 0.225)
-script = ExtResource("14")
-asset = "icicle_trim"
-
-[node name="Icicles8" type="Node3D" parent="Walls/North"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.3, 1, 0.225)
-script = ExtResource("14")
-asset = "icicle_trim"
-
-[node name="Icicles9" type="Node3D" parent="Walls/North"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.1, 1, 0.225)
-script = ExtResource("14")
-asset = "icicle_trim"
-
 [node name="DoorBlocker" type="StaticBody3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 7.38)
 collision_layer = 8
@@ -310,17 +264,7 @@ surface_material_override/0 = SubResource("mat_teal")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.02, 0, -5.22)
 script = ExtResource("10")
 
-[node name="Pad" type="Node3D" parent="RocketPad"]
-script = ExtResource("14")
-asset = "launch_pad"
-
 [node name="Body" type="Node3D" parent="RocketPad"]
-
-[node name="Model" type="Node3D" parent="RocketPad/Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
-script = ExtResource("14")
-asset = "rocket"
-face_forward = false
 
 [node name="Stations" type="Node3D" parent="." groups=["navmesh_source"]]
 

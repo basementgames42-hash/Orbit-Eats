@@ -1,6 +1,8 @@
 {
   "planet_id": "gas",
   "display_name": "Nimbus Station",
+  "sign_color": "#B388EB",
+  "stall_style": "cloud",
   "rug": { "a": "#B48CD9", "b": "#FFF4E0", "border": "#4A3470" },
   "next_planet_name": "Magma Market",
   "next_planet": "lava",
@@ -26,8 +28,8 @@
   "sky_deck": {
     "platforms": [
       { "id": "main", "rect": [-6.5, 1.0, 6.5, 10.5] },
-      { "id": "west", "rect": [-14.0, -10.2, -2.0, -1.5] },
-      { "id": "east", "rect": [2.0, -10.2, 14.0, -1.5] }
+      { "id": "west", "rect": [-14.0, -10.2, -2.0, -1.5], "ledge": 1.2 },
+      { "id": "east", "rect": [2.0, -10.2, 14.0, -1.5], "ledge": 1.2 }
     ],
     "lanes": [
       { "id": "lane_w", "a": [-4.0, 1.0], "b": [-4.0, -1.5], "width": 1.8, "bridge": "sky_bridge_1" },

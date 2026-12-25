@@ -25,6 +25,9 @@ func _ready() -> void:
 	calm = bool(GameState.get_setting("reduce_motion", false))
 	var root := get_parent()
 	PlanetGround.apply(root)
+	var lamp := root.get_node_or_null("KitchenLight") as Light3D
+	if lamp:
+		lamp.light_specular = 0.0  # it left a white blot on shiny floors
 	_build_floor()
 	var walls := root.get_node_or_null("Walls")
 	if walls:
@@ -127,9 +130,8 @@ func mat(color: Color, emission: float = 0.0, roughness: float = 0.8) -> Standar
 
 func box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, rot_y: float = 0.0, shadow: bool = true) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
+	var edge := clampf(minf(size.x, minf(size.y, size.z)) * 0.2, 0.004, 0.06)
+	mi.mesh = PropKit.cached("tbox%s" % size, func(k: PropKit) -> void: k.box(size, Vector3.ZERO, Color.WHITE, edge), false)
 	mi.position = pos
 	mi.rotation.y = rot_y
 	mi.material_override = material
@@ -142,13 +144,11 @@ func box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, rot_y:
 func cyl(parent: Node3D, r_top: float, r_bottom: float, height: float, pos: Vector3, material: Material,
 		segments: int = 16, shadow: bool = true) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = r_top
-	cm.bottom_radius = r_bottom
-	cm.height = height
-	cm.radial_segments = segments
-	cm.rings = 1
-	mi.mesh = cm
+	# Thin parts are always round; big ones keep a shape asked for on purpose (a hexagon).
+	var r := maxf(r_top, r_bottom)
+	var seg := 0 if r < 0.35 else (segments if segments <= 6 else maxi(segments, 28))
+	mi.mesh = PropKit.cached("tcyl%.3f|%.3f|%.3f|%d" % [r_top, r_bottom, height, seg], func(k: PropKit) -> void:
+		k.cyl(r_bottom, r_top, height, Vector3.ZERO, Color.WHITE, 0.0, Vector3.ZERO, clampf(minf(r, height) * 0.15, 0.004, 0.05), seg), false)
 	mi.position = pos
 	mi.material_override = material
 	if not shadow:
@@ -160,12 +160,7 @@ func cyl(parent: Node3D, r_top: float, r_bottom: float, height: float, pos: Vect
 func ball(parent: Node3D, radius: float, pos: Vector3, material: Material, squash: Vector3 = Vector3.ONE,
 		shadow: bool = true) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = radius
-	sm.height = radius * 2.0
-	sm.radial_segments = 16
-	sm.rings = 8
-	mi.mesh = sm
+	mi.mesh = PropKit.cached("tball%.3f" % radius, func(k: PropKit) -> void: k.ball(radius, Vector3.ZERO, Color.WHITE), false)
 	mi.position = pos
 	mi.scale = squash
 	mi.material_override = material
@@ -180,7 +175,7 @@ func ring(parent: Node3D, inner: float, outer: float, pos: Vector3, material: Ma
 	var tm := TorusMesh.new()
 	tm.inner_radius = inner
 	tm.outer_radius = outer
-	tm.rings = 24
+	tm.rings = clampi(int(outer * 18.0), 20, 64)
 	tm.ring_segments = 10
 	mi.mesh = tm
 	mi.position = pos
@@ -228,6 +223,7 @@ func label(parent: Node3D, text: String, pos: Vector3, color: Color, outline: Co
 		pixel: float = 0.005) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
+	l.font = Fonts.heavy
 	l.font_size = size
 	l.pixel_size = pixel
 	l.outline_size = 22
@@ -241,7 +237,7 @@ func label(parent: Node3D, text: String, pos: Vector3, color: Color, outline: Co
 
 ## Drifting particles over the diner (dust, spores, sparks, bubbles...).
 func particles(amount: int, lifetime: float, emit_box: Vector3, pos: Vector3, color: Color, size: float,
-		velocity: Vector3, spread: float = 30.0, glow: float = 0.0) -> CPUParticles3D:
+		velocity: Vector3, spread: float = 30.0, glow: float = 0.0, flat: bool = false) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.amount = amount
 	p.lifetime = lifetime
@@ -260,9 +256,14 @@ func particles(amount: int, lifetime: float, emit_box: Vector3, pos: Vector3, co
 	qm.size = Vector2(size, size)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	if flat:  # lies along the floor, so it can't slice through it
+		qm.orientation = PlaneMesh.FACE_Y
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	else:
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.albedo_color = color
+	m.albedo_texture = PropKit.dot_texture()  # round and soft, not a square
 	m.vertex_color_use_as_albedo = true
 	if glow > 0.0:
 		m.emission_enabled = true
@@ -276,14 +277,26 @@ func particles(amount: int, lifetime: float, emit_box: Vector3, pos: Vector3, co
 	g.add_point(0.8, Color(1, 1, 1, 1))
 	g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
 	p.color_ramp = g
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(p)
 	return p
 
 
-## No shadows from small bits.
-func no_shadows(node: Node) -> void:
-	for mi in node.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+## Draws a prop with PropKit as one mesh: make(kit) adds its parts.
+func prop(prop_name: String, make: Callable, pos: Vector3 = Vector3.ZERO, parent: Node3D = null, shadow: bool = true, grounded: bool = false) -> MeshInstance3D:
+	var k := PropKit.new()
+	make.call(k)
+	var mi := k.commit(parent if parent else self, prop_name, shadow, grounded)
+	mi.position = pos
+	return mi
+
+
+## A side profile or outline from a flat list of numbers.
+static func _pts(v: Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in v.size() / 2:
+		out.append(Vector2(v[i * 2], v[i * 2 + 1]))
+	return out
 
 
 ## Wall length along its long axis and whether it runs east-west.

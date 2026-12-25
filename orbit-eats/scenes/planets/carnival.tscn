@@ -16,6 +16,7 @@
 [ext_resource type="Script" uid="uid://cpdxf1hhbb4m4" path="res://scripts/planets/floor_tiles.gd" id="15"]
 [ext_resource type="Script" path="res://scripts/planets/glass_walls.gd" id="glass_walls"]
 [ext_resource type="Script" path="res://scripts/planets/carnival_decor.gd" id="carnival_decor"]
+[ext_resource type="Script" path="res://scripts/planets/space_backdrop.gd" id="space_backdrop"]
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.11, 0.06, 0.2, 1)
@@ -118,6 +119,11 @@ surface_material_override/0 = SubResource("mat_outside")
 
 [node name="Decor" type="Node3D" parent="."]
 script = ExtResource("carnival_decor")
+
+[node name="SpaceBackdrop" type="Node3D" parent="."]
+script = ExtResource("space_backdrop")
+camera_path = NodePath("../CameraRig/Camera3D")
+previous_position = Vector3(14, -13, -50)
 
 [node name="Walls" type="Node3D" parent="." unique_id=215045148 groups=["navmesh_source"]]
 script = ExtResource("glass_walls")

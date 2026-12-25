@@ -88,12 +88,9 @@ func _ready() -> void:
 			return cash_table["t"].cash_pile.total == 0},
 		{"name": "the Moon has just two tables and two foods", "until": func() -> bool:
 			return moon.get_node_or_null("Dining/Table3") == null and BalanceDB.get_planet_value("products", []).size() == 2},
-		{"name": "fuel waits for every station at Lv 25", "until": func() -> bool:
-			return GameState.next_unlock_entry().get("id", "") == "fuel_1" and director.current_entry().is_empty() and not GameState.fuel_unlocked()},
-		{"name": "levelling every station to 25 puts fuel on sale", "do": func() -> void:
-			for st: Dictionary in BalanceDB.get_planet_value("stations", []):
-				while GameState.station_level(st["id"]) < 25:
-					GameState.upgrade_station(st["id"])},
+		{"name": "fuel waits until everything is at MAX", "until": func() -> bool:
+			return GameState.next_unlock_entry().get("id", "") == "fuel_1" and director.current_entry().is_empty() and not GameState.maxed_out()},
+		{"name": "maxing everything puts fuel on sale", "do": func() -> void: director.debug_max_out()},
 		{"name": "fuel offered", "until": func() -> bool: return director.current_entry().get("id", "") == "fuel_1"},
 		{"name": "debug-buy rest", "do": func() -> void: _debug_buy_until("")},
 		{"name": "planet complete", "until": func() -> bool: return GameState.planet_complete},

@@ -73,10 +73,10 @@ script = ExtResource("space_backdrop")
 camera_path = NodePath("../CameraRig/Camera3D")
 show_stars = false
 show_shooting_stars = false
-previous_position = Vector3(8, -10, -24)
-previous_radius = 8.0
-next_position = Vector3(-9, -9.5, -25)
-next_radius = 6.0
+previous_position = Vector3(10.5, -23, -50)
+previous_radius = 5.6
+next_position = Vector3(-10, -21, -52)
+next_radius = 4.4
 
 [node name="SkyDeck" type="Node3D" parent="."]
 script = ExtResource("15")
@@ -95,17 +95,7 @@ surface_material_override/0 = SubResource("mat_teal")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.2, 0.0, -9.2)
 script = ExtResource("10")
 
-[node name="Pad" type="Node3D" parent="RocketPad"]
-script = ExtResource("14")
-asset = "launch_pad"
-
 [node name="Body" type="Node3D" parent="RocketPad"]
-
-[node name="Model" type="Node3D" parent="RocketPad/Body"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
-script = ExtResource("14")
-asset = "rocket"
-face_forward = false
 
 [node name="Stations" type="Node3D" parent="." groups=["navmesh_source"]]
 

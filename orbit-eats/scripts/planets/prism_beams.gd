@@ -12,13 +12,13 @@ extends Node3D
 const BEAM_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
-uniform float alpha = 0.55;
+uniform float alpha = 0.5;
 void fragment() {
 	// UV.x across the beam (0..1), UV.y along it.
 	vec3 rainbow = 0.5 + 0.5 * cos(6.283 * (UV.x + vec3(0.0, 0.33, 0.67)));
 	float edge = smoothstep(0.0, 0.25, UV.x) * smoothstep(1.0, 0.75, UV.x);
-	float fade = smoothstep(1.0, 0.6, UV.y) * smoothstep(0.0, 0.08, UV.y);
-	float shimmer = 0.85 + 0.15 * sin(UV.y * 40.0 - TIME * 6.0);
+	float fade = smoothstep(1.0, 0.6, UV.y) * smoothstep(0.03, 0.35, UV.y);  // faint by the crystal, where the beams meet
+	float shimmer = 0.85 + 0.15 * sin(UV.y * 40.0 - mod(TIME, 628.3185) * 6.0);
 	ALBEDO = rainbow * edge * fade * shimmer * alpha;
 }
 """
@@ -106,56 +106,19 @@ func _build_crystal() -> void:
 	shape.shape = cs
 	shape.position.y = 1.5
 	body.add_child(shape)
-	var ped := MeshInstance3D.new()
-	var pm := CylinderMesh.new()
-	pm.top_radius = _crystal_r * 0.9
-	pm.bottom_radius = _crystal_r
-	pm.height = 0.4
-	pm.radial_segments = 6
-	ped.mesh = pm
-	ped.material_override = Palette.mat(Color("#4A4E69"), 0.0, 0.3)
-	ped.position.y = 0.2
-	body.add_child(ped)
-	_core = MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.0
-	cm.bottom_radius = _crystal_r * 0.75
-	cm.height = 2.8
-	cm.radial_segments = 3
-	_core.mesh = cm
-	var gm := StandardMaterial3D.new()
-	gm.albedo_color = Color(0.85, 0.92, 1.0, 0.55)
-	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gm.roughness = 0.0
-	gm.metallic_specular = 1.0
-	gm.emission_enabled = true
-	gm.emission = Color("#A2D2FF")
-	gm.emission_energy_multiplier = 1.2
-	_core.material_override = gm
-	_core.position.y = 1.8
-	body.add_child(_core)
-	# Small crystals round the base.
-	for k in 6:
-		var a := TAU * k / 6.0 + 0.3
-		var sc := MeshInstance3D.new()
-		var sm := CylinderMesh.new()
-		sm.top_radius = 0.0
-		sm.bottom_radius = 0.16
-		sm.height = 0.7
-		sm.radial_segments = 5
-		sc.mesh = sm
-		sc.material_override = Palette.mat([Color("#FFAFCC"), Color("#A2D2FF"), Color("#CDB4DB"), Color("#B9FBC0")][k % 4], 1.0, 0.1)
-		sc.position = Vector3(cos(a) * (_crystal_r - 0.1), 0.5, sin(a) * (_crystal_r - 0.1))
-		sc.rotation = Vector3(sin(a) * 0.3, 0, -cos(a) * 0.3)
-		body.add_child(sc)
+	PropKit.place(TwistProps.prism_foot(_crystal_r), body, "Foot")
+	_core = PropKit.place(TwistProps.prism_core(_crystal_r), body, "Core", false)
+	_core.position.y = 1.85
+	var halo := PropKit.halo(4.2, Color(0.72, 0.86, 1.0, 0.16))
+	halo.position.y = 1.9
+	body.add_child(halo)
 	var light := OmniLight3D.new()
 	light.light_color = Color("#CDE7FF")
-	light.light_energy = 1.4
+	light.light_energy = 0.45
+	light.light_specular = 0.0
 	light.omni_range = 7.0
 	light.position.y = 2.2
 	body.add_child(light)
-	for mi in body.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _rebuild_beams() -> void:
@@ -209,6 +172,7 @@ func _process(delta: float) -> void:
 		_beams[i].rotation.y = -angles[i]  # rotation.y turns +x toward -z, so negate
 	if _core:
 		_core.rotation.y += delta * 0.4
+		_core.position.y = 1.85 + sin(_t * 1.4) * 0.06
 	_caught_cool = maxf(0.0, _caught_cool - delta)
 	if _captain and is_instance_valid(_captain) and not _captain.carry.is_empty() and in_beam(_captain.global_position):
 		sparkle_items(_captain.carry.items)
@@ -242,11 +206,9 @@ func _add_sparkle(item: Node3D) -> void:
 	p.initial_velocity_min = 0.1
 	p.initial_velocity_max = 0.3
 	p.gravity = Vector3.ZERO
-	var sm := SphereMesh.new()
-	sm.radius = 0.025
-	sm.height = 0.05
-	sm.material = Palette.mat(Color("#FFFFFF"), 3.0)
-	p.mesh = sm
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.mesh = PropKit.dot(0.13, true)
+	p.scale_amount_curve = Juice.puff_curve()
 	var grad := Gradient.new()
 	grad.colors = PackedColorArray([Color("#FFAFCC"), Color("#A2D2FF"), Color("#B9FBC0")])
 	p.color_ramp = grad

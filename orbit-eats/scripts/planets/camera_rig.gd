@@ -35,6 +35,9 @@ func _ready() -> void:
 	var pitch := deg_to_rad(pitch_degrees)
 	camera.position = Vector3(0, sin(pitch), cos(pitch)) * distance
 	camera.rotation = Vector3(-pitch, 0, 0)
+	# Nothing ever comes this close, and a near plane at a few centimetres
+	# makes level surfaces a little apart flicker.
+	camera.near = 1.0
 	_base_cam_pos = camera.position
 	EventBus.camera_shake.connect(func(strength: float) -> void:
 		if not bool(GameState.get_setting("reduce_motion", false)):

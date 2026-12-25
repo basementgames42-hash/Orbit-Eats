@@ -14,6 +14,7 @@
 [ext_resource type="Script" uid="uid://c58o8rdw36m66" path="res://scripts/planets/nav_baker.gd" id="13"]
 [ext_resource type="Script" uid="uid://cy4dxqv0o4t31" path="res://scripts/visuals/palette_model.gd" id="14"]
 [ext_resource type="Script" path="res://scripts/planets/themes/drivein_theme.gd" id="theme"]
+[ext_resource type="Script" path="res://scripts/planets/space_backdrop.gd" id="space_backdrop"]
 [sub_resource type="Environment" id="env"]
 background_mode = 1
 background_color = Color(0.05, 0.04, 0.14, 1)
@@ -112,6 +113,11 @@ script = ExtResource("theme")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4.05, 3)
 mesh = SubResource("outside_mesh")
 surface_material_override/0 = SubResource("mat_outside")
+
+[node name="SpaceBackdrop" type="Node3D" parent="."]
+script = ExtResource("space_backdrop")
+camera_path = NodePath("../CameraRig/Camera3D")
+previous_position = Vector3(14, -13, -50)
 
 [node name="Walls" type="Node3D" parent="." groups=["navmesh_source"]]
 

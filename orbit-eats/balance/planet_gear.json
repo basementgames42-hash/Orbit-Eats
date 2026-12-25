@@ -3,6 +3,7 @@
   "display_name": "Gearworks",
   "music": "gas",
   "sign_color": "#FFB703",
+  "stall_style": "factory",
   "next_planet_name": "Sugar Moon",
   "next_planet": "candy",
   "intro_line": "Gearworks: A conveyor belt loops round the Big Engine and carries you along. Ride it the right way! Now and then it jams and runs backwards.",
@@ -383,38 +384,6 @@
     }
   ],
   "looks": {
-    "food": {
-      "bolt_nugget": {
-        "shape": "box",
-        "a": "#5C677D",
-        "b": "#FFB703",
-        "c": "#FFF4E0"
-      },
-      "oil_shake": {
-        "shape": "cup",
-        "a": "#2B2D42",
-        "b": "#FFB703",
-        "c": "#B8C4CC"
-      },
-      "cog_cake": {
-        "shape": "donut",
-        "a": "#B8C4CC",
-        "b": "#FFB703",
-        "c": "#FFF4E0"
-      },
-      "piston_pie": {
-        "shape": "slice",
-        "a": "#D4A373",
-        "b": "#E63946",
-        "c": "#B8C4CC"
-      },
-      "factory_feast": {
-        "shape": "plate",
-        "a": "#5C677D",
-        "b": "#B8C4CC",
-        "c": "#FFB703"
-      }
-    },
     "station": {
       "nugget_press": {
         "top": "press",
@@ -440,36 +409,6 @@
         "top": "coil",
         "base": "#B8C4CC",
         "accent": "#FFB703"
-      }
-    },
-    "species": {
-      "bolty": {
-        "body": "squat",
-        "color": "#B8C4CC",
-        "belly": "#FFB703",
-        "eyes": 2,
-        "extra": "antenna"
-      },
-      "sprocket": {
-        "body": "orb",
-        "color": "#FFB703",
-        "belly": "#5C677D",
-        "eyes": 1,
-        "extra": "halo"
-      },
-      "piston_pete": {
-        "body": "tall",
-        "color": "#5C677D",
-        "belly": "#B8C4CC",
-        "eyes": 2,
-        "extra": "horns"
-      },
-      "overseer": {
-        "body": "cone",
-        "color": "#2B2D42",
-        "belly": "#FFB703",
-        "eyes": 3,
-        "extra": "crown"
       }
     }
   },

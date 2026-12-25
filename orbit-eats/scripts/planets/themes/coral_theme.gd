@@ -41,6 +41,8 @@ void fragment() {
 
 var _beam: Node3D
 var _gulls: Array[Node3D] = []
+var _perched: Array[Node3D] = []
+var _flames: Array[Node3D] = []
 var _lanterns: Array[OmniLight3D] = []
 
 
@@ -58,44 +60,35 @@ func _dress_wall(body: Node3D, size: Vector3, centre: Vector3) -> void:
 	var root := wall_frame(body, size, centre)
 	var length: float = wall_axis(size)[0]
 	var count := maxi(1, roundi(length / 1.7))
-	var post := mat(WOOD_DARK)
-	var rope := mat(ROPE)
-	var xs: Array[float] = []
-	for i in count + 1:
-		xs.append(-length * 0.5 + length * float(i) / count)
-	for i in xs.size():
-		var x := xs[i]
-		cyl(root, 0.11, 0.13, 1.15, Vector3(x, 0.575, 0), post, 8)
-		ball(root, 0.13, Vector3(x, 1.17, 0), post, Vector3(1, 0.5, 1), false)
-		if i < xs.size() - 1:
-			# Two sagging rope runs between posts, each from two pieces.
-			for y in [0.95, 0.55]:
-				var mid := (x + xs[i + 1]) * 0.5
-				var half := (xs[i + 1] - x) * 0.5
-				for side in [-1.0, 1.0]:
-					var seg := cyl(root, 0.025, 0.025, half * 1.02, Vector3(mid + side * half * 0.5, y - 0.07, 0), rope, 6, false)
-					seg.rotation.z = PI * 0.5 + side * 0.16
-	# A lifebuoy and a lantern every few posts.
-	for i in range(1, xs.size() - 1, 3):
-		var buoy := ring(root, 0.17, 0.3, Vector3(xs[i], 0.72, 0.17), mat(Color("#E63946")))
-		buoy.rotation.x = PI * 0.5
-		for k in 4:
-			var band := box(root, Vector3(0.1, 0.13, 0.1), Vector3(xs[i] + cos(k * PI * 0.5 + 0.785) * 0.235, 0.72 + sin(k * PI * 0.5 + 0.785) * 0.235, 0.17), mat(Color.WHITE), 0.0, false)
-			band.rotation.z = k * PI * 0.5 + 0.785
-	for i in range(2, xs.size() - 1, 3):
-		_lantern(root, Vector3(xs[i], 1.32, 0.0))
+	prop("Railing", func(k: PropKit) -> void:
+		k.rough = 0.85
+		for i in count + 1:
+			var x := -length * 0.5 + length * float(i) / count
+			k.lathe(_pts([0, 0, 0.16, 0, 0.145, 0.05, 0.125, 1.06, 0.1, 1.16, 0, 1.18]), Vector3(x, 0, 0), WOOD_DARK.lightened(0.06 * (i % 2)))
+			for y: float in [0.92, 0.98, 0.54]:
+				k.torus(0.135, 0.027, Vector3(x, y, 0), ROPE)
+			if i < count:
+				var to := x + length / count
+				for y: float in [0.95, 0.54]:
+					k.tube(PackedVector3Array([Vector3(x, y, 0), Vector3(lerpf(x, to, 0.25), y - 0.13, 0), Vector3((x + to) * 0.5, y - 0.18, 0), Vector3(lerpf(x, to, 0.75), y - 0.13, 0), Vector3(to, y, 0)]), 0.026, ROPE)
+			if i > 0 and i < count and i % 3 == 1:
+				SceneProps.lifebuoy(k, Vector3(x, 0.68, 0.2), 0.23)
+			elif i > 0 and i < count and i % 3 == 2:
+				_lantern(k, root, Vector3(x, 1.16, 0.0)), Vector3.ZERO, root, true, true)
+	if body.position.z > 4.0 and body.position.x < 0.0:
+		_perch(root, Vector3(-length * 0.5 + length * 3.0 / count, 1.17, 0), 0.5)  # a gull on a post by the gate
 
 
-func _lantern(parent: Node3D, pos: Vector3) -> void:
-	cyl(parent, 0.02, 0.02, 0.3, pos + Vector3(0, 0.15, 0), mat(WOOD_DARK), 6, false)
-	var glow := ball(parent, 0.12, pos + Vector3(0, 0.36, 0), mat(Color("#FFD27A"), 2.2), Vector3(1, 1.25, 1), false)
-	cyl(parent, 0.09, 0.13, 0.05, glow.position + Vector3(0, 0.17, 0), mat(WOOD_DARK), 8, false)
+func _lantern(k: PropKit, parent: Node3D, pos: Vector3) -> void:
+	k.lathe(_pts([0, 0, 0.13, 0, 0.13, 0.04, 0.05, 0.07, 0, 0.07]), pos, WOOD_DARK)
+	k.lathe(_pts([0, 0.06, 0.09, 0.07, 0.125, 0.17, 0.11, 0.29, 0.07, 0.34, 0, 0.35]), pos, Color("#FFD98A"), 0.75)
+	k.lathe(_pts([0, 0.31, 0.15, 0.31, 0.13, 0.36, 0.04, 0.44, 0, 0.45]), pos, WOOD_DARK)
 	if _lanterns.size() < 4:
 		var l := OmniLight3D.new()
 		l.light_color = Color("#FFC870")
 		l.light_energy = 0.6
 		l.omni_range = 3.5
-		l.position = glow.position
+		l.position = pos + Vector3(0, 0.25, 0)
 		parent.add_child(l)
 		_lanterns.append(l)
 
@@ -106,32 +99,46 @@ func _build_gate(airlock: Node3D) -> bool:
 	var root := Node3D.new()
 	root.name = "TikiGate"
 	airlock.add_child(root)
+	prop("Totems", func(k: PropKit) -> void:
+		for side in [-1.0, 1.0]:
+			_totem(k, Vector3(side * 1.5, 0, 0))
+		# A plank lashed between them with rope.
+		k.box(Vector3(2.6, 0.46, 0.09), Vector3(0, 1.72, 0.05), Color("#C98F58"), 0.035)
+		k.box(Vector3(2.6, 0.03, 0.095), Vector3(0, 1.72, 0.05), Color("#AD7644"), 0.008)
+		for side in [-1.0, 1.0]:
+			for i in 3:
+				k.tube(PackedVector3Array([Vector3(side * 1.12 + (i - 1) * 0.05, 1.47, 0.11), Vector3(side * 1.12 + (i - 1) * 0.05, 1.97, 0.11)]), 0.022, ROPE, 0.0, -1.0, true), Vector3.ZERO, root, false, true)
+	label(root, "WELCOME!", Vector3(0, 1.72, 0.105), Color("#FFFFFF"), Color("#1F7FB8"), 66)
 	for side in [-1.0, 1.0]:
-		var x: float = side * 1.45
-		cyl(root, 0.2, 0.24, 2.6, Vector3(x, 1.3, 0), mat(WOOD), 10)
-		# Carved tiki faces: stacked bands with glowing eyes.
-		for k in 3:
-			var y := 0.55 + k * 0.72
-			cyl(root, 0.25, 0.25, 0.12, Vector3(x, y, 0), mat(WOOD_DARK), 10)
-			for e in [-0.08, 0.08]:
-				ball(root, 0.04, Vector3(x + e, y + 0.22, 0.2 * -side * 0 + 0.21), mat(Color("#FFE38A"), 1.5), Vector3.ONE, false)
-		_torch(root, Vector3(x, 2.75, 0))
-	# Rope with hanging plank: WELCOME.
-	var board := box(root, Vector3(2.2, 0.42, 0.08), Vector3(0, 2.25, 0), mat(Color("#C08A58")))
-	board.rotation.z = 0.03
-	label(root, "WELCOME!", Vector3(0, 2.25, -0.05), Color("#FFF4E0"), Color("#1F7FB8"), 64).rotation.y = PI
-	label(root, "WELCOME!", Vector3(0, 2.25, 0.05), Color("#FFF4E0"), Color("#1F7FB8"), 64)
-	for side in [-1.0, 1.0]:
-		var r := cyl(root, 0.02, 0.02, 0.7, Vector3(side * 0.95, 2.6, 0), mat(ROPE), 6, false)
-		r.rotation.z = side * 0.6
-	no_shadows(root)
+		var flame := PropKit.place(PropKit.cached("tiki_flame", func(k: PropKit) -> void:
+			k.lathe(_pts([0, 0, 0.1, 0.05, 0.12, 0.14, 0.07, 0.28, 0, 0.42]), Vector3.ZERO, Color("#FF9F2E"), 1.1)
+			k.lathe(_pts([0, 0.0, 0.06, 0.04, 0.07, 0.1, 0.03, 0.2, 0, 0.26]), Vector3(0, 0.0, 0.07), Color("#FFE27A"), 1.4), false), root, "Flame", false)
+		flame.position = Vector3(side * 1.5, 1.9, 0)
+		_flames.append(flame)
 	return true
 
 
-func _torch(parent: Node3D, pos: Vector3) -> void:
-	cyl(parent, 0.1, 0.06, 0.25, pos, mat(Color("#5A3A22")), 8, false)
-	var flame := ball(parent, 0.11, pos + Vector3(0, 0.22, 0), mat(Color("#FF9F1C"), 3.0), Vector3(1, 1.6, 1), false)
-	flame.set_meta("flame", true)
+## A stack of carved tiki heads under a crown of leaves and a torch.
+func _totem(k: PropKit, at: Vector3) -> void:
+	k.push(at)
+	for j in 2:
+		var y := j * 0.82
+		var wood: Color = [Color("#A9683B"), Color("#C98A4B")][j]
+		k.lathe(_pts([0, 0, 0.27, 0, 0.31, 0.06, 0.32, 0.4, 0.3, 0.74, 0.25, 0.81, 0, 0.81]), Vector3(0, y, 0), wood)
+		k.box(Vector3(0.54, 0.11, 0.16), Vector3(0, y + 0.6, 0.25), WOOD_DARK, 0.045)
+		k.box(Vector3(0.11, 0.19, 0.12), Vector3(0, y + 0.41, 0.31), wood.lightened(0.16), 0.04)
+		k.box(Vector3(0.38, 0.17, 0.08), Vector3(0, y + 0.18, 0.29), Color("#4A2C1A"), 0.05)
+		for s in [-1.0, 1.0]:
+			k.ball(0.085, Vector3(s * 0.13, y + 0.46, 0.275), Color("#FFF7E3"), Vector3(1, 1, 0.6))
+			k.ball(0.04, Vector3(s * 0.125, y + 0.455, 0.325), Color("#2B1A10"))
+			k.box(Vector3(0.07, 0.3, 0.14), Vector3(s * 0.33, y + 0.42, 0.02), [Color("#2EC4B6"), Color("#F2545B")][j], 0.03)
+			for t in 2:
+				k.box(Vector3(0.065, 0.07, 0.03), Vector3(s * (0.045 + 0.085 * t), y + 0.215, 0.335), Color("#FFF7E3"), 0.012)
+	for i in 8:
+		var a := TAU * i / 8.0
+		k.leaf(0.5, 0.2, 0.9, Vector3(cos(a) * 0.12, 1.62, sin(a) * 0.12), Vector3(-0.75, a, 0), Color("#4DAA57"), Color("#A6DB6B"), 0.25)
+	k.lathe(_pts([0, 0, 0.1, 0, 0.17, 0.26, 0.13, 0.28, 0, 0.24]), Vector3(0, 1.62, 0), WOOD_DARK)
+	k.pop()
 
 
 func _build_sign() -> void:
@@ -140,30 +147,23 @@ func _build_sign() -> void:
 		return
 	var root := Node3D.new()
 	root.name = "DriftwoodSign"
-	root.position = Vector3(0, 1.0, -0.1)  # above the stalls, so it stays readable
+	root.position = Vector3(0, 1.6, -0.1)  # above the stalls, so it stays readable
 	north.add_child(root)
-	for x in [-2.0, 2.0]:
-		cyl(root, 0.12, 0.14, 2.7, Vector3(x, 1.35, 0), mat(WOOD_DARK), 8)
-	var board := box(root, Vector3(4.8, 0.95, 0.14), Vector3(0, 2.35, 0), mat(Color("#B58A5E")))
-	board.rotation.z = -0.02
-	box(root, Vector3(4.9, 0.08, 0.16), Vector3(0, 2.84, 0), mat(Color("#8A6340")))
-	label(root, "ORBIT EATS", Vector3(0, 2.36, 0.08), Color("#FFFFFF"), Color("#1F7FB8"), 110, 0.0055)
-	# Shells and a starfish nailed on.
-	ball(root, 0.14, Vector3(-2.2, 2.6, 0.1), mat(Color("#FFB4A2")), Vector3(1, 0.6, 0.4), false)
-	_starfish(root, Vector3(2.2, 2.1, 0.1), Color("#FF7F50"), true)
-
-
-func _starfish(parent: Node3D, pos: Vector3, color: Color, upright: bool = false) -> Node3D:
-	var s := Node3D.new()
-	s.position = pos
-	if upright:
-		s.rotation.x = PI * 0.5
-	parent.add_child(s)
-	for k in 5:
-		var arm := box(s, Vector3(0.08, 0.05, 0.26), Vector3(sin(k * TAU / 5.0) * 0.12, 0, cos(k * TAU / 5.0) * 0.12), mat(color), k * TAU / 5.0, false)
-		arm.scale = Vector3(1, 1, 1)
-	ball(s, 0.07, Vector3.ZERO, mat(color.lightened(0.1)), Vector3(1, 0.5, 1), false)
-	return s
+	prop("Board", func(k: PropKit) -> void:
+		k.rough = 0.85
+		for s in [-1.0, 1.0]:
+			k.lathe(_pts([0, -1.6, 0.16, -1.6, 0.13, 2.75, 0.09, 2.86, 0, 2.88]), Vector3(s * 2.05, 0, -0.1), WOOD_DARK)
+			for y: float in [2.02, 2.08, 2.62, 2.68]:
+				k.torus(0.16, 0.026, Vector3(s * 2.05, y, -0.06), ROPE)
+		var tones: Array[Color] = [Color("#C99763"), Color("#BC8853"), Color("#CFA06E")]
+		for i in 3:   # staggered planks, one a little crooked
+			k.box(Vector3(4.9 - 0.16 * (i % 2), 0.34, 0.12), Vector3(0.05 * (i - 1), 2.02 + 0.335 * i, 0), tones[i], 0.035, 0.0, Vector3(0, 0, 0.008 * (i - 1)))
+		Flora.shell(k, Vector3(-2.28, 2.5, 0.12), 0.2, Color("#FFB4A2"))
+		k.push(Vector3(2.24, 2.1, 0.09), Vector3(PI * 0.5, 0, 0))
+		Flora.starfish(k, Vector3.ZERO, 0.26, Color("#FF7F50"), 0.4)
+		k.pop(), Vector3.ZERO, root)
+	label(root, "ORBIT EATS", Vector3(0, 2.36, 0.075), Color("#14639A"), Color("#FFFFFF"), 116, 0.0055)
+	_perch(root, Vector3(1.5, 2.87, 0.0), 0.35)
 
 
 # --- Scenery ------------------------------------------------------------------
@@ -172,27 +172,53 @@ func _architecture() -> void:
 	_ocean()
 	_lighthouse(Vector3(13.0, 0, -9.0))
 	_awning()
-	_rocks()
-	# Surfboards leaning on the railings, starfish and shells on the sand.
-	var boards := [[Vector3(-9.55, 0, 1.6), Color("#FF7EB6"), 0.0], [Vector3(-9.55, 0, 2.3), Color("#2EC4B6"), 0.0],
-		[Vector3(9.55, 0, 1.0), Color("#FFD166"), PI]]
-	for b in boards:
-		var sb := Node3D.new()
-		sb.position = b[0]
-		sb.rotation.y = PI * 0.5 + float(b[2])
-		add_child(sb)
-		var deck := ball(sb, 0.5, Vector3(0, 0.85, 0.06), mat(b[1], 0.0, 0.4), Vector3(0.5, 1.75, 0.08))
-		deck.rotation.x = -0.18
-		box(sb, Vector3(0.05, 1.6, 0.02), Vector3(0, 0.85, 0.11), mat(Color.WHITE), 0.0, false).rotation.x = -0.18
-	var stars := [Vector3(-4.6, 0.03, -2.6), Vector3(3.6, 0.03, -1.0), Vector3(-1.6, 0.03, 6.9), Vector3(5.2, 0.03, 7.4)]
-	var cols := [Color("#FF7F50"), Color("#C77DFF"), Color("#FFD166"), Color("#FF5D8F")]
-	for i in stars.size():
-		_starfish(self, stars[i], cols[i]).rotation.y = i * 1.3
-	# Beach umbrellas and a crate stack outside the railings.
-	_umbrella(Vector3(-12.4, 0, 4.0), Color("#E63946"))
-	_umbrella(Vector3(12.6, 0, 5.4), Color("#2EC4B6"))
-	for i in 3:
-		box(self, Vector3(0.7, 0.55, 0.7), Vector3(-12.0 + i * 0.25, 0.28 + (0.55 if i == 2 else 0.0), -4.0 - (0.75 if i == 1 else 0.0) + (0.4 if i == 2 else 0.0)), mat(Color("#B58A5E")))
+	_reef()
+	prop("Beach", func(k: PropKit) -> void:
+		# Surfboards leaning on the railings, starfish and shells on the sand.
+		SceneProps.surfboard(k, Vector3(-9.62, 0, 1.55), Color("#FF8FB8"), PI * 0.5)
+		SceneProps.surfboard(k, Vector3(-9.62, 0, 2.3), Color("#2EC4B6"), PI * 0.5)
+		SceneProps.surfboard(k, Vector3(9.62, 0, 1.0), Color("#FFD166"), -PI * 0.5)
+		var spots := [Vector3(-4.6, 0.0, -2.6), Vector3(3.6, 0.0, -1.0), Vector3(-1.6, 0.0, 6.9), Vector3(5.2, 0.0, 7.4)]
+		var cols: Array[Color] = [Color("#FF7F50"), Color("#B57BEE"), Color("#FFC24D"), Color("#FF6F9C")]
+		for i in spots.size():
+			Flora.starfish(k, spots[i], 0.23, cols[i], i * 1.3)
+		for s in [Vector3(-7.3, 0, -2.2), Vector3(7.0, 0, 0.2), Vector3(2.6, 0, 7.3), Vector3(-3.2, 0, 7.4)]:
+			Flora.shell(k, s, 0.15, Color("#FFC9BC"), s.x), Vector3.ZERO, null, true, false)
+	prop("Sunbathers", func(k: PropKit) -> void:
+		SceneProps.umbrella(k, Vector3(-12.5, 0, 3.8), [Color("#F2545B"), Color("#FFFDF6")])
+		SceneProps.towel(k, Vector3(-12.2, 0, 5.3), Color("#2E9BD6"), 0.35)
+		SceneProps.beach_ball(k, Vector3(-11.3, 0, 6.6), 0.3)
+		SceneProps.umbrella(k, Vector3(12.7, 0, 5.2), [Color("#2EC4B6"), Color("#FFFDF6")])
+		SceneProps.towel(k, Vector3(12.4, 0, 6.8), Color("#FF8FB8"), -0.4)
+		SceneProps.crate(k, Vector3(-11.9, 0, -4.4), 0.75, 0.25)
+		SceneProps.crate(k, Vector3(-12.7, 0, -5.0), 0.75, -0.2)
+		SceneProps.crate(k, Vector3(-12.3, 0.75, -4.7), 0.65, 0.6)
+		_sandcastle(k, Vector3(12.2, 0, 1.6)))
+	var boat := prop("Rowboat", func(k: PropKit) -> void: SceneProps.rowboat(k), Vector3(-12.6, 0.16, 0.2))
+	boat.rotation = Vector3(0.05, 0.5, -0.22)
+
+
+func _sandcastle(k: PropKit, at: Vector3) -> void:
+	var sand := Color("#E3C282")
+	k.push(at, Vector3(0, 0.4, 0))
+	k.lathe(_pts([0, 0, 1.0, 0, 0.9, 0.12, 0, 0.16]), Vector3.ZERO, sand.darkened(0.06))
+	for x in [-1.0, 1.0]:
+		for z in [-1.0, 1.0]:
+			_turret(k, Vector3(x * 0.52, 0.08, z * 0.52), 0.2, 0.6, sand)
+		k.box(Vector3(0.14, 0.36, 0.9), Vector3(x * 0.52, 0.28, 0), sand, 0.03)
+		k.box(Vector3(0.9, 0.36, 0.14), Vector3(0, 0.28, x * 0.52), sand, 0.03)
+	_turret(k, Vector3(0, 0.08, 0), 0.27, 1.0, sand.lightened(0.06))
+	k.cyl(0.015, 0.015, 0.5, Vector3(0, 1.4, 0), Color("#8A5A35"))
+	k.plate(_pts([0, -0.1, 0.3, 0.0, 0, 0.1]), 0.02, Vector3(0.01, 1.54, 0), Color("#F2545B"), 0.005)
+	k.ball(0.1, Vector3(0, 0.2, 0.6), Color("#8A5A35"), Vector3(0.9, 1.4, 0.4))
+	k.pop()
+
+
+func _turret(k: PropKit, at: Vector3, r: float, h: float, sand: Color) -> void:
+	k.lathe(_pts([0, 0, r * 1.15, 0, r, h * 0.85, r * 1.1, h * 0.88, r * 1.1, h, 0, h]), at, sand)
+	for i in 6:
+		var a := TAU * i / 6.0
+		k.box(Vector3(r * 0.45, r * 0.45, r * 0.45), at + Vector3(cos(a) * r * 0.85, h + r * 0.15, sin(a) * r * 0.85), sand.lightened(0.05), 0.02, 0.0, Vector3(0, -a, 0))
 
 
 func _ocean() -> void:
@@ -210,14 +236,25 @@ func _ocean() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	# A short wooden jetty out into the sea beside the entrance.
-	var jetty := Node3D.new()
-	jetty.position = Vector3(-5.5, 0, 17.4)
-	add_child(jetty)
-	for k in 14:
-		box(jetty, Vector3(1.6, 0.07, 0.32), Vector3(0, 0.12, -2.6 + k * 0.4), mat(Color("#B07D4F") if k % 2 == 0 else Color("#9C6B42")), 0.0, false)
-	for z in [-2.4, 0.6, 2.6]:
-		for x in [-0.75, 0.75]:
-			cyl(jetty, 0.08, 0.08, 0.9, Vector3(x, -0.25, z), mat(WOOD_DARK), 6, false)
+	prop("Jetty", func(k: PropKit) -> void:
+		for i in 14:
+			k.box(Vector3(1.6, 0.08, 0.34), Vector3(0, 0.14, -2.6 + i * 0.4), Color("#C08F5C") if i % 2 == 0 else Color("#AE7C4B"), 0.02)
+		for z in [-2.4, 0.2, 2.6]:
+			for x in [-0.8, 0.8]:
+				k.lathe(_pts([0, -0.7, 0.11, -0.7, 0.1, 0.5, 0.07, 0.56, 0, 0.57]), Vector3(x, 0, z), WOOD_DARK)
+				k.torus(0.11, 0.024, Vector3(x, 0.36, z), ROPE), Vector3(-5.5, 0, 17.4), null, false)
+
+
+const BEAM_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+varying float far;
+void vertex() { far = 0.5 - VERTEX.y / 11.0; }
+void fragment() {
+	float edge = pow(abs(dot(NORMAL, VIEW)), 1.5);
+	ALBEDO = vec3(1.0, 0.93, 0.66) * 0.34 * edge * pow(1.0 - far, 1.4);
+}
+"""
 
 
 func _lighthouse(pos: Vector3) -> void:
@@ -225,30 +262,53 @@ func _lighthouse(pos: Vector3) -> void:
 	lh.name = "Lighthouse"
 	lh.position = pos
 	add_child(lh)
-	cyl(lh, 2.0, 2.4, 0.8, Vector3(0, 0.4, 0), mat(Color("#8D99AE")), 14)
-	var bands := 5
-	for k in bands:
-		var r0 := 1.25 - k * 0.12
-		cyl(lh, r0 - 0.12, r0, 1.4, Vector3(0, 0.8 + 0.7 + k * 1.4, 0), mat(Color("#E63946") if k % 2 == 0 else Color("#FFFFFF")), 16)
-	var top_y := 0.8 + bands * 1.4
-	cyl(lh, 0.95, 0.95, 0.12, Vector3(0, top_y + 0.06, 0), mat(Color("#2B2D42")), 16)
-	cyl(lh, 0.55, 0.55, 0.8, Vector3(0, top_y + 0.5, 0), mat(Color("#FFF3B0"), 2.5), 12)
-	cyl(lh, 0.05, 0.7, 0.55, Vector3(0, top_y + 1.18, 0), mat(Color("#E63946")), 12)
+	var red := Color("#EF4B55")
+	var white := Color("#FFFDF6")
+	var top := 7.8
+	prop("Tower", func(k: PropKit) -> void:
+		for i in 6:
+			var a := TAU * i / 6.0
+			k.rock(1.1, Vector3(cos(a) * 1.7, 0.1, sin(a) * 1.7), Color("#8E9BAE").darkened(0.05 * (i % 3)), Vector3(1.1, 0.7, 1), i, a)
+		k.lathe(_pts([0, 0, 1.75, 0, 1.7, 0.7, 1.55, 0.85, 0, 0.85]), Vector3.ZERO, Color("#9FACBE"))
+		for i in 5:
+			var r0 := 1.3 - i * 0.125
+			k.lathe(_pts([0, 0, r0, 0, r0 - 0.125, 1.4, 0, 1.4]), Vector3(0, 0.8 + i * 1.4, 0), red if i % 2 == 0 else white, 0.0, Vector3.ZERO, 36)
+		# A door and round windows on the side we see.
+		k.push(Vector3(0, 0.8, 1.27), Vector3(-0.09, 0, 0))
+		k.box(Vector3(0.72, 1.1, 0.1), Vector3(0, 0.55, 0), white, 0.04)
+		k.box(Vector3(0.54, 0.98, 0.12), Vector3(0, 0.5, 0.02), Color("#2E7D9A"), 0.05)
+		k.ball(0.045, Vector3(0.17, 0.5, 0.1), Color("#FFD166"))
+		k.pop()
+		for i: int in [1, 3]:
+			var y := 1.5 + i * 1.4
+			var z := 1.3 - (y - 0.8) * 0.0893
+			k.torus(0.23, 0.05, Vector3(0, y, z), red, 0.0, Vector3(PI * 0.5 - 0.09, 0, 0))
+			k.ball(0.21, Vector3(0, y, z - 0.03), Color("#FFE8A3"), Vector3(1, 1, 0.35), 0.4)
+		# Gallery, lamp room, roof.
+		k.lathe(_pts([0, 0, 0.75, 0, 1.0, 0.14, 1.0, 0.24, 0, 0.24]), Vector3(0, top, 0), Color("#3A4560"))
+		for i in 10:
+			var a := TAU * i / 10.0
+			k.cyl(0.025, 0.025, 0.42, Vector3(cos(a) * 0.93, top + 0.44, sin(a) * 0.93), white)
+			k.cyl(0.03, 0.03, 0.85, Vector3(cos(a) * 0.52, top + 0.66, sin(a) * 0.52), Color("#3A4560"))
+		k.torus(0.93, 0.03, Vector3(0, top + 0.64, 0), white)
+		k.lathe(_pts([0, 0.24, 0.5, 0.24, 0.5, 1.08, 0, 1.08]), Vector3(0, top, 0), Color("#FFF0B0"), 0.8)
+		k.lathe(_pts([0, 1.06, 0.74, 1.06, 0.72, 1.14, 0.4, 1.46, 0.12, 1.68, 0, 1.7]), Vector3(0, top, 0), red)
+		k.ball(0.11, Vector3(0, top + 1.76, 0), Color("#FFD166")), Vector3.ZERO, lh, true, true)
 	_beam = Node3D.new()
-	_beam.position = Vector3(0, top_y + 0.5, 0)
+	_beam.position = Vector3(0, top + 0.66, 0)
 	lh.add_child(_beam)
 	var beam := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.2
-	cm.bottom_radius = 1.6
+	cm.top_radius = 0.3
+	cm.bottom_radius = 1.7
 	cm.height = 11.0
-	cm.radial_segments = 12
+	cm.radial_segments = 24
+	cm.cap_top = false
+	cm.cap_bottom = false
 	beam.mesh = cm
-	var bm := StandardMaterial3D.new()
-	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bm.albedo_color = Color(1, 0.96, 0.7, 0.16)
-	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var bm := ShaderMaterial.new()
+	bm.shader = Shader.new()
+	bm.shader.code = BEAM_SHADER
 	beam.material_override = bm
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beam.rotation.z = PI * 0.5
@@ -256,88 +316,94 @@ func _lighthouse(pos: Vector3) -> void:
 	_beam.add_child(beam)
 
 
-## A thatched awning over the back of the kitchen.
+## A thatched awning over the back of the kitchen, hung with bunting.
 func _awning() -> void:
-	var root := Node3D.new()
-	root.name = "Thatch"
-	add_child(root)
-	for x in [-8.6, -4.3, 0.0, 4.3, 8.6]:
-		cyl(root, 0.1, 0.12, 2.5, Vector3(x, 1.25, -8.55), mat(WOOD_DARK), 8)
-	var roof := box(root, Vector3(18.6, 0.14, 1.1), Vector3(0, 2.6, -8.55), mat(STRAW))
-	roof.rotation.x = 0.32
-	# Straw fringe.
-	for k in 46:
-		var x := -9.2 + k * 0.4
-		var tuft := box(root, Vector3(0.36, 0.34, 0.05), Vector3(x, 2.3 + (0.04 if k % 2 == 0 else 0.0), -8.0), mat(STRAW.darkened(0.08 * float(k % 3))), 0.0, false)
-		tuft.rotation.x = 0.25
-	# Bunting along the front edge.
-	var flags := [Color("#E63946"), Color("#FFD166"), Color("#2EC4B6"), Color("#FF7EB6")]
-	for k in 23:
-		var f := box(root, Vector3(0.26, 0.26, 0.02), Vector3(-8.8 + k * 0.8, 2.05, -7.95), mat(flags[k % 4]), 0.0, false)
-		f.rotation.z = PI * 0.25
+	var xs: Array[float] = [-8.6, -4.3, 0.0, 4.3, 8.6]
+	prop("Thatch", func(k: PropKit) -> void:
+		k.rough = 0.95
+		for x in xs:   # bamboo posts
+			k.cyl(0.11, 0.1, 2.65, Vector3(x, 1.32, -9.15), Color("#C9A45A"))
+			for y: float in [0.55, 1.15, 1.75, 2.3]:
+				k.torus(0.108, 0.02, Vector3(x, y, -9.15), Color("#A9853F"))
+		k.box(Vector3(18.4, 0.1, 1.15), Vector3(0, 2.62, -9.15), Color("#C79B4B"), 0.03, 0.0, Vector3(0.36, 0, 0))
+		for row in 3:   # overlapping rows of straw
+			var n := 44
+			for i in n:
+				var tone := STRAW.lerp(Color("#C9953F"), 0.45 * float((i * 5 + row * 3) % 4) / 3.0)
+				k.leaf(0.66 + 0.06 * (i % 3), 0.62, 0.25, Vector3(-9.2 + 18.4 * (i + 0.5 * (row % 2)) / (n - 1), 2.93 - row * 0.17, -9.6 + row * 0.33), Vector3(0.46, 0.05 * ((i % 3) - 1), 0), tone, tone.lightened(0.25), 0.04, 0, 1.9)
+		k.tube(PackedVector3Array([Vector3(-9.35, 2.95, -9.6), Vector3(9.35, 2.95, -9.6)]), 0.1, Color("#D9AC55"), 0.0, -1.0, true)
+		for i in 24:
+			k.torus(0.1, 0.02, Vector3(-9.2 + i * 0.8, 2.95, -9.6), ROPE, 0.0, Vector3(0, 0, PI * 0.5)))
+	prop("Bunting", func(k: PropKit) -> void:
+		for i in 4:
+			SceneProps.bunting(k, Vector3(xs[i], 2.3, -8.5), Vector3(xs[i + 1], 2.3, -8.5), 0.22), Vector3.ZERO, null, false)
 
 
 ## Reef rocks with coral behind the back wall.
-func _rocks() -> void:
+func _reef() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	for i in 9:
-		var p := Vector3(-11.5 + i * 2.9 + rng.randf_range(-0.6, 0.6), 0, -10.2 + rng.randf_range(-0.6, 0.4))
-		var r := rng.randf_range(0.9, 1.6)
-		ball(self, r, p + Vector3(0, r * 0.3, 0), mat(Color("#8D99AE").darkened(rng.randf() * 0.2)), Vector3(1.3, 0.75, 1.0))
-		var cc: Color = [Color("#FF7F7F"), Color("#C77DFF"), Color("#FFB4A2"), Color("#2A9D8F")][i % 4]
-		for k in 3:
-			var a := rng.randf() * TAU
-			var branch := cyl(self, 0.05, 0.09, rng.randf_range(0.6, 1.1), p + Vector3(cos(a) * 0.4, r * 0.75, sin(a) * 0.3), mat(cc), 6, false)
-			branch.rotation = Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5))
-			ball(self, 0.1, branch.position + branch.basis.y * branch.mesh.height * 0.5, mat(cc.lightened(0.2)), Vector3.ONE, false)
-
-
-func _umbrella(pos: Vector3, color: Color) -> void:
-	var u := Node3D.new()
-	u.position = pos
-	add_child(u)
-	cyl(u, 0.04, 0.04, 2.3, Vector3(0, 1.15, 0), mat(Color("#F1FAEE")), 6, false)
-	var canopy := cyl(u, 0.05, 1.3, 0.45, Vector3(0, 2.2, 0), mat(color), 8)
-	canopy.rotation.z = 0.12
-	box(u, Vector3(1.4, 0.06, 0.7), Vector3(0.4, 0.05, 0.6), mat(Color("#F1FAEE")), 0.4, false)
+	prop("Reef", func(k: PropKit) -> void:
+		var corals: Array[Color] = [Color("#FF7F7F"), Color("#B57BEE"), Color("#FFA07A"), Color("#2EB8A6")]
+		for i in 9:
+			var at := Vector3(-11.8 + i * 2.95 + rng.randf_range(-0.5, 0.5), 0, -10.6 + rng.randf_range(-0.6, 0.3))
+			Flora.reef(k, at, rng.randf_range(0.85, 1.35), Color("#8E9BB0").darkened(rng.randf() * 0.14), corals[i % 4], rng.randf() * 3.0))
 
 
 # --- Ambience -----------------------------------------------------------------
 
 func _fx() -> void:
+	# Three gulls wheel over the reef, one sits by the gate (another on the sign).
 	for i in 3:
 		var g := Node3D.new()
 		g.name = "Gull%d" % i
 		add_child(g)
-		var body := ball(g, 0.14, Vector3.ZERO, mat(Color.WHITE), Vector3(1, 0.8, 1.8), false)
-		body.name = "Body"
+		PropKit.place(SceneProps.gull(), g, "Body", false)
 		for side in [-1.0, 1.0]:
-			var wing := box(g, Vector3(0.55, 0.03, 0.18), Vector3(side * 0.3, 0.02, 0), mat(Color("#E9ECEF")), 0.0, false)
-			wing.name = "WingL" if side < 0 else "WingR"
-			box(wing, Vector3(0.16, 0.035, 0.12), Vector3(side * 0.22, 0, 0), mat(Color("#2B2D42")), 0.0, false)
-		g.set_meta("r", 6.0 + i * 3.0)
-		g.set_meta("h", 6.0 + i * 1.2)
-		g.set_meta("speed", 0.35 - i * 0.07)
+			var wing := PropKit.place(SceneProps.gull_wing(side), g, "WingL" if side < 0.0 else "WingR", false)
+			wing.position = Vector3(side * 0.12, 0.08, 0.06)
+		g.scale = Vector3.ONE * (1.25 - i * 0.12)
+		g.set_meta("r", 6.5 + i * 3.0)
+		g.set_meta("h", 5.6 + i * 0.9)
+		g.set_meta("speed", (0.36 - i * 0.07) * (-1.0 if i == 1 else 1.0))
 		g.set_meta("phase", i * 2.1)
 		_gulls.append(g)
 		_place_gull(g, 0.0)
 
 
+## A gull sitting still, looking about now and then.
+func _perch(parent: Node3D, at: Vector3, turn: float) -> void:
+	var g := PropKit.place(SceneProps.gull(true), parent, "PerchedGull", false)
+	g.position = at
+	g.rotation.y = turn
+	g.set_meta("turn", turn)
+	_perched.append(g)
+
+
+## Along a wide oval behind the kitchen, up over the reef: flap, then glide.
 func _place_gull(g: Node3D, t: float) -> void:
-	var a: float = t * float(g.get_meta("speed")) + float(g.get_meta("phase"))
+	var phase: float = g.get_meta("phase")
+	var speed: float = g.get_meta("speed")
+	var a := t * speed + phase
 	var r: float = g.get_meta("r")
-	g.position = Vector3(cos(a) * r, float(g.get_meta("h")) + sin(t * 0.8 + a) * 0.4, sin(a) * r * 0.7 - 2.0)
-	g.rotation.y = -a
-	var flap := sin(t * 7.0 + float(g.get_meta("phase"))) * 0.45
-	(g.get_node("WingL") as Node3D).rotation.z = flap
-	(g.get_node("WingR") as Node3D).rotation.z = -flap
+	g.position = Vector3(cos(a) * r, float(g.get_meta("h")) + sin(t * 0.7 + phase) * 0.45, sin(a) * r * 0.32 - 11.5)
+	var way := Vector3(-sin(a), 0, cos(a) * 0.32) * signf(speed)
+	g.rotation = Vector3(0.0, atan2(way.x, way.z), sin(a) * 0.18 * signf(speed))
+	var effort := smoothstep(-0.25, 0.35, sin(t * 0.75 + phase * 1.7))
+	var flap := 0.16 + sin(t * 8.5 + phase) * 0.55 * effort
+	(g.get_node("WingL") as Node3D).rotation.z = -flap
+	(g.get_node("WingR") as Node3D).rotation.z = flap
 
 
 func _animate(_delta: float) -> void:
 	if _beam:
-		_beam.rotation.y = _t * 0.9
+		_beam.rotation.y = _t * 0.7
 	for g in _gulls:
 		_place_gull(g, _t)
+	for i in _perched.size():
+		var look := sin(_t * 0.5 + i * 2.0) + sin(_t * 1.3 + i)
+		_perched[i].rotation.y = float(_perched[i].get_meta("turn")) + smoothstep(-0.4, 0.4, look) * 0.9 - 0.45
+	for i in _flames.size():
+		_flames[i].scale = Vector3(1.0 + sin(_t * 11.0 + i) * 0.08, 1.0 + sin(_t * 8.0 + i * 2.0) * 0.14, 1.0)
 	for i in _lanterns.size():
 		_lanterns[i].light_energy = 0.55 + sin(_t * 9.0 + i * 2.0) * 0.05 + sin(_t * 23.0 + i) * 0.04
